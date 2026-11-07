@@ -23,7 +23,7 @@ This file is the editable source of the data model. The five figures in `figures
 
 - Table names are `snake_case` and plural; entity names in prose follow the glossary (Booking, Trip, Day, Itinerary item).
 - Primary keys are `bigint generated always as identity` unless the API conventions (WBS-13.4) choose UUIDs.
-- Every table has `created_at timestamptz`; tables that are edited also have `updated_at timestamptz` (left out of the diagram to save space).
+- Every table has `created_at timestamptz`; tables that are edited also have `updated_at timestamptz`. They are shown for `users`, `bookings` and `payments`; elsewhere they are left out of the diagram to save space.
 - Instants (`*_at`) are `timestamptz` in UTC. Calendar dates (check-in, trip day, service dates) are `date` without a time zone.
 - Money is `numeric(10,2)` plus `currency char(3)`. One currency for the whole system.
 - Status and type columns are `varchar` with a `CHECK` constraint holding the exact glossary values (no PostgreSQL `ENUM`).
@@ -77,8 +77,11 @@ erDiagram
         varchar password_hash "salted hash only"
         varchar first_name
         varchar last_name
+        varchar phone_number "optional"
         varchar role "USER | ADMIN"
+        boolean is_active "false = cannot log in"
         timestamptz created_at
+        timestamptz updated_at
     }
     password_reset_tokens {
         bigint id PK
@@ -155,6 +158,7 @@ erDiagram
     }
     bookings {
         bigint id PK
+        varchar booking_number UK "max 20 characters, shown to the traveler"
         bigint user_id FK
         varchar item_type "FLIGHT | HOTEL | PACKAGE"
         bigint hotel_id FK "set only for HOTEL"
@@ -169,19 +173,26 @@ erDiagram
         jsonb snapshot_details "display details copied at booking time"
         timestamptz expires_at "EXPIRED if unpaid after this"
         timestamptz cancelled_at
+        int version "optimistic locking, default 0"
         timestamptz created_at
+        timestamptz updated_at
     }
     payments {
         bigint id PK
         bigint booking_id FK
         varchar gateway
         varchar gateway_payment_id UK
+        varchar token UK "iyzico checkout form token"
+        varchar payment_transaction_id "iyzico item transaction, used for refunds"
+        varchar fraud_status "raw value from the gateway"
         numeric amount
         char currency
         varchar status "PENDING | SUCCEEDED | FAILED | REFUND_PENDING | REFUNDED | REFUND_FAILED"
         timestamptz paid_at
         varchar gateway_refund_id
         timestamptz refunded_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     webhook_events {
         bigint id PK
@@ -245,10 +256,10 @@ erDiagram
 
 | Table | Constraint |
 | --- | --- |
-| `users` | `CHECK (role IN ('USER','ADMIN'))` |
+| `users` | `CHECK (role IN ('USER','ADMIN'))`; `is_active boolean NOT NULL DEFAULT true`; `phone_number` is nullable |
 | `hotels` | `UNIQUE (source, external_id)` |
-| `bookings` | `CHECK` on `status` (glossary 4.1). Exclusive arc: `item_type = 'FLIGHT'` → `hotel_id` and `package_id` null; `'HOTEL'` → only `hotel_id` set; `'PACKAGE'` → only `package_id` set. `traveler_count >= 1`. `service_end_date >= service_start_date`. |
-| `payments` | `CHECK` on `status` (glossary 4.2). At most one `SUCCEEDED` payment per booking: partial unique index on `booking_id` where `status IN ('SUCCEEDED','REFUND_PENDING','REFUNDED','REFUND_FAILED')`. |
+| `bookings` | `CHECK` on `status` (glossary 4.1). Exclusive arc: `item_type = 'FLIGHT'` → `hotel_id` and `package_id` null; `'HOTEL'` → only `hotel_id` set; `'PACKAGE'` → only `package_id` set. `traveler_count >= 1`. `service_end_date >= service_start_date`. `booking_number varchar(20) NOT NULL UNIQUE`. `version integer NOT NULL DEFAULT 0` (JPA `@Version`). |
+| `payments` | `CHECK` on `status` (glossary 4.2). At most one `SUCCEEDED` payment per booking: partial unique index on `booking_id` where `status IN ('SUCCEEDED','REFUND_PENDING','REFUNDED','REFUND_FAILED')`. `UNIQUE (token)`. |
 | `webhook_events` | `UNIQUE (gateway_event_id)` — a replayed webhook is ignored (glossary "Webhook replay"). |
 | `reviews` | `CHECK (rating BETWEEN 1 AND 5)`; `CHECK` on `status` (glossary 4.4); exactly one of `hotel_id`, `package_id` is set; `UNIQUE (user_id, hotel_id)` and `UNIQUE (user_id, package_id)` — a deleted review still blocks a new one; `UNIQUE (booking_id)`. The review target must equal the booking's hotel or package, and the booking must be `COMPLETED` (checked in the service layer). |
 | `trip_days` | `UNIQUE (trip_id, day_number)` |
@@ -270,7 +281,7 @@ erDiagram
 4. Packages link to hotels and activities through `package_hotels` and `package_activities`; the package flight is described by text columns.
 5. Packages have a fixed price per person; the traveler picks the start date; no capacity.
 6. Bookings store `traveler_count` only; no traveler names.
-7. Password reset tokens are stored hashed and single-use; no email verification and no user disabling.
+7. Password reset tokens are stored hashed and single-use; no email verification. (User disabling: replaced by decision 15.)
 8. Itinerary items are typed, with optional links to a booking, a hotel, or an activity, plus free text.
 9. Recommendations use stored preferences and booking history.
 10. One review per user per hotel or package, ever; a hotel inside a booked package cannot be reviewed on its own.
@@ -279,14 +290,21 @@ erDiagram
 
 Added 2026-11-07, after comparing with the auth migration (`V1__init_auth_schema.sql`, Murat's branch):
 
-13. Users have `first_name` and `last_name` instead of `full_name` (the iyzico checkout asks for the buyer's name and surname separately). No phone number is stored.
+13. Users have `first_name` and `last_name` instead of `full_name` (the iyzico checkout asks for the buyer's name and surname separately), and an optional `phone_number` (Murat's template; not used for SMS).
 14. Each user has exactly one role, stored in `users.role` with the glossary values `USER` and `ADMIN`. There is no `roles` or `user_roles` table. Spring Security's `ROLE_` prefix is added in code only.
-15. Decision 7 stands: there is no user account status (`is_active`); admins can view users but cannot disable them.
+15. Users have `is_active` (default `true`). An admin can deactivate and reactivate a user from the admin dashboard; a deactivated user cannot log in. Users are never deleted. This replaces "no user disabling" in decision 7.
+
+Added 2026-11-07, after Anıl's review of the booking and payment tables:
+
+16. Bookings have a `booking_number` (`varchar(20)`, unique): the reference shown to the traveler and used in emails and receipts. Bookings also have `version` (`integer`, default 0) for optimistic locking, so the payment webhook, a cancellation and the expiry job cannot overwrite each other's change.
+17. Payments store the iyzico values: `token` (checkout form token, unique), `payment_transaction_id` (needed for refunds; one per payment, because a booking has one item) and `fraud_status` (the raw value from the gateway).
 
 ## Open items to confirm
 
+- Roles: Murat's code uses `roles` and `user_roles` tables with `ROLE_USER` / `ROLE_ADMIN`. The ER keeps one `users.role` column with `USER` / `ADMIN` (decision 14) — Murat.
 - Webhook idempotency key: the iyzico webhook has no separate event ID in its signature. If Anıl confirms this, `webhook_events.gateway_event_id` is replaced by `UNIQUE (payment_id, event_type, status)` (changes Figure 4) — Anıl.
-- iyzico refund IDs: refunds are made per payment transaction (item); the `payments` refund columns may need the transaction ID — Anıl.
+- `booking_number` format (for example a prefix plus date plus random part) and who generates it — Anıl.
+- `fraud_status` values and handling: which value lets a payment become `SUCCEEDED`, and what happens to a payment under review — Anıl.
 - Booking expiry time (N minutes for `bookings.expires_at`) — Anıl.
 - Hotel columns depend on the travel API Berkay chooses (WBS-2.1); flight arrival date and local times are needed for `service_end_date` — Berkay.
 - Images on hotel, package or activity pages (no image column yet) — İnci.
@@ -297,5 +315,6 @@ Added 2026-11-07, after comparing with the auth migration (`V1__init_auth_schema
 Resolved:
 - Primary keys are `bigint` (auth code and `V1` migration).
 - No email verification (Glossary v1.1; the register endpoint returns a token at once).
-- Payment gateway is iyzico (inferred from the signature helper and `.env.example` on Anıl's branch; Anıl to confirm).
+- Payment gateway is iyzico (Anıl's review); refunds use `payments.payment_transaction_id`.
+- Users can be deactivated (`is_active`, decision 15).
 - Glossary v1.1 settles email status and type values, item type values, hotel record, admin cancellation, `EXPIRED`, review rules and the Amadeus example; the remaining glossary fixes are in the same pull request as this change.
