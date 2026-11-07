@@ -3,7 +3,7 @@
 **Activity:** WBS-13.2 — ER diagram v1, team review and freeze
 **Owner:** Deniz Sipahi (Data/Database Lead)
 **Status:** v1 draft for team review — not frozen yet
-**Based on:** Project Plan v1.1, Glossary v1.0
+**Based on:** Project Plan v1.1, Glossary v1.1
 
 This file is the editable source of the data model. The five figures in `figures/` draw the same model for the reports. If the two ever disagree, this file wins; change it through a pull request and the decision log (risk R-06).
 
@@ -28,6 +28,9 @@ This file is the editable source of the data model. The five figures in `figures
 - Money is `numeric(10,2)` plus `currency char(3)`. One currency for the whole system.
 - Status and type columns are `varchar` with a `CHECK` constraint holding the exact glossary values (no PostgreSQL `ENUM`).
 - Every foreign key column has an index. Bookings, payments and reviews are never cascade-deleted (`ON DELETE RESTRICT`).
+- Java code uses `Instant` (or `OffsetDateTime`) for `timestamptz` columns and `LocalDate` for `date` columns, never `LocalDateTime` for instants.
+- Flyway migrations are named `V<yyyyMMddHHmm>__<module>_<description>.sql` (for example `V202611071530__booking_create_bookings.sql`). The first auth migration keeps `V1__`. A migration may be changed until it is merged into `main`; after that it is never edited and a new migration is added.
+- Flyway runs against PostgreSQL in every profile (dev, test, prod) and Hibernate uses `ddl-auto: validate`, so the D-13 check ("schema built from migrations matches the frozen ER") runs on every build. `baseline-on-migrate` stays off.
 
 ## Diagram
 
@@ -72,7 +75,8 @@ erDiagram
         bigint id PK
         varchar email UK
         varchar password_hash "salted hash only"
-        varchar full_name
+        varchar first_name
+        varchar last_name
         varchar role "USER | ADMIN"
         timestamptz created_at
     }
@@ -273,10 +277,25 @@ erDiagram
 11. Email deliveries are logged in `email_notifications`.
 12. `bigint` IDs; typed snapshot columns plus `snapshot_details` JSON; packages and activities are soft-deleted; admin cancellation removed from the glossary.
 
+Added 2026-11-07, after comparing with the auth migration (`V1__init_auth_schema.sql`, Murat's branch):
+
+13. Users have `first_name` and `last_name` instead of `full_name` (the iyzico checkout asks for the buyer's name and surname separately). No phone number is stored.
+14. Each user has exactly one role, stored in `users.role` with the glossary values `USER` and `ADMIN`. There is no `roles` or `user_roles` table. Spring Security's `ROLE_` prefix is added in code only.
+15. Decision 7 stands: there is no user account status (`is_active`); admins can view users but cannot disable them.
+
 ## Open items to confirm
 
-- ID type (`bigint` vs UUID) against Murat's API conventions (WBS-13.4).
-- `email_notifications.status` values are new and need a glossary entry (Cumali).
-- Glossary changes implied by this model: drop "(or an admin)" from `CANCELLED`, make `EXPIRED` time-based only, add the term "Hotel record", and replace the Amadeus example.
-- Hotel columns depend on the travel API Berkay chooses (WBS-2.1).
-- Gateway ID columns depend on iyzico vs Stripe (Anıl, WBS-7.1).
+- Webhook idempotency key: the iyzico webhook has no separate event ID in its signature. If Anıl confirms this, `webhook_events.gateway_event_id` is replaced by `UNIQUE (payment_id, event_type, status)` (changes Figure 4) — Anıl.
+- iyzico refund IDs: refunds are made per payment transaction (item); the `payments` refund columns may need the transaction ID — Anıl.
+- Booking expiry time (N minutes for `bookings.expires_at`) — Anıl.
+- Hotel columns depend on the travel API Berkay chooses (WBS-2.1); flight arrival date and local times are needed for `service_end_date` — Berkay.
+- Images on hotel, package or activity pages (no image column yet) — İnci.
+- Password reset token lifetime; decision log location; PostgreSQL version in Docker Compose — Murat.
+- Allowed `user_preferences.travel_style` values and the meaning of budget levels 1–5; then add a `CHECK` constraint — Deniz.
+- `QUEUED` in `email_notifications.status` is needed only if emails are sent after the request (asynchronously) — Deniz.
+
+Resolved:
+- Primary keys are `bigint` (auth code and `V1` migration).
+- No email verification (Glossary v1.1; the register endpoint returns a token at once).
+- Payment gateway is iyzico (inferred from the signature helper and `.env.example` on Anıl's branch; Anıl to confirm).
+- Glossary v1.1 settles email status and type values, item type values, hotel record, admin cancellation, `EXPIRED`, review rules and the Amadeus example; the remaining glossary fixes are in the same pull request as this change.
