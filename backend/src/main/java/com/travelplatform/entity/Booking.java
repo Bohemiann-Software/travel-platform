@@ -1,0 +1,88 @@
+package com.travelplatform.entity;
+
+import com.travelplatform.entity.common.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Map;
+
+/**
+ * A traveler's booking of exactly one item (flight, hotel or package).
+ * {@code hotelId} and {@code packageId} are plain columns without foreign keys until
+ * the hotels and packages tables exist.
+ */
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Entity
+@Table(name = "bookings")
+public class Booking extends BaseEntity {
+
+    @Column(name = "booking_number", length = 20, nullable = false, unique = true)
+    private String bookingNumber;
+
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "item_type", length = 20, nullable = false)
+    private BookingItemType itemType;
+
+    @Column(name = "hotel_id")
+    private Long hotelId;
+
+    @Column(name = "package_id")
+    private Long packageId;
+
+    @Column(name = "external_offer_id")
+    private String externalOfferId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", length = 20, nullable = false)
+    private BookingStatus status;
+
+    @Column(name = "traveler_count", nullable = false)
+    private short travelerCount;
+
+    @Column(name = "service_start_date", nullable = false)
+    private LocalDate serviceStartDate;
+
+    @Column(name = "service_end_date", nullable = false)
+    private LocalDate serviceEndDate;
+
+    @Column(name = "total_amount", precision = 12, scale = 2, nullable = false)
+    private BigDecimal totalAmount;
+
+    @Column(name = "currency", length = 3, nullable = false)
+    private String currency;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "snapshot_details")
+    private Map<String, Object> snapshotDetails;
+
+    @Column(name = "expires_at", nullable = false)
+    private Instant expiresAt;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Integer version;
+}
