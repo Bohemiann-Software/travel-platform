@@ -29,3 +29,6 @@ app:
     max-attempts: 3
     retry-backoff-millis: 250
 
+booking:
+  payment-window-minutes: 30 # minutes a booking waits for payment before it expires
+
