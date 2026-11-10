@@ -6,10 +6,13 @@ import com.travelplatform.dto.response.BookingResponse;
 import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingStatus;
 import com.travelplatform.exception.BadRequestException;
+import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.BookingMapper;
 import com.travelplatform.repository.BookingRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +22,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BookingService {
@@ -72,6 +76,56 @@ public class BookingService {
                 .stream()
                 .map(bookingMapper::toResponse)
                 .toList();
+    }
+
+    /** The traveler cancels a booking that is still waiting for payment. */
+    public BookingResponse cancel(Long id) {
+        Booking booking = bookingRepository.findByIdAndUserId(id, currentUserProvider.currentUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
+
+        if (booking.getStatus() != BookingStatus.PENDING_PAYMENT) {
+            // A CONFIRMED booking is already paid. Cancelling it needs a refund, which comes with
+            // the payment work (WBS-7.2): the refund call will be added here, and this check relaxed.
+            throw new InvalidBookingStateException("Only bookings waiting for payment can be cancelled");
+        }
+        return bookingMapper.toResponse(bookingTransitioner.apply(id, BookingStatus.CANCELLED));
+    }
+
+    /** Internal use only (no endpoint): the payment webhook calls this when a payment succeeded. */
+    public void confirm(Long bookingId) {
+        bookingTransitioner.apply(bookingId, BookingStatus.CONFIRMED);
+    }
+
+    /** Expires PENDING_PAYMENT bookings whose payment window ended. Returns how many were changed. */
+    public int expireOverdue() {
+        List<Long> ids = bookingRepository.findIdsByStatusAndExpiresAtLessThanEqual(
+                BookingStatus.PENDING_PAYMENT, Instant.now(clock));
+        return transitionAll(ids, BookingStatus.EXPIRED);
+    }
+
+    /** Completes CONFIRMED bookings whose service ended before today. Returns how many were changed. */
+    public int completeFinished() {
+        List<Long> ids = bookingRepository.findIdsByStatusAndServiceEndDateBefore(
+                BookingStatus.CONFIRMED, LocalDate.now(clock));
+        return transitionAll(ids, BookingStatus.COMPLETED);
+    }
+
+    /**
+     * Not transactional on purpose: each booking changes in its own transaction (BookingTransitioner),
+     * so one failure does not roll back the others. A booking that changed in the meantime
+     * (for example paid while we were expiring it) is skipped.
+     */
+    private int transitionAll(List<Long> ids, BookingStatus target) {
+        int changed = 0;
+        for (Long id : ids) {
+            try {
+                bookingTransitioner.apply(id, target);
+                changed++;
+            } catch (OptimisticLockingFailureException | InvalidBookingStateException e) {
+                log.warn("Skipped booking {} while moving it to {}: {}", id, target, e.getMessage());
+            }
+        }
+        return changed;
     }
 
     /** Flight needs an external offer; hotel needs a hotel id or an external offer; package needs a package id. */
