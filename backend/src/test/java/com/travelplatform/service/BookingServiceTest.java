@@ -7,6 +7,7 @@ import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.entity.BookingStatus;
 import com.travelplatform.exception.BadRequestException;
+import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.BookingMapper;
 import com.travelplatform.repository.BookingRepository;
@@ -14,9 +15,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -288,5 +292,129 @@ class BookingServiceTest {
         when(bookingRepository.findByUserIdOrderByCreatedAtDesc(USER_ID)).thenReturn(List.of());
 
         assertThat(bookingService.listForCurrentUser()).isEmpty();
+    }
+
+    // ---- cancel ----
+
+    @Test
+    @DisplayName("cancel moves the caller's own PENDING_PAYMENT booking to CANCELLED")
+    void cancel_pendingPayment_ownBooking_transitionsToCancelled() {
+        when(bookingRepository.findByIdAndUserId(5L, USER_ID))
+                .thenReturn(Optional.of(storedBooking(5L, BookingStatus.PENDING_PAYMENT)));
+        when(bookingTransitioner.apply(5L, BookingStatus.CANCELLED))
+                .thenReturn(storedBooking(5L, BookingStatus.CANCELLED));
+
+        BookingResponse response = bookingService.cancel(5L);
+
+        verify(bookingTransitioner).apply(5L, BookingStatus.CANCELLED);
+        assertThat(response.getStatus()).isEqualTo(BookingStatus.CANCELLED);
+    }
+
+    @Test
+    @DisplayName("cancel rejects a CONFIRMED booking with 409 until refunds exist, and changes nothing")
+    void cancel_confirmed_throwsInvalidBookingState_andDoesNotTransition() {
+        when(bookingRepository.findByIdAndUserId(5L, USER_ID))
+                .thenReturn(Optional.of(storedBooking(5L, BookingStatus.CONFIRMED)));
+
+        assertThatThrownBy(() -> bookingService.cancel(5L)).isInstanceOf(InvalidBookingStateException.class);
+        verify(bookingTransitioner, never()).apply(any(), any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = BookingStatus.class, names = {"COMPLETED", "EXPIRED", "CANCELLED"})
+    @DisplayName("cancel rejects a booking that is already completed, expired or cancelled")
+    void cancel_finalStatus_throwsInvalidBookingState(BookingStatus status) {
+        when(bookingRepository.findByIdAndUserId(5L, USER_ID))
+                .thenReturn(Optional.of(storedBooking(5L, status)));
+
+        assertThatThrownBy(() -> bookingService.cancel(5L)).isInstanceOf(InvalidBookingStateException.class);
+        verify(bookingTransitioner, never()).apply(any(), any());
+    }
+
+    @Test
+    @DisplayName("cancel throws ResourceNotFoundException for another user's booking and changes nothing")
+    void cancel_otherUsersBooking_throwsResourceNotFound_andDoesNotTransition() {
+        when(bookingRepository.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> bookingService.cancel(5L)).isInstanceOf(ResourceNotFoundException.class);
+        verify(bookingTransitioner, never()).apply(any(), any());
+    }
+
+    // ---- confirm (internal, for the payment webhook) ----
+
+    @Test
+    @DisplayName("confirm asks the transitioner to move the booking to CONFIRMED")
+    void confirm_pendingPayment_callsTransitionerWithConfirmed() {
+        bookingService.confirm(5L);
+
+        verify(bookingTransitioner).apply(5L, BookingStatus.CONFIRMED);
+    }
+
+    @Test
+    @DisplayName("confirm lets InvalidBookingStateException through when the booking already expired")
+    void confirm_expiredBooking_throwsInvalidBookingState() {
+        when(bookingTransitioner.apply(5L, BookingStatus.CONFIRMED))
+                .thenThrow(new InvalidBookingStateException("Cannot change booking from EXPIRED to CONFIRMED"));
+
+        assertThatThrownBy(() -> bookingService.confirm(5L)).isInstanceOf(InvalidBookingStateException.class);
+    }
+
+    // ---- scheduled transitions ----
+
+    @Test
+    @DisplayName("expireOverdue moves every overdue PENDING_PAYMENT booking to EXPIRED and returns the count")
+    void expireOverdue_transitionsEachOverdueId_returnsCount() {
+        when(bookingRepository.findIdsByStatusAndExpiresAtLessThanEqual(BookingStatus.PENDING_PAYMENT, NOW))
+                .thenReturn(List.of(1L, 2L, 3L));
+
+        int count = bookingService.expireOverdue();
+
+        assertThat(count).isEqualTo(3);
+        verify(bookingTransitioner).apply(1L, BookingStatus.EXPIRED);
+        verify(bookingTransitioner).apply(2L, BookingStatus.EXPIRED);
+        verify(bookingTransitioner).apply(3L, BookingStatus.EXPIRED);
+    }
+
+    @Test
+    @DisplayName("expireOverdue skips a booking that was changed concurrently and continues with the rest")
+    void expireOverdue_oneOptimisticLockFailure_skipsAndContinues() {
+        when(bookingRepository.findIdsByStatusAndExpiresAtLessThanEqual(BookingStatus.PENDING_PAYMENT, NOW))
+                .thenReturn(List.of(1L, 2L, 3L));
+        // lenient: id 1 is processed before the stubbed id 2, and strict stubs would flag that call
+        lenient().when(bookingTransitioner.apply(2L, BookingStatus.EXPIRED))
+                .thenThrow(new ObjectOptimisticLockingFailureException(Booking.class, 2L));
+
+        int count = bookingService.expireOverdue();
+
+        assertThat(count).isEqualTo(2);
+        verify(bookingTransitioner).apply(1L, BookingStatus.EXPIRED);
+        verify(bookingTransitioner).apply(3L, BookingStatus.EXPIRED);
+    }
+
+    @Test
+    @DisplayName("expireOverdue skips a booking that was already confirmed by a payment and continues")
+    void expireOverdue_oneInvalidState_skipsAndContinues() {
+        when(bookingRepository.findIdsByStatusAndExpiresAtLessThanEqual(BookingStatus.PENDING_PAYMENT, NOW))
+                .thenReturn(List.of(1L, 2L));
+        when(bookingTransitioner.apply(1L, BookingStatus.EXPIRED))
+                .thenThrow(new InvalidBookingStateException("Cannot change booking from CONFIRMED to EXPIRED"));
+
+        int count = bookingService.expireOverdue();
+
+        assertThat(count).isEqualTo(1);
+        verify(bookingTransitioner).apply(2L, BookingStatus.EXPIRED);
+    }
+
+    @Test
+    @DisplayName("completeFinished uses today's date from the clock and moves CONFIRMED bookings to COMPLETED")
+    void completeFinished_usesTodayFromClock_andTransitionsToCompleted() {
+        when(bookingRepository.findIdsByStatusAndServiceEndDateBefore(
+                BookingStatus.CONFIRMED, LocalDate.of(2026, 11, 7))).thenReturn(List.of(8L, 9L));
+
+        int count = bookingService.completeFinished();
+
+        assertThat(count).isEqualTo(2);
+        verify(bookingTransitioner).apply(8L, BookingStatus.COMPLETED);
+        verify(bookingTransitioner).apply(9L, BookingStatus.COMPLETED);
     }
 }
