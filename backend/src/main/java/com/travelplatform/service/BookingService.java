@@ -12,6 +12,7 @@ import com.travelplatform.mapper.BookingMapper;
 import com.travelplatform.repository.BookingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -37,15 +39,38 @@ public class BookingService {
     private final BookingProperties bookingProperties;
     private final Clock clock;
 
-    @Transactional
+    /**
+     * Not @Transactional on purpose: if two requests pick the same booking number at the same moment, the
+     * second insert fails on the unique constraint. Inside one outer transaction that failure would mark the
+     * whole transaction rollback-only and the retry could not succeed; here each save is its own transaction.
+     */
     public BookingResponse create(CreateBookingRequest request) {
         validateItemFields(request);
         validateDates(request);
 
+        Long userId = currentUserProvider.currentUserId();
+        for (int attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {
+            String number = bookingNumberGenerator.next();
+            if (bookingRepository.existsByBookingNumber(number)) {
+                continue;
+            }
+            try {
+                return bookingMapper.toResponse(bookingRepository.save(newBooking(request, userId, number)));
+            } catch (DataIntegrityViolationException e) {
+                // Only a number taken in the meantime is worth a retry; any other constraint error is real.
+                if (!bookingRepository.existsByBookingNumber(number)) {
+                    throw e;
+                }
+            }
+        }
+        throw new IllegalStateException("Could not generate a unique booking number");
+    }
+
+    private Booking newBooking(CreateBookingRequest request, Long userId, String bookingNumber) {
         Instant now = Instant.now(clock);
-        Booking booking = Booking.builder()
-                .bookingNumber(newUniqueBookingNumber())
-                .userId(currentUserProvider.currentUserId())
+        return Booking.builder()
+                .bookingNumber(bookingNumber)
+                .userId(userId)
                 .itemType(request.getItemType())
                 .hotelId(request.getHotelId())
                 .packageId(request.getPackageId())
@@ -59,8 +84,6 @@ public class BookingService {
                 .snapshotDetails(request.getSnapshotDetails())
                 .expiresAt(now.plus(bookingProperties.getPaymentWindowMinutes(), ChronoUnit.MINUTES))
                 .build();
-
-        return bookingMapper.toResponse(bookingRepository.save(booking));
     }
 
     @Transactional(readOnly = true)
@@ -106,7 +129,7 @@ public class BookingService {
     /** Completes CONFIRMED bookings whose service ended before today. Returns how many were changed. */
     public int completeFinished() {
         List<Long> ids = bookingRepository.findIdsByStatusAndServiceEndDateBefore(
-                BookingStatus.CONFIRMED, LocalDate.now(clock));
+                BookingStatus.CONFIRMED, today());
         return transitionAll(ids, BookingStatus.COMPLETED);
     }
 
@@ -163,7 +186,7 @@ public class BookingService {
     }
 
     private void validateDates(CreateBookingRequest request) {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = today();
         if (request.getServiceStartDate().isBefore(today)) {
             throw new BadRequestException("serviceStartDate cannot be in the past");
         }
@@ -172,13 +195,8 @@ public class BookingService {
         }
     }
 
-    private String newUniqueBookingNumber() {
-        for (int attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {
-            String number = bookingNumberGenerator.next();
-            if (!bookingRepository.existsByBookingNumber(number)) {
-                return number;
-            }
-        }
-        throw new IllegalStateException("Could not generate a unique booking number");
+    /** Today's date in the service time zone (Istanbul), not UTC, so day boundaries match the traveler's day. */
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(ZoneId.of(bookingProperties.getServiceZone())));
     }
 }

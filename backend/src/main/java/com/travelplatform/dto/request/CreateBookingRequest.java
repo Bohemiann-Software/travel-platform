@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -30,6 +31,8 @@ public class CreateBookingRequest {
 
     private Long packageId;
 
+    // 255 matches the database column.
+    @Size(max = 255)
     private String externalOfferId;
 
     // Max 32767 because the database column is a smallint.
@@ -53,5 +56,7 @@ public class CreateBookingRequest {
     @Pattern(regexp = "^[A-Z]{3}$")
     private String currency;
 
+    // Free-form copy of what the traveler saw; the number of entries is capped so a request cannot store a huge document.
+    @Size(max = 50)
     private Map<String, Object> snapshotDetails;
 }

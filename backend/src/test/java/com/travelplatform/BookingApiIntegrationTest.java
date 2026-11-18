@@ -104,6 +104,20 @@ class BookingApiIntegrationTest {
     }
 
     @Test
+    @DisplayName("the open dev access works only from the local machine: another address gets 403")
+    void bookingsRoute_fromNonLocalAddress_isForbidden() throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/v1/bookings")
+                        .with(request -> {
+                            request.setRemoteAddr("10.0.0.5");
+                            return request;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON).content(flightBody()))
+                .andReturn();
+
+        assertThat(result.getResponse().getStatus()).isIn(401, 403);
+    }
+
+    @Test
     @DisplayName("in dev the bookings route works without an Authorization header (not 401 or 403)")
     void bookingsRoute_noAuthHeader_isNotForbidden() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/bookings")

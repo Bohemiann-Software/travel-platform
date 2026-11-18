@@ -34,6 +34,9 @@ class BookingRepositoryTest {
     @Autowired
     private BookingRepository bookingRepository;
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     private Booking booking(Long userId, String number, BookingStatus status, Instant expiresAt, LocalDate endDate) {
         return Booking.builder()
                 .bookingNumber(number)
@@ -56,11 +59,15 @@ class BookingRepositoryTest {
 
     @Test
     @DisplayName("findByUserIdOrderByCreatedAtDesc returns only that user's bookings, newest first")
-    void findByUserId_returnsOnlyThatUsersNewestFirst() throws InterruptedException {
+    void findByUserId_returnsOnlyThatUsersNewestFirst() {
         Booking first = bookingRepository.saveAndFlush(pending(1L, "PRN-AAAA"));
-        Thread.sleep(10);
         Booking second = bookingRepository.saveAndFlush(pending(1L, "PRN-BBBB"));
         bookingRepository.saveAndFlush(pending(2L, "PRN-CCCC"));
+        // Set the creation times explicitly instead of sleeping, so the order never depends on the clock.
+        jdbcTemplate.update("update bookings set created_at = ? where id = ?",
+                java.sql.Timestamp.valueOf("2026-11-07 10:00:00"), first.getId());
+        jdbcTemplate.update("update bookings set created_at = ? where id = ?",
+                java.sql.Timestamp.valueOf("2026-11-07 10:05:00"), second.getId());
 
         List<Booking> result = bookingRepository.findByUserIdOrderByCreatedAtDesc(1L);
 
