@@ -73,6 +73,25 @@ class CreateBookingRequestValidationTest {
     }
 
     @Test
+    @DisplayName("an external offer id longer than the 255 character column is rejected instead of failing in the database")
+    void externalOfferIdTooLong_invalid() {
+        assertThat(invalidFields(validRequest().externalOfferId("X".repeat(256)).build()))
+                .containsExactly("externalOfferId");
+    }
+
+    @Test
+    @DisplayName("snapshot details with more than 50 entries are rejected")
+    void snapshotDetailsTooManyEntries_invalid() {
+        java.util.Map<String, Object> details = new java.util.HashMap<>();
+        for (int i = 0; i < 51; i++) {
+            details.put("key" + i, "value");
+        }
+
+        assertThat(invalidFields(validRequest().snapshotDetails(details).build()))
+                .containsExactly("snapshotDetails");
+    }
+
+    @Test
     @DisplayName("a traveler count above the smallint limit is rejected instead of failing in the database")
     void travelerCount40000_invalid() {
         assertThat(invalidFields(validRequest().travelerCount(40000).build())).containsExactly("travelerCount");

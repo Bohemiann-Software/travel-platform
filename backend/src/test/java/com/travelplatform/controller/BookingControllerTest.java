@@ -107,6 +107,32 @@ class BookingControllerTest {
                 .andExpect(jsonPath("$.message").value("A flight booking needs an externalOfferId"));
     }
 
+    @Test
+    @DisplayName("POST /api/v1/bookings returns 400 (not 500) when itemType is not a known value")
+    void post_unknownItemType_returns400() throws Exception {
+        String body = VALID_BODY.replace("\"FLIGHT\"", "\"CAR\"");
+
+        mockMvc.perform(post("/api/v1/bookings").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/bookings returns 400 (not 500) when the body is not valid JSON")
+    void post_malformedJson_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/bookings").contentType(MediaType.APPLICATION_JSON).content("{not json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/bookings/{id} returns 400 (not 500) when the id is not a number")
+    void get_nonNumericId_returns400() throws Exception {
+        mockMvc.perform(get("/api/v1/bookings/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
     // ---- GET ----
 
     @Test

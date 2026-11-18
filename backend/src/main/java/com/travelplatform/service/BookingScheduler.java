@@ -16,6 +16,9 @@ public class BookingScheduler {
 
     private final BookingService bookingService;
 
+    // Single-instance by design: with several app instances every instance runs this job. The data stays
+    // correct (@Version makes the losing writer skip), but the work is repeated and each loser logs a warning.
+    // Running more than one instance needs a distributed lock (for example ShedLock); not added for now.
     // fixedDelay: the next run starts one minute after the previous one finished, so runs never overlap.
     @Scheduled(fixedDelay = 60_000)
     void run() {

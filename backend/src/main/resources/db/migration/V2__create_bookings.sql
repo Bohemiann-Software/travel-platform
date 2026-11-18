@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS bookings (
     service_start_date DATE NOT NULL,
     service_end_date DATE NOT NULL,
     total_amount NUMERIC(12, 2) NOT NULL,
-    currency CHAR(3) NOT NULL,
+    currency VARCHAR(3) NOT NULL,
     snapshot_details JSONB,
     expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
     cancelled_at TIMESTAMP WITH TIME ZONE,

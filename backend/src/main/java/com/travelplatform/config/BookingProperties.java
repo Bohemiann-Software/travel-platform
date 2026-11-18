@@ -15,6 +15,9 @@ public class BookingProperties {
     /** Minutes a new booking waits for payment before it expires. */
     private int paymentWindowMinutes = 30;
 
+    /** Time zone in which service dates and "today" are understood. */
+    private String serviceZone = "Europe/Istanbul";
+
     /** Email of the development stub user (used only by the dev/test profiles). */
     private String devStubUserEmail = "dev-stub@travelplatform.local";
 }

@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import java.math.BigDecimal;
@@ -249,6 +250,75 @@ class BookingServiceTest {
         assertThatThrownBy(() -> bookingService.create(flightRequest().build()))
                 .isInstanceOf(IllegalStateException.class);
         verify(bookingRepository, never()).save(any(Booking.class));
+    }
+
+    @Test
+    @DisplayName("create retries with a new number when the insert hits the unique constraint at the same moment")
+    void create_numberTakenBetweenCheckAndInsert_retriesThenSucceeds() {
+        when(bookingNumberGenerator.next()).thenReturn("PRN-AAAA", "PRN-BBBB");
+        // free at the check, taken when we look again after the failed insert
+        when(bookingRepository.existsByBookingNumber("PRN-AAAA")).thenReturn(false, true);
+        when(bookingRepository.existsByBookingNumber("PRN-BBBB")).thenReturn(false);
+        when(bookingRepository.save(any(Booking.class)))
+                .thenThrow(new DataIntegrityViolationException("unique violation"))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        BookingResponse response = bookingService.create(flightRequest().build());
+
+        assertThat(response.getBookingNumber()).isEqualTo("PRN-BBBB");
+    }
+
+    @Test
+    @DisplayName("create rethrows an insert failure that is not a booking number collision")
+    void create_insertFailsForAnotherReason_isRethrown() {
+        when(bookingNumberGenerator.next()).thenReturn("PRN-AAAA");
+        when(bookingRepository.existsByBookingNumber("PRN-AAAA")).thenReturn(false);
+        when(bookingRepository.save(any(Booking.class))).thenThrow(new DataIntegrityViolationException("fk"));
+
+        assertThatThrownBy(() -> bookingService.create(flightRequest().build()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    // ---- dates use the service time zone (Europe/Istanbul), not UTC ----
+
+    private BookingService serviceAt(String instant) {
+        return new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
+                currentUserProvider, bookingNumberGenerator, new BookingProperties(),
+                Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
+    }
+
+    @Test
+    @DisplayName("22:00 UTC on 7 Nov is already 8 Nov in Istanbul, so a service starting 7 Nov is in the past")
+    void create_startDateIsYesterdayInIstanbul_throwsBadRequest() {
+        BookingService lateEvening = serviceAt("2026-11-07T22:00:00Z");
+
+        assertThatThrownBy(() -> lateEvening.create(flightRequest()
+                .serviceStartDate(LocalDate.of(2026, 11, 7)).serviceEndDate(LocalDate.of(2026, 11, 9)).build()))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    @DisplayName("22:00 UTC on 7 Nov is 8 Nov in Istanbul, so a service starting 8 Nov is accepted")
+    void create_startDateIsTodayInIstanbul_ok() {
+        stubSaveAndNumber();
+        BookingService lateEvening = serviceAt("2026-11-07T22:00:00Z");
+
+        BookingResponse response = lateEvening.create(flightRequest()
+                .serviceStartDate(LocalDate.of(2026, 11, 8)).serviceEndDate(LocalDate.of(2026, 11, 9)).build());
+
+        assertThat(response.getServiceStartDate()).isEqualTo(LocalDate.of(2026, 11, 8));
+    }
+
+    @Test
+    @DisplayName("completeFinished uses the Istanbul date, not the UTC date")
+    void completeFinished_usesIstanbulDate() {
+        when(bookingRepository.findIdsByStatusAndServiceEndDateBefore(
+                BookingStatus.CONFIRMED, LocalDate.of(2026, 11, 8))).thenReturn(List.of(8L));
+
+        int count = serviceAt("2026-11-07T22:00:00Z").completeFinished();
+
+        assertThat(count).isEqualTo(1);
+        verify(bookingTransitioner).apply(8L, BookingStatus.COMPLETED);
     }
 
     // ---- get and list ----
