@@ -29,7 +29,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -283,6 +285,98 @@ class HotelServiceTest {
         service.search(request().city("Antalya").build());
 
         assertThat(calls.get()).isEqualTo(2);
+    }
+
+    /**
+     * A provider like LiteAPI returns availability without facilities, so the
+     * service has to ask for amenities separately. This stub behaves that way
+     * and records which hotels were asked about.
+     */
+    private static final class AmenitylessProvider implements HotelProvider {
+
+        private final MockHotelProvider seeded;
+        private final List<List<String>> amenityCalls = new ArrayList<>();
+        private boolean failAmenityLookup;
+
+        private AmenitylessProvider(MockHotelProvider seeded) {
+            this.seeded = seeded;
+        }
+
+        private static HotelOffer withoutAmenities(HotelOffer offer) {
+            return new HotelOffer(offer.source(), offer.externalId(), offer.name(), offer.city(),
+                    offer.country(), offer.address(), offer.stars(), offer.providerRating(),
+                    offer.providerReviewCount(), offer.mainPhotoUrl(), offer.thumbnailUrl(),
+                    Set.of(), offer.room());
+        }
+
+        @Override
+        public String source() {
+            return "LITEAPI";
+        }
+
+        @Override
+        public List<HotelOffer> searchByCity(HotelSearchQuery query) {
+            return seeded.searchByCity(query).stream().map(AmenitylessProvider::withoutAmenities).toList();
+        }
+
+        @Override
+        public List<HotelOffer> findRoomOffers(String externalId, HotelSearchQuery query) {
+            return seeded.findRoomOffers(externalId, query).stream()
+                    .map(AmenitylessProvider::withoutAmenities).toList();
+        }
+
+        @Override
+        public Map<String, Set<String>> amenityCodesFor(java.util.Collection<String> externalIds) {
+            amenityCalls.add(List.copyOf(externalIds));
+            if (failAmenityLookup) {
+                throw new ProviderUnavailableException("429 Too Many Requests");
+            }
+            return seeded.amenityCodesFor(externalIds);
+        }
+    }
+
+    @Test
+    @DisplayName("without an amenity filter only the hotels on the page are looked up")
+    void amenitiesAreLookedUpForThePageOnly() {
+        AmenitylessProvider provider = new AmenitylessProvider(seeded);
+        HotelSearchResponse response = serviceWith(provider).search(request().page(0).size(2).build());
+
+        assertThat(response.getContent()).hasSize(2);
+        assertThat(response.getContent()).allSatisfy(hotel ->
+                assertThat(hotel.getAmenities()).isNotEmpty());
+        assertThat(provider.amenityCalls).hasSize(1);
+        assertThat(provider.amenityCalls.get(0)).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("an amenity filter looks the whole result set up, then filters on it")
+    void amenityFilterLooksUpEveryCandidate() {
+        AmenitylessProvider provider = new AmenitylessProvider(seeded);
+        HotelSearchResponse unfiltered = serviceWith(provider).search(request().build());
+
+        AmenitylessProvider filtering = new AmenitylessProvider(seeded);
+        HotelSearchResponse response = serviceWith(filtering)
+                .search(request().amenities(List.of("WIFI", "SPA")).build());
+
+        assertThat(filtering.amenityCalls).isNotEmpty();
+        assertThat(filtering.amenityCalls.get(0)).hasSize((int) unfiltered.getTotalElements());
+        assertThat(response.getContent()).allSatisfy(hotel ->
+                assertThat(hotel.getAmenities()).contains("WIFI", "SPA"));
+        assertThat(response.getTotalElements()).isLessThan(unfiltered.getTotalElements());
+    }
+
+    @Test
+    @DisplayName("a failed amenity lookup costs the amenity list, not the search")
+    void amenityLookupFailureDoesNotFailTheSearch() {
+        AmenitylessProvider provider = new AmenitylessProvider(seeded);
+        provider.failAmenityLookup = true;
+
+        HotelSearchResponse response = serviceWith(provider).search(request().size(3).build());
+
+        assertThat(response.getContent()).isNotEmpty();
+        assertThat(response.getContent()).allSatisfy(hotel ->
+                assertThat(hotel.getAmenities()).isEmpty());
+        assertThat(response.isFallbackData()).isFalse();
     }
 
     @Test

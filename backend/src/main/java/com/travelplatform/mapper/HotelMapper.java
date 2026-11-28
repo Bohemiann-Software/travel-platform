@@ -14,7 +14,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
-/** Converts provider offers and hotel entities into the response DTOs. */
+/**
+ * Converts provider offers and hotel entities into the response DTOs.
+ *
+ * Amenity codes are passed in rather than read from the offer, because some
+ * providers serve availability and facilities from different endpoints, so the
+ * service decides when to look them up.
+ */
 @Component
 public class HotelMapper {
 
@@ -40,6 +46,7 @@ public class HotelMapper {
                                                   Long hotelId,
                                                   Short priceLevel,
                                                   RatingResponse ourRating,
+                                                  Set<String> amenityCodes,
                                                   long nights) {
         return HotelSummaryResponse.builder()
                 .hotelId(hotelId)
@@ -56,7 +63,7 @@ public class HotelMapper {
                 .ourRating(ourRating)
                 .providerRating(offer.providerRating())
                 .providerReviewCount(offer.providerReviewCount())
-                .amenities(sortedCodes(offer.amenityCodes()))
+                .amenities(sortedCodes(amenityCodes))
                 .offer(toOfferResponse(offer.room(), nights))
                 .build();
     }
@@ -64,6 +71,7 @@ public class HotelMapper {
     public HotelDetailResponse toDetailResponse(HotelOffer offer,
                                                 Long hotelId,
                                                 RatingResponse ourRating,
+                                                Set<String> amenityCodes,
                                                 List<HotelOfferResponse> rooms,
                                                 long nights,
                                                 boolean fallbackData) {
@@ -81,7 +89,7 @@ public class HotelMapper {
                 .ourRating(ourRating)
                 .providerRating(offer.providerRating())
                 .providerReviewCount(offer.providerReviewCount())
-                .amenities(sortedCodes(offer.amenityCodes()))
+                .amenities(sortedCodes(amenityCodes))
                 .rooms(rooms)
                 .nights(nights)
                 .fallbackData(fallbackData)

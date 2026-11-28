@@ -2,16 +2,20 @@ package com.travelplatform.service.gateway;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.config.HotelProperties;
 import com.travelplatform.service.gateway.model.BoardType;
 import com.travelplatform.service.gateway.model.HotelOffer;
 import com.travelplatform.service.gateway.model.HotelSearchQuery;
 import com.travelplatform.service.gateway.model.RoomOffer;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -20,12 +24,17 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Hotel offers from LiteAPI / Nuitée Connect (travel API research v1.0, §4).
@@ -41,11 +50,13 @@ import java.util.Set;
  * {@link ProviderUnavailableException}; the service then answers with seeded
  * fallback data (FR-11) instead of failing the request.
  *
- * Known gap: amenities are not filled from this provider yet. LiteAPI returns
- * numeric {@code facilityIds} in its static hotel data and the mapping from
- * those ids onto our amenity codes still has to be taken from the provider's
- * facility list. Until then no amenity is invented here, which is what the ER
- * diagram asks for ("codes that have no match are ignored").
+ * Amenities come from a different endpoint than availability: the rates response
+ * carries no facilities, so amenityCodesFor reads the provider's static hotel
+ * data and maps its numeric {@code facilityIds} onto our amenity codes using
+ * {@code provider/liteapi-facility-amenities.json}, generated from the
+ * provider's own facility reference list. A facility id that is not in that
+ * file is ignored, which is what the ER diagram asks for ("codes that have no
+ * match are ignored").
  */
 @Slf4j
 public class LiteApiHotelProvider implements HotelProvider {
@@ -54,12 +65,43 @@ public class LiteApiHotelProvider implements HotelProvider {
     private static final DateTimeFormatter CANCEL_TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    private static final String FACILITY_MAP_LOCATION = "provider/liteapi-facility-amenities.json";
+
     private final RestClient restClient;
     private final HotelProperties properties;
+    private final Map<Integer, String> facilityToAmenity;
 
     public LiteApiHotelProvider(RestClient restClient, HotelProperties properties) {
         this.restClient = restClient;
         this.properties = properties;
+        this.facilityToAmenity = loadFacilityMap();
+    }
+
+    /**
+     * Facility id to amenity code, generated from the provider's own facility
+     * reference list. A missing or unreadable file only means that no amenity is
+     * reported, never a failed search, so it must not stop the application.
+     */
+    private static Map<Integer, String> loadFacilityMap() {
+        try (InputStream stream = new ClassPathResource(FACILITY_MAP_LOCATION).getInputStream()) {
+            FacilityMap map = new ObjectMapper().readValue(stream, FacilityMap.class);
+            Map<Integer, String> parsed = new HashMap<>();
+            if (map.facilities() != null) {
+                map.facilities().forEach((id, code) -> {
+                    try {
+                        parsed.put(Integer.valueOf(id), code);
+                    } catch (NumberFormatException ignored) {
+                        // a non-numeric key cannot be a facility id
+                    }
+                });
+            }
+            log.info("LiteApiHotelProvider mapped {} provider facilities onto amenity codes", parsed.size());
+            return Map.copyOf(parsed);
+        } catch (IOException | RuntimeException cause) {
+            log.warn("Facility map {} could not be read, LiteAPI amenities stay empty: {}",
+                    FACILITY_MAP_LOCATION, cause.getMessage());
+            return Map.of();
+        }
     }
 
     @Override
@@ -79,6 +121,60 @@ public class LiteApiHotelProvider implements HotelProvider {
         return mapOffers(response, query).stream()
                 .filter(offer -> offer.externalId().equalsIgnoreCase(externalId))
                 .toList();
+    }
+
+    @Override
+    public Map<String, Set<String>> amenityCodesFor(Collection<String> externalIds) {
+        if (externalIds == null || externalIds.isEmpty() || facilityToAmenity.isEmpty()) {
+            return Map.of();
+        }
+        List<String> ids = externalIds.stream()
+                .filter(Objects::nonNull)
+                .filter(id -> !id.isBlank())
+                .distinct()
+                .toList();
+
+        Map<String, Set<String>> codesByHotel = new LinkedHashMap<>();
+        int batchSize = Math.max(1, properties.getFacilityBatchSize());
+        for (int from = 0; from < ids.size(); from += batchSize) {
+            List<String> batch = ids.subList(from, Math.min(from + batchSize, ids.size()));
+            StaticHotelsResponse response = getStaticHotels(batch);
+            if (response == null || response.data() == null) {
+                continue;
+            }
+            for (StaticHotel hotel : response.data()) {
+                if (hotel == null || hotel.id() == null) {
+                    continue;
+                }
+                codesByHotel.put(hotel.id(), mapFacilities(hotel.facilityIds()));
+            }
+        }
+        return codesByHotel;
+    }
+
+    /** Visible for testing: facility ids to our amenity codes, unknown ids dropped. */
+    Set<String> mapFacilities(List<Integer> facilityIds) {
+        Set<String> codes = new LinkedHashSet<>();
+        for (Integer facilityId : Optional.ofNullable(facilityIds).orElse(List.of())) {
+            String code = facilityToAmenity.get(facilityId);
+            if (code != null) {
+                codes.add(code);
+            }
+        }
+        return codes;
+    }
+
+    private StaticHotelsResponse getStaticHotels(List<String> hotelIds) {
+        return withRetry("GET /data/hotels", () -> restClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/data/hotels")
+                        .queryParam("hotelIds", String.join(",", hotelIds))
+                        .build())
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, clientResponse) -> {
+                    throw new RetryableProviderException(
+                            "LiteAPI answered " + clientResponse.getStatusCode());
+                })
+                .body(StaticHotelsResponse.class));
     }
 
     private Map<String, Object> buildRequest(HotelSearchQuery query, List<String> hotelIds) {
@@ -106,33 +202,37 @@ public class LiteApiHotelProvider implements HotelProvider {
      * before the request is given up on.
      */
     private RatesResponse postRates(Map<String, Object> body) {
+        RatesResponse response = withRetry("POST /hotels/rates", () -> restClient.post()
+                .uri("/hotels/rates")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, clientResponse) -> {
+                    throw new RetryableProviderException(
+                            "LiteAPI answered " + clientResponse.getStatusCode());
+                })
+                .body(RatesResponse.class));
+        return response == null ? new RatesResponse(List.of(), List.of(), null) : response;
+    }
+
+    private <T> T withRetry(String what, Supplier<T> call) {
         int attempts = Math.max(1, properties.getMaxAttempts());
         RuntimeException lastFailure = null;
 
         for (int attempt = 1; attempt <= attempts; attempt++) {
             try {
-                RatesResponse response = restClient.post()
-                        .uri("/hotels/rates")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(body)
-                        .retrieve()
-                        .onStatus(HttpStatusCode::isError, (request, clientResponse) -> {
-                            throw new RetryableProviderException(
-                                    "LiteAPI answered " + clientResponse.getStatusCode());
-                        })
-                        .body(RatesResponse.class);
-                return response == null ? new RatesResponse(List.of(), List.of(), null) : response;
+                return call.get();
             } catch (RetryableProviderException | org.springframework.web.client.RestClientException cause) {
                 lastFailure = cause;
                 if (attempt < attempts) {
                     sleep(properties.getRetryBackoffMillis() * attempt);
-                    log.warn("LiteAPI attempt {} of {} failed ({}), retrying", attempt, attempts,
-                            cause.getMessage());
+                    log.warn("LiteAPI {} attempt {} of {} failed ({}), retrying",
+                            what, attempt, attempts, cause.getMessage());
                 }
             }
         }
         throw new ProviderUnavailableException(
-                "LiteAPI could not be reached after " + attempts + " attempts", lastFailure);
+                "LiteAPI " + what + " failed after " + attempts + " attempts", lastFailure);
     }
 
     private void sleep(long millis) {
@@ -334,6 +434,18 @@ public class LiteApiHotelProvider implements HotelProvider {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record CancelPolicyInfo(String cancelTime, Double amount, String currency, String type) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record StaticHotelsResponse(List<StaticHotel> data) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record StaticHotel(String id, List<Integer> facilityIds) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record FacilityMap(Map<String, String> facilities) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

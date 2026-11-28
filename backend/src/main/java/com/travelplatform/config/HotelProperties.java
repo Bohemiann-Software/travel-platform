@@ -54,6 +54,9 @@ public class HotelProperties {
     /** Largest page the search endpoint will return. */
     private int maxPageSize = 50;
 
+    /** Hotels per amenity lookup call; the provider takes a list of hotel ids. */
+    private int facilityBatchSize = 50;
+
     public boolean isLiteApiConfigured() {
         return apiKey != null && !apiKey.isBlank();
     }

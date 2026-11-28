@@ -31,6 +31,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -40,6 +41,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * Hotel search, filtering, comparison and detail (FR-12 to FR-15, UC-06).
@@ -49,11 +51,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * price levels — happens here, so the behaviour cannot differ between the real
  * provider and the mock.
  *
- * Two provider-related rules live here as well:
+ * Three provider-related rules live here as well:
  * identical searches are served from a short-lived in-memory cache, which also
- * protects the sandbox quota (5 requests per second), and a provider failure
- * falls back to the seeded data with {@code fallbackData} set, instead of
- * failing the request (FR-11).
+ * protects the sandbox quota (5 requests per second); a provider failure falls
+ * back to the seeded data with {@code fallbackData} set instead of failing the
+ * request (FR-11); and amenities are looked up only when they are needed,
+ * because some providers serve them from a second endpoint — for a page without
+ * an amenity filter that is one extra call for the twenty hotels on the page,
+ * and for a filtered search it is one call per batch of hotels.
  */
 @Slf4j
 @Service
@@ -108,37 +113,69 @@ public class HotelService {
         ProviderResult result = offersFor(query);
         long nights = query.nights();
 
-        List<HotelOffer> filtered = result.offers().stream()
+        List<HotelOffer> candidates = result.offers().stream()
                 .filter(offer -> matchesPrice(offer, request, nights))
                 .filter(offer -> matchesStars(offer, request))
-                .filter(offer -> matchesAmenities(offer, request))
                 .filter(offer -> matchesBoardType(offer, request))
                 .toList();
 
-        Map<String, Hotel> storedByExternalId = storedHotels(filtered);
-        Map<String, RatingResponse> ratings = ourRatings(filtered, storedByExternalId);
+        // amenities are only fetched for the whole result set when they are filtered on
+        Map<String, Set<String>> amenities = new HashMap<>();
+        List<String> wantedAmenities = normalizedAmenities(request);
+        if (!wantedAmenities.isEmpty()) {
+            amenities.putAll(amenitiesFor(candidates));
+            candidates = candidates.stream()
+                    .filter(offer -> hasAllAmenities(offer, wantedAmenities, amenities))
+                    .toList();
+        }
 
-        List<HotelOffer> rated = filtered.stream()
+        Map<String, Hotel> storedByExternalId = storedHotels(candidates);
+        Map<String, RatingResponse> ratings = ourRatings(candidates, storedByExternalId);
+
+        List<HotelOffer> matching = candidates.stream()
                 .filter(offer -> matchesRating(offer, request, ratings))
                 .toList();
 
-        List<Short> priceLevels = priceLevelCalculator.levels(
-                rated.stream().map(offer -> offer.room().nightlyAmount(nights)).toList());
+        Map<String, Short> priceLevels = priceLevels(matching, nights);
 
-        List<HotelSummaryResponse> summaries = new ArrayList<>(rated.size());
-        for (int index = 0; index < rated.size(); index++) {
-            HotelOffer offer = rated.get(index);
+        List<HotelOffer> sorted = new ArrayList<>(matching);
+        sorted.sort(comparator(request.getSort(), ratings, nights));
+
+        int size = Math.min(Math.max(request.getSize(), 1), properties.getMaxPageSize());
+        int page = Math.max(request.getPage(), 0);
+        int from = Math.min(page * size, sorted.size());
+        int to = Math.min(from + size, sorted.size());
+        List<HotelOffer> pageOffers = sorted.subList(from, to);
+
+        // without an amenity filter only the page needs amenities, which is one call
+        List<HotelOffer> missingAmenities = pageOffers.stream()
+                .filter(offer -> !amenities.containsKey(offer.externalId()))
+                .toList();
+        if (!missingAmenities.isEmpty()) {
+            amenities.putAll(amenitiesFor(missingAmenities));
+        }
+
+        List<HotelSummaryResponse> content = new ArrayList<>(pageOffers.size());
+        for (HotelOffer offer : pageOffers) {
             Hotel stored = storedByExternalId.get(offer.externalId());
-            summaries.add(hotelMapper.toSummaryResponse(
+            content.add(hotelMapper.toSummaryResponse(
                     offer,
                     stored == null ? null : stored.getId(),
-                    priceLevels.get(index),
+                    priceLevels.get(offer.externalId()),
                     ratings.get(offer.externalId()),
+                    amenities.getOrDefault(offer.externalId(), Set.of()),
                     nights));
         }
 
-        summaries.sort(comparator(request.getSort()));
-        return page(summaries, request, nights, result.fallbackData());
+        return HotelSearchResponse.builder()
+                .content(content)
+                .page(page)
+                .size(size)
+                .totalElements(sorted.size())
+                .totalPages(size == 0 ? 0 : (int) Math.ceil((double) sorted.size() / size))
+                .nights(nights)
+                .fallbackData(result.fallbackData())
+                .build();
     }
 
     // ------------------------------------------------------------------ detail
@@ -188,6 +225,7 @@ public class HotelService {
                 first,
                 stored.map(Hotel::getId).orElse(null),
                 ratingFor(stored.orElse(null)),
+                amenitiesFor(List.of(first)).getOrDefault(first.externalId(), Set.of()),
                 roomResponses,
                 nights,
                 fallbackData);
@@ -213,19 +251,24 @@ public class HotelService {
     public Hotel ensureStored(HotelOffer offer, Short priceLevel) {
         Objects.requireNonNull(offer, "offer");
         return hotelRepository.findBySourceAndExternalId(offer.source(), offer.externalId())
-                .orElseGet(() -> hotelRepository.save(Hotel.builder()
-                        .source(offer.source())
-                        .externalId(offer.externalId())
-                        .name(offer.name())
-                        .city(offer.city() == null ? "" : offer.city())
-                        .country(offer.country() == null ? "" : offer.country())
-                        .address(offer.address())
-                        .stars(offer.stars())
-                        .priceLevel(priceLevel)
-                        .mainPhotoUrl(offer.mainPhotoUrl())
-                        .thumbnailUrl(offer.thumbnailUrl())
-                        .amenities(resolveAmenities(offer.amenityCodes()))
-                        .build()));
+                .orElseGet(() -> {
+                    Set<String> codes = offer.amenityCodes() == null || offer.amenityCodes().isEmpty()
+                            ? amenitiesFor(List.of(offer)).getOrDefault(offer.externalId(), Set.of())
+                            : offer.amenityCodes();
+                    return hotelRepository.save(Hotel.builder()
+                            .source(offer.source())
+                            .externalId(offer.externalId())
+                            .name(offer.name())
+                            .city(offer.city() == null ? "" : offer.city())
+                            .country(offer.country() == null ? "" : offer.country())
+                            .address(offer.address())
+                            .stars(offer.stars())
+                            .priceLevel(priceLevel)
+                            .mainPhotoUrl(offer.mainPhotoUrl())
+                            .thumbnailUrl(offer.thumbnailUrl())
+                            .amenities(resolveAmenities(codes))
+                            .build());
+                });
     }
 
     // ------------------------------------------------------------------ internals
@@ -278,6 +321,54 @@ public class HotelService {
         return result;
     }
 
+    /**
+     * Amenity codes per hotel: what the offer already carries, and for the rest
+     * one lookup at the provider. A failure here only costs the amenity list, so
+     * it is logged and the search still answers.
+     */
+    private Map<String, Set<String>> amenitiesFor(List<HotelOffer> offers) {
+        Map<String, Set<String>> codes = new HashMap<>();
+        List<String> missing = new ArrayList<>();
+
+        for (HotelOffer offer : offers) {
+            if (offer.amenityCodes() != null && !offer.amenityCodes().isEmpty()) {
+                codes.put(offer.externalId(), offer.amenityCodes());
+            } else {
+                missing.add(offer.externalId());
+            }
+        }
+
+        if (!missing.isEmpty()) {
+            try {
+                codes.putAll(provider.amenityCodesFor(missing));
+            } catch (ProviderUnavailableException unavailable) {
+                log.warn("Amenities could not be read from provider {}: {}",
+                        provider.source(), unavailable.getMessage());
+            }
+        }
+        return codes;
+    }
+
+    private List<String> normalizedAmenities(HotelSearchRequest request) {
+        if (request.getAmenities() == null) {
+            return List.of();
+        }
+        return request.getAmenities().stream()
+                .filter(Objects::nonNull)
+                .map(code -> code.trim().toUpperCase(Locale.ROOT))
+                .filter(code -> !code.isEmpty())
+                .distinct()
+                .toList();
+    }
+
+    private boolean hasAllAmenities(HotelOffer offer, List<String> wanted,
+                                    Map<String, Set<String>> amenities) {
+        Set<String> available = amenities.getOrDefault(offer.externalId(), Set.of()).stream()
+                .map(code -> code.toUpperCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+        return available.containsAll(wanted);
+    }
+
     private boolean matchesPrice(HotelOffer offer, HotelSearchRequest request, long nights) {
         BigDecimal nightly = offer.room() == null ? null : offer.room().nightlyAmount(nights);
         if (nightly == null) {
@@ -295,22 +386,6 @@ public class HotelService {
             return true;
         }
         return offer.stars() != null && wanted.contains(offer.stars());
-    }
-
-    private boolean matchesAmenities(HotelOffer offer, HotelSearchRequest request) {
-        List<String> wanted = request.getAmenities();
-        if (wanted == null || wanted.isEmpty()) {
-            return true;
-        }
-        Set<String> available = offer.amenityCodes() == null
-                ? Set.of()
-                : offer.amenityCodes().stream()
-                        .map(code -> code.toUpperCase(Locale.ROOT))
-                        .collect(java.util.stream.Collectors.toSet());
-        return wanted.stream()
-                .filter(Objects::nonNull)
-                .map(code -> code.trim().toUpperCase(Locale.ROOT))
-                .allMatch(available::contains);
     }
 
     private boolean matchesBoardType(HotelOffer offer, HotelSearchRequest request) {
@@ -340,8 +415,18 @@ public class HotelService {
         return offer.providerRating() != null && (offer.providerRating() / 2.0) >= minRating;
     }
 
+    private Map<String, Short> priceLevels(List<HotelOffer> offers, long nights) {
+        List<Short> levels = priceLevelCalculator.levels(
+                offers.stream().map(offer -> offer.room().nightlyAmount(nights)).toList());
+        Map<String, Short> byExternalId = new HashMap<>();
+        for (int index = 0; index < offers.size(); index++) {
+            byExternalId.put(offers.get(index).externalId(), levels.get(index));
+        }
+        return byExternalId;
+    }
+
     private Map<String, Hotel> storedHotels(List<HotelOffer> offers) {
-        Map<String, Hotel> stored = new java.util.HashMap<>();
+        Map<String, Hotel> stored = new HashMap<>();
         for (HotelOffer offer : offers) {
             hotelRepository.findBySourceAndExternalId(offer.source(), offer.externalId())
                     .ifPresent(hotel -> stored.put(offer.externalId(), hotel));
@@ -355,7 +440,7 @@ public class HotelService {
      * is the truth rather than a placeholder number.
      */
     private Map<String, RatingResponse> ourRatings(List<HotelOffer> offers, Map<String, Hotel> stored) {
-        Map<String, RatingResponse> ratings = new java.util.HashMap<>();
+        Map<String, RatingResponse> ratings = new HashMap<>();
         for (HotelOffer offer : offers) {
             ratings.put(offer.externalId(), ratingFor(stored.get(offer.externalId())));
         }
@@ -363,7 +448,7 @@ public class HotelService {
     }
 
     private RatingResponse ratingFor(Hotel hotel) {
-        // WBS-12.1 replaces this with an aggregate over the reviews of this hotel.
+        // WBS-12.1 replaces this with an aggregate over the reviews of this hotel
         return RatingResponse.builder().average(null).count(0).build();
     }
 
@@ -380,51 +465,32 @@ public class HotelService {
         return new LinkedHashSet<>(amenityRepository.findByCodeIn(normalized));
     }
 
-    private Comparator<HotelSummaryResponse> comparator(HotelSortOption sort) {
+    private Comparator<HotelOffer> comparator(HotelSortOption sort,
+                                              Map<String, RatingResponse> ratings,
+                                              long nights) {
         HotelSortOption option = sort == null ? HotelSortOption.PRICE_ASC : sort;
-        Comparator<HotelSummaryResponse> byNightly = Comparator.comparing(
-                summary -> summary.getOffer() == null ? null : summary.getOffer().getNightlyAmount(),
+        Comparator<HotelOffer> byNightly = Comparator.comparing(
+                offer -> offer.room() == null ? null : offer.room().nightlyAmount(nights),
                 Comparator.nullsLast(Comparator.naturalOrder()));
 
         return switch (option) {
             case PRICE_ASC -> byNightly;
             case PRICE_DESC -> byNightly.reversed();
             case RATING_DESC -> Comparator
-                    .comparing((HotelSummaryResponse summary) ->
-                                    summary.getOurRating() == null ? null : summary.getOurRating().getAverage(),
-                            Comparator.nullsLast(Comparator.reverseOrder()))
-                    .thenComparing(summary -> summary.getProviderRating(),
+                    .comparing((HotelOffer offer) -> {
+                        RatingResponse rating = ratings.get(offer.externalId());
+                        return rating == null ? null : rating.getAverage();
+                    }, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing(HotelOffer::providerRating,
                             Comparator.nullsLast(Comparator.reverseOrder()))
                     .thenComparing(byNightly);
             case STARS_DESC -> Comparator
-                    .comparing(HotelSummaryResponse::getStars, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .comparing(HotelOffer::stars, Comparator.nullsLast(Comparator.reverseOrder()))
                     .thenComparing(byNightly);
             case NAME_ASC -> Comparator
-                    .comparing(HotelSummaryResponse::getName,
-                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                    .comparing(HotelOffer::name, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
                     .thenComparing(byNightly);
         };
-    }
-
-    private HotelSearchResponse page(List<HotelSummaryResponse> summaries,
-                                     HotelSearchRequest request,
-                                     long nights,
-                                     boolean fallbackData) {
-        int size = Math.min(Math.max(request.getSize(), 1), properties.getMaxPageSize());
-        int page = Math.max(request.getPage(), 0);
-        int from = Math.min(page * size, summaries.size());
-        int to = Math.min(from + size, summaries.size());
-        int totalPages = size == 0 ? 0 : (int) Math.ceil((double) summaries.size() / size);
-
-        return HotelSearchResponse.builder()
-                .content(summaries.subList(from, to))
-                .page(page)
-                .size(size)
-                .totalElements(summaries.size())
-                .totalPages(totalPages)
-                .nights(nights)
-                .fallbackData(fallbackData)
-                .build();
     }
 
     private record ProviderResult(List<HotelOffer> offers, boolean fallbackData) {

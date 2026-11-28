@@ -3,7 +3,10 @@ package com.travelplatform.service.gateway;
 import com.travelplatform.service.gateway.model.HotelOffer;
 import com.travelplatform.service.gateway.model.HotelSearchQuery;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Source of hotel offers.
@@ -35,4 +38,20 @@ public interface HotelProvider {
      * @throws ProviderUnavailableException as above
      */
     List<HotelOffer> findRoomOffers(String externalId, HotelSearchQuery query);
+
+    /**
+     * Amenity codes of the given hotels, already mapped onto our reference list
+     * (ER v1.3). Availability and amenities come from different endpoints at
+     * some providers, which is why this is a separate call: the service asks
+     * for amenities only when it needs them, so a plain search stays one call.
+     *
+     * The returned map is keyed by the provider's hotel identifier and may omit
+     * hotels the provider knows nothing about. A provider that cannot supply
+     * amenities returns an empty map rather than inventing codes.
+     *
+     * @throws ProviderUnavailableException as above
+     */
+    default Map<String, Set<String>> amenityCodesFor(Collection<String> externalIds) {
+        return Map.of();
+    }
 }

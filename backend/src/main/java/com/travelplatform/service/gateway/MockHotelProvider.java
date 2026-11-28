@@ -17,10 +17,13 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -84,6 +87,20 @@ public class MockHotelProvider implements HotelProvider {
                 .findFirst()
                 .map(hotel -> toOffers(hotel, query))
                 .orElseGet(List::of);
+    }
+
+    @Override
+    public Map<String, Set<String>> amenityCodesFor(Collection<String> externalIds) {
+        if (externalIds == null || externalIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, Set<String>> codes = new HashMap<>();
+        for (SeededHotel hotel : hotels) {
+            if (externalIds.contains(hotel.externalId())) {
+                codes.put(hotel.externalId(), amenityCodes(hotel));
+            }
+        }
+        return codes;
     }
 
     private boolean matchesCity(SeededHotel hotel, HotelSearchQuery query) {

@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -105,6 +107,19 @@ class MockHotelProviderTest {
         assertThat(offers).anySatisfy(offer ->
                 assertThat(offer.room().boardType()).isIn(BoardType.ROOM_ONLY, BoardType.BREAKFAST,
                         BoardType.HALF_BOARD, BoardType.ALL_INCLUSIVE));
+    }
+
+    @Test
+    @DisplayName("amenity codes can also be asked for separately, like the real provider does")
+    void amenityCodesFor() {
+        List<HotelOffer> offers = provider.searchByCity(query("Istanbul", 2, 2));
+        String first = offers.get(0).externalId();
+
+        Map<String, Set<String>> codes = provider.amenityCodesFor(List.of(first, "does-not-exist"));
+
+        assertThat(codes).containsOnlyKeys(first);
+        assertThat(codes.get(first)).isEqualTo(offers.get(0).amenityCodes());
+        assertThat(provider.amenityCodesFor(List.of())).isEmpty();
     }
 
     @Test

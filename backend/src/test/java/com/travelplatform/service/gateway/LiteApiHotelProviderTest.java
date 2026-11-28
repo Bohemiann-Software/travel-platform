@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -91,11 +92,44 @@ class LiteApiHotelProviderTest {
     }
 
     @Test
-    @DisplayName("amenities are left empty, because the provider facility ids are not mapped yet")
-    void amenitiesAreNotInvented() throws Exception {
+    @DisplayName("the rates response carries no facilities, so offers arrive without amenities")
+    void offersCarryNoAmenities() throws Exception {
         List<HotelOffer> offers = provider.mapOffers(sample(), query());
 
         assertThat(offers).allSatisfy(offer -> assertThat(offer.amenityCodes()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("provider facility ids are mapped onto our amenity codes")
+    void mapsFacilityIdsOntoAmenityCodes() {
+        Set<String> codes = provider.mapFacilities(List.of(47, 3, 4, 109, 557, 17));
+
+        assertThat(codes).containsExactlyInAnyOrder(
+                "WIFI", "RESTAURANT", "PET_FRIENDLY", "AIR_CONDITIONING", "SPA", "AIRPORT_SHUTTLE");
+    }
+
+    @Test
+    @DisplayName("several facility ids of the same kind collapse into one code")
+    void duplicateFacilitiesCollapse() {
+        assertThat(provider.mapFacilities(List.of(11, 492))).containsExactly("GYM");
+        assertThat(provider.mapFacilities(List.of(2, 674))).containsExactly("PARKING");
+    }
+
+    @Test
+    @DisplayName("a facility id we do not know is ignored, not guessed")
+    void unknownFacilityIdsAreIgnored() {
+        assertThat(provider.mapFacilities(List.of(99999999))).isEmpty();
+        assertThat(provider.mapFacilities(List.of(3, 99999999))).containsExactly("RESTAURANT");
+        assertThat(provider.mapFacilities(null)).isEmpty();
+        assertThat(provider.mapFacilities(List.of())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("asking for no hotels does not call the provider")
+    void amenityLookupWithoutHotels() {
+        // restClient is null in this test, so a call would fail loudly
+        assertThat(provider.amenityCodesFor(List.of())).isEmpty();
+        assertThat(provider.amenityCodesFor(null)).isEmpty();
     }
 
     @Test
