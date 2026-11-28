@@ -1,0 +1,19 @@
+name: Frontend Build and Test
+description: Placeholder composite action for frontend CI until the React/Vite app is scaffolded.
+
+inputs:
+  node-version:
+    description: Node.js version to set up
+    required: false
+    default: '20'
+  working-directory:
+    description: Path to the frontend project
+    required: false
+    default: 'frontend'
+
+runs:
+  using: composite
+  steps:
+    - name: Placeholder check
+      shell: bash
+      run: echo "Frontend CI placeholder — replace with npm ci, lint, Vitest, and Vite build once frontend/package.json is created."

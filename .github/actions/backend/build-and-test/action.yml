@@ -1,0 +1,47 @@
+name: Backend Build and Test
+description: Set up Java 17 with Maven cache, run Spring Boot tests, and verify JAR packaging.
+
+inputs:
+  java-version:
+    description: Java version to set up
+    required: false
+    default: '17'
+  working-directory:
+    description: Path to the backend Maven project
+    required: false
+    default: 'backend'
+  spring-profile:
+    description: Spring profile to activate during tests
+    required: false
+    default: 'test'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up JDK ${{ inputs.java-version }}
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java-version }}
+        cache: maven
+        cache-dependency-path: ${{ inputs.working-directory }}/pom.xml
+
+    - name: Run backend tests
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        chmod +x ./mvnw
+        ./mvnw --batch-mode test -Dspring.profiles.active=${{ inputs.spring-profile }}
+
+    - name: Verify JAR packaging
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ./mvnw --batch-mode package -DskipTests
+
+    - name: Upload Surefire test reports on failure
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: backend-surefire-reports
+        path: ${{ inputs.working-directory }}/target/surefire-reports
+        if-no-files-found: ignore
