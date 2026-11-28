@@ -49,6 +49,11 @@ services:
       SPRING_MAIL_HOST: mailpit
       SPRING_MAIL_PORT: 1025
       JWT_SECRET: ${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+      # provider keys stay outside the image: they come from .env locally and from
+      # the deployment environment in the cloud, never from a committed file
+      HOTEL_PROVIDER: ${HOTEL_PROVIDER:-mock}
+      LITEAPI_KEY: ${LITEAPI_KEY:-}
+      DUFFEL_ACCESS_TOKEN: ${DUFFEL_ACCESS_TOKEN:-}
     ports:
       - "8080:8080"
     networks:
