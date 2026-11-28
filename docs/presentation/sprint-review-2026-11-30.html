@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bohemian Software — Sprint Review</title>
+<meta name="description" content="Progress review of the Travel and Tourism Planning & Booking Platform, BLG 411E, 30 November 2026." />
+<style>
+  :root {
+    --bg: #fbfcfd;
+    --surface: #ffffff;
+    --surface-alt: #f2f5f7;
+    --border: #dde3e8;
+    --text: #11212b;
+    --muted: #5a6b78;
+    --primary: #0f6f8c;
+    --primary-weak: #e6f1f5;
+    --accent: #b45309;
+    --success: #15803d;
+    --warning: #b45309;
+    --danger: #b91c1c;
+    --info: #1d4ed8;
+    --font: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); font-family: var(--font);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 16px;
+  }
+  #stage { width: 100%; max-width: 1280px; }
+  .slide {
+    display: none; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; box-shadow: 0 10px 30px rgba(17,33,43,.10);
+    aspect-ratio: 16 / 9; padding: 44px 56px; overflow: hidden;
+    flex-direction: column;
+  }
+  .slide.active { display: flex; }
+  .eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); font-weight: 700; }
+  h1 { font-size: 40px; line-height: 1.12; margin: 10px 0 8px; }
+  h2 { font-size: 28px; line-height: 1.2; margin: 6px 0 14px; }
+  h3 { font-size: 17px; margin: 0 0 6px; }
+  p, li { font-size: 16px; line-height: 1.5; }
+  .lead { font-size: 19px; color: var(--muted); }
+  .sub { color: var(--muted); font-size: 15px; }
+  .cols { display: grid; gap: 18px; grid-template-columns: 1fr 1fr; }
+  .cols-3 { display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); }
+  .card { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card--accent { background: var(--primary-weak); border-color: var(--primary); }
+  ul { margin: 6px 0 0; padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-alt); font-size: 13px; }
+  tbody tr:last-child td { border-bottom: 0; }
+  code { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 10px 0 18px; }
+  .kpi { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .kpi__n { font-size: 34px; font-weight: 700; line-height: 1; }
+  .kpi__l { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+          padding: 2px 9px; border-radius: 999px; border: 1px solid; }
+  .pill--done { color: var(--success); border-color: var(--success); background: #e8f5ec; }
+  .pill--review { color: var(--info); border-color: var(--info); background: #eaeffd; }
+  .pill--partial { color: var(--warning); border-color: var(--warning); background: #fdf3e7; }
+  .pill--open { color: var(--muted); border-color: #8e9ca6; background: #eef1f3; }
+  .pill--risk { color: var(--danger); border-color: var(--danger); background: #fdeceb; }
+  .bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); margin: 6px 0 4px; }
+  .bar span { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+  .tl { display: grid; grid-template-columns: 110px 1fr; gap: 8px 14px; font-size: 15px; }
+  .tl b { color: var(--primary); }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end;
+          font-size: 12px; color: var(--muted); padding-top: 14px; }
+  .nav { display: flex; align-items: center; gap: 12px; margin-top: 14px; color: var(--muted); font-size: 13px; }
+  .nav button { font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 8px;
+                border: 1px solid var(--primary); background: #fff; color: var(--primary); cursor: pointer; }
+  .nav button:hover { background: var(--primary-weak); }
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .flow .node { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+  .flow .node--hot { background: var(--primary-weak); border-color: var(--primary); font-weight: 600; }
+  .flow .arrow { color: var(--muted); }
+  .title-slide { justify-content: center; align-items: flex-start; background:
+      linear-gradient(135deg, #0f6f8c 0%, #0b566e 100%); color: #fff; }
+  .title-slide h1 { font-size: 50px; }
+  .title-slide .lead, .title-slide .sub, .title-slide .foot { color: rgba(255,255,255,.86); }
+  .title-slide .eyebrow { color: rgba(255,255,255,.9); }
+  .title-slide .card { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.35); color: #fff; }
+  @media print {
+    body { padding: 0; }
+    .nav { display: none; }
+    .slide { display: flex !important; page-break-after: always; box-shadow: none; border-radius: 0; }
+  }
+  @media (max-width: 900px) {
+    .slide { aspect-ratio: auto; min-height: 90vh; padding: 24px; }
+    h1 { font-size: 30px; } h2 { font-size: 23px; }
+    .cols, .cols-3, .kpis { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1 -->
+  <section class="slide active title-slide">
+    <div class="eyebrow">BLG 411E · Software Engineering · Sprint Review</div>
+    <h1>Travel and Tourism<br />Planning &amp; Booking Platform</h1>
+    <p class="lead">Bohemian Software · 30 November 2026</p>
+    <div class="cols" style="margin-top:22px">
+      <div class="card">
+        <h3>Team</h3>
+        <p class="sub" style="margin:0">Murat Toprak · Mehmet Berkay Balcı · İnci Ganbarlı · Cumali Sarı · Anıl Tevek · Deniz Sipahi</p>
+      </div>
+      <div class="card">
+        <h3>Where we are</h3>
+        <p class="sub" style="margin:0">Week 6 of 9 · shared contracts frozen · backend, auth, CI and the frontend shell running · module implementation in progress</p>
+      </div>
+    </div>
+    <div class="foot"><span>Instructor: Tolga Ovatman</span><span>1 / 15</span></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <div class="eyebrow">The product</div>
+    <h2>One place for the whole trip</h2>
+    <div class="cols">
+      <div>
+        <p>Travellers search and compare <b>flights</b> and <b>hotels</b> from live provider APIs, browse ready-made <b>packages</b>, build a day-by-day <b>itinerary</b>, <b>book and pay</b> online, receive <b>confirmation emails</b> and <b>review</b> what they booked. A content-based <b>recommender</b> ranks hotels and packages for them.</p>
+        <p>Administrators manage offerings, moderate reviews and watch users, bookings and revenue.</p>
+      </div>
+      <div class="card card--accent">
+        <h3>Architecture in one line</h3>
+        <p style="margin:0">A Spring Boot REST API and a React single-page app, deployed as two independent cloud services, with PostgreSQL in a container next to the backend.</p>
+        <div class="flow" style="margin-top:12px">
+          <span class="node">React SPA</span><span class="arrow">→</span>
+          <span class="node node--hot">REST API /api/v1</span><span class="arrow">→</span>
+          <span class="node">PostgreSQL</span>
+        </div>
+        <div class="flow" style="margin-top:8px">
+          <span class="node node--hot">REST API</span><span class="arrow">→</span>
+          <span class="node">Duffel</span><span class="node">LiteAPI</span><span class="node">iyzico</span><span class="node">SMTP</span>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Bohemian Software</span><span>2 / 15</span></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <div class="eyebrow">Progress at a glance</div>
+    <h2>38 WBS activities, week 6 of 9</h2>
+    <div class="kpis">
+      <div class="kpi"><div class="kpi__n">7</div><div class="kpi__l">activities complete and merged</div></div>
+      <div class="kpi"><div class="kpi__n">4</div><div class="kpi__l">in review (open pull requests)</div></div>
+      <div class="kpi"><div class="kpi__n">3</div><div class="kpi__l">partially delivered</div></div>
+      <div class="kpi"><div class="kpi__n">24</div><div class="kpi__l">not started yet</div></div>
+    </div>
+    <div class="bar">
+      <span style="width:18.4%;background:#15803d">7</span>
+      <span style="width:10.5%;background:#1d4ed8">4</span>
+      <span style="width:7.9%;background:#b45309">3</span>
+      <span style="width:63.2%;background:#8e9ca6">24</span>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#15803d"></i>complete</span>
+      <span><i class="dot" style="background:#1d4ed8"></i>in review</span>
+      <span><i class="dot" style="background:#b45309"></i>partial</span>
+      <span><i class="dot" style="background:#8e9ca6"></i>open</span>
+    </div>
+    <div class="cols" style="margin-top:16px">
+      <div class="card">
+        <h3>Honest reading of the schedule</h3>
+        <p style="margin:0">21 activities were planned to finish by today. <b>11 of them are done or in review</b> — the shared contracts and the platform are ahead, the module implementations are behind.</p>
+      </div>
+      <div class="card">
+        <h3>Evidence in the repository</h3>
+        <p style="margin:0">38 commits on <code>main</code> · 13 merged pull requests · 3 opened this weekend · every change reviewed, no direct pushes to <code>main</code></p>
+      </div>
+    </div>
+    <div class="foot"><span>Bohemian Software</span><span>3 / 15</span></div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <div class="eyebrow">Foundation · done first on purpose</div>
+    <h2>Shared contracts are frozen</h2>
+    <p class="sub">Every module depends on these four documents, so they were finished before any feature work. They removed the usual source of integration pain: two people meaning different things by the same word.</p>
+    <table>
+      <thead><tr><th>Contract</th><th>Owner</th><th>What it fixes</th><th>Size</th></tr></thead>
+      <tbody>
+        <tr><td>Glossary v1.2</td><td>Cumali Sarı</td><td>One vocabulary; 30 fixed status and enumeration values used in the database, the API and the UI</td><td>386 lines</td></tr>
+        <tr><td>ER diagram v1.3</td><td>Deniz Sipahi</td><td>20 tables reviewed by all six members and frozen as the data contract, with 5 figures</td><td>394 lines</td></tr>
+        <tr><td>Requirements specification v1.1</td><td>Cumali Sarı</td><td>62 functional requirements, 17 use cases, 13 scenarios, traceability to the plan</td><td>1 291 lines</td></tr>
+        <tr><td>Travel API research v1.0</td><td>Mehmet Berkay Balcı</td><td>Provider choice, limits, sample responses and the fallback plan</td><td>104 lines</td></tr>
+        <tr><td>UI design v1.0 <span class="pill pill--review">in review</span></td><td>İnci Ganbarlı</td><td>14 wireframes, the approved theme and the shared component list</td><td>265 lines + 14 figures</td></tr>
+      </tbody>
+    </table>
+    <div class="foot"><span>Bohemian Software</span><span>4 / 15</span></div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <div class="eyebrow">Platform · Murat Toprak</div>
+    <h2>Backend skeleton, authentication and CI</h2>
+    <div class="cols">
+      <div>
+        <h3>Running today <span class="pill pill--done">merged</span></h3>
+        <ul>
+          <li>Spring Boot 3.3.4 / Java 17, layered architecture enforced by a written rule set</li>
+          <li><code>docker compose up -d</code> brings up PostgreSQL 16 and Mailpit; Swagger UI on <code>/swagger-ui.html</code></li>
+          <li>Registration, login, BCrypt hashing, JWT (24 h) and <code>ROLE_USER</code> / <code>ROLE_ADMIN</code> authorization</li>
+          <li>Flyway migrations with <code>ddl-auto: validate</code>, so the schema can never drift from the frozen ER diagram</li>
+          <li>Two GitHub Actions workflows: the backend and the frontend are tested separately on every pull request</li>
+        </ul>
+      </div>
+      <div>
+        <div class="card">
+          <h3>Numbers</h3>
+          <p class="sub" style="margin:0">28 production classes · 4 test classes · 11 backend tests · 3 Spring profiles (dev, test with H2, prod)</p>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <h3>Still open here</h3>
+          <p style="margin:0"><span class="pill pill--partial">partial</span> password reset (FR-04) and <code>GET /auth/me</code></p>
+          <p style="margin:6px 0 0"><span class="pill pill--risk">risk</span> <code>openapi.yaml</code> (WBS-13.4) is not in the repository yet, and the cloud deployment (WBS-10.3) has not started — it blocks the payment webhook</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Bohemian Software</span><span>5 / 15</span></div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <div class="eyebrow">External providers · Mehmet Berkay Balcı</div>
+    <h2>A risk that materialised, and how we answered it</h2>
+    <div class="cols">
+      <div class="card" style="background:#fdeceb;border-color:#b91c1c">
+        <h3>What happened</h3>
+        <p style="margin:0">The provider named in our charter, <b>Amadeus Self-Service, was decommissioned on 17 July 2026</b>. New registrations had already stopped. Risk <b>R-08</b> from the project plan became real.</p>
+      </div>
+      <div class="card card--accent">
+        <h3>What we did</h3>
+        <ul style="margin:0">
+          <li><b>Duffel</b> for flights (test mode): verified with a real IST→LHR search, 18 offers, real airline names</li>
+          <li><b>LiteAPI / Nuitée</b> for hotels (sandbox): verified city search, 188 hotels with live rates</li>
+          <li>Both sample responses captured into the repository as test fixtures</li>
+        </ul>
+      </div>
+    </div>
+    <div class="cols" style="margin-top:14px">
+      <div class="card">
+        <h3>Limits we measured, not guessed</h3>
+        <p style="margin:0">Duffel: 30 requests per window, offers expire after 30 minutes. LiteAPI: 5 requests per second, rates are short-lived.</p>
+      </div>
+      <div class="card">
+        <h3>The design answer</h3>
+        <p style="margin:0">Every provider sits behind an interface with a <b>mock implementation</b> chosen by an environment variable. Tests and CI always use the mocks, so the pipeline never depends on a sandbox, and the demo can run on seeded data if a provider is down.</p>
+      </div>
+    </div>
+    <div class="foot"><span>Bohemian Software</span><span>6 / 15</span></div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <div class="eyebrow">Booking · Anıl Tevek</div>
+    <h2>The largest module, built test-first <span class="pill pill--review">in review</span></h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li>The booking state machine of the glossary is implemented in one place: <code>PENDING_PAYMENT → CONFIRMED | CANCELLED | EXPIRED</code>, then <code>COMPLETED</code>. An illegal transition returns HTTP 409</li>
+          <li><b>Price snapshot</b> stored with the booking, because provider offers expire — the traveller pays the price they saw</li>
+          <li>A scheduled job expires unpaid bookings after 30 minutes and completes confirmed bookings after the service date, driven by an injected clock so it is testable</li>
+          <li>Optimistic locking prevents a cancellation from racing the payment webhook</li>
+          <li>Commits alternate <i>failing test</i> → <i>implementation</i>, which is the test-first rule from our plan</li>
+        </ul>
+      </div>
+      <div>
+        <div class="card">
+          <h3>Numbers</h3>
+          <p class="sub" style="margin:0">15 test files on the branch · 32 tests in the booking service alone · 4 endpoints under <code>/api/v1/bookings</code></p>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <h3>Payment next</h3>
+          <p style="margin:0">iyzico sandbox signature helper is written. Hosted checkout means <b>card data never reaches our servers</b>, and a booking is confirmed only by the signed webhook.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Bohemian Software</span><span>7 / 15</span></div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <div class="eyebrow">UI/UX · İnci Ganbarlı</div>
+    <h2>One interface language for six developers <span class="pill pill--review">in review</span></h2>
+    <div class="cols">
+      <div>
+        <h3>UI design v1.0 (WBS-13.5)</h3>
+        <ul>
+          <li><b>14 wireframes</b> covering every main page: home, auth, flight and hotel search, hotel and package detail, itinerary planner, checkout, my bookings, admin dashboard and tables, profile</li>
+          <li>An approved <b>theme</b>: colour, type, spacing and radius tokens, with contrast checked for accessibility</li>
+          <li>A <b>status colour map</b> taken straight from the glossary, so one booking status looks the same everywhere</li>
+          <li>A component list with an owner per component, and the route map of the whole application</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Decisions it settles</h3>
+        <ul>
+          <li>Hotel price level reuses the package rule, so "$$$" means the same thing for both</li>
+          <li>Images are stored as provider URLs — no image table</li>
+          <li>Our own average rating and the provider's rating are always labelled separately, never mixed</li>
+          <li>Each price is shown in the currency the provider returned; the platform never invents an exchange rate</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot"><span>Bohemian Software</span><span>8 / 15</span></div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide">
+    <div class="eyebrow">Frontend shell · İnci Ganbarlı</div>
+    <h2>The shell eight frontend activities were waiting for <span class="pill pill--review">in review</span></h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li>React 19 + TypeScript + Vite app with <b>every route of the application already wired</b>; an unimplemented page shows a placeholder naming its WBS activity and owner, so nobody invents a path</li>
+          <li>One <b>API client</b>: base URL from the environment, JWT header, unwraps our <code>ApiResponse</code> envelope, turns backend validation errors into per-field messages, logs the user out once on 401</li>
+          <li><b>Auth context</b> with protected routes and an admin-only route guard, mirroring the server rules</li>
+          <li><b>42 shared components</b> and a <code>useAsync</code> hook, so every list has the same loading, error, empty and data behaviour</li>
+        </ul>
+      </div>
+      <div>
+        <div class="card card--accent">
+          <h3>Why it mattered this week</h3>
+          <p style="margin:0">This activity is the predecessor of <b>eight</b> others — the login, flight, hotel, package, itinerary, booking, admin and review pages. Three teammates were already waiting on it.</p>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <h3>Quality gates</h3>
+          <p style="margin:0">71 source files · 20 unit tests · lint, type check, tests and production build all green in GitHub Actions. The frontend CI step was a placeholder before; it now runs the real pipeline.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Bohemian Software</span><span>9 / 15</span></div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide">
+    <div class="eyebrow">Documentation · İnci Ganbarlı</div>
+    <h2>Software Design Report, draft ready <span class="pill pill--review">due 7 December</span></h2>
+    <div class="cols-3">
+      <div class="card">
+        <h3>Architecture</h3>
+        <p class="sub" style="margin:0">Context, container, backend component and frontend views, the technology stack with versions, and 11 architectural decisions each with the rejected alternative and the reason.</p>
+      </div>
+      <div class="card">
+        <h3>Design</h3>
+        <p class="sub" style="margin:0">Class diagrams for accounts, hotels and booking; schema rules and the migration sequence; API conventions with the endpoint inventory; the full hotel search contract.</p>
+      </div>
+      <div class="card">
+        <h3>Behaviour</h3>
+        <p class="sub" style="margin:0">Seven sequence diagrams: registration, hotel search with cache and fallback, booking creation, payment webhook, cancellation and refund, review after a completed booking, scheduled transitions.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>Traceability and verification</h3>
+      <p style="margin:0">Every functional requirement is mapped to its WBS activity, module, main classes or endpoints and its UI figure. A verification table says how each design rule is checked — for example, Flyway builds the schema and Hibernate validates it, so a mismatch with the frozen ER diagram fails the build.</p>
+    </div>
+    <p class="sub" style="margin-top:12px">993 lines. Module owners add their own section by <b>2 December</b>; version 1.0 is submitted on <b>7 December</b>.</p>
+    <div class="foot"><span>Bohemian Software</span><span>10 / 15</span></div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide">
+    <div class="eyebrow">Live demo</div>
+    <h2>What we can show right now</h2>
+    <table>
+      <thead><tr><th>#</th><th>Step</th><th>What it proves</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>docker compose up -d</code> then the backend starts</td><td>One command brings up PostgreSQL and Mailpit; Flyway creates the schema from migrations</td></tr>
+        <tr><td>2</td><td>Swagger UI lists the endpoints</td><td>Auth, users and health endpoints are documented automatically</td></tr>
+        <tr><td>3</td><td>Register, then log in</td><td>Validation errors come back per field; a JWT is issued; the password is never returned</td></tr>
+        <tr><td>4</td><td>Call a protected endpoint without and with the token</td><td>401 and then 200 — the security chain works</td></tr>
+        <tr><td>5</td><td><code>npm run dev</code>, open the home page</td><td>The React app calls the health endpoint and shows the backend status live</td></tr>
+        <tr><td>6</td><td>Register through the user interface, open the navigation</td><td>Shared components, auth context, protected routes and the admin-only link</td></tr>
+        <tr><td>7</td><td>Open any module route</td><td>The route exists and names its WBS activity and owner — the frame every page will be built in</td></tr>
+        <tr><td>8</td><td>GitHub: pull requests and the green pipelines</td><td>Review-based workflow; backend and frontend tested separately on every pull request</td></tr>
+      </tbody>
+    </table>
+    <div class="foot"><span>Bohemian Software</span><span>11 / 15</span></div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide">
+    <div class="eyebrow">Process</div>
+    <h2>How we work</h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li><b>One pull request per WBS activity</b>, commit messages carry the activity id, no direct pushes to <code>main</code></li>
+          <li><b>Test-first</b> for module code: the failing test is its own commit</li>
+          <li><b>Written architecture rules</b> for the backend: thin controllers, DTOs only at the boundary, central error handling, one response envelope</li>
+          <li><b>Migrations reviewed</b> by the data lead; Hibernate validates the schema against the frozen ER diagram on every start-up</li>
+          <li><b>Contracts before features</b>: glossary, ER diagram, API conventions and UI design first</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>What this bought us</h3>
+        <p style="margin:0 0 8px">Three real defects were caught by review or by the pipeline this weekend alone:</p>
+        <ul style="margin:0">
+          <li>Roles are stored as <code>ROLE_ADMIN</code>, but the new frontend guard compared with <code>ADMIN</code> — no administrator would have been able to open the admin area</li>
+          <li>A <code>.gitignore</code> rule was silently excluding a whole source folder</li>
+          <li><code>GET /users</code> is open to any logged-in user, while the requirement makes the user list admin-only</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot"><span>Bohemian Software</span><span>12 / 15</span></div>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide">
+    <div class="eyebrow">Risks</div>
+    <h2>What we are worried about, and the plan</h2>
+    <table>
+      <thead><tr><th>Risk</th><th>Status</th><th>Our answer</th></tr></thead>
+      <tbody>
+        <tr><td><b>Cloud deployment (WBS-10.3) has not started</b> and it is on the critical path: the payment webhook needs a public URL</td><td><span class="pill pill--risk">top risk</span></td><td>Deployment moves to the first days of December, before payment integration; the set-up stays provider-neutral (Docker Compose) so a cheap virtual machine is enough</td></tr>
+        <tr><td>Module implementation is roughly two weeks behind the plan</td><td><span class="pill pill--risk">high</span></td><td>The frontend shell removed the shared blocker; eight page activities can now run in parallel instead of in a queue</td></tr>
+        <tr><td>Integration week is only four days (18–21 December)</td><td><span class="pill pill--partial">watch</span></td><td>Shared contracts, one response envelope and mock providers reduce integration surprises; modules integrate as they land, not all at the end</td></tr>
+        <tr><td>Provider sandboxes are rate limited and may change</td><td><span class="pill pill--partial">mitigated</span></td><td>Provider interfaces with mocks, short-lived caching and seeded fallback data</td></tr>
+        <tr><td>Exams and other courses: ten hours per member per week</td><td><span class="pill pill--partial">watch</span></td><td>Every module has a second reviewer; the least loaded member takes over unfinished work</td></tr>
+      </tbody>
+    </table>
+    <div class="foot"><span>Bohemian Software</span><span>13 / 15</span></div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide">
+    <div class="eyebrow">Plan</div>
+    <h2>The next four weeks</h2>
+    <div class="tl">
+      <b>30 Nov – 1 Dec</b><div>Merge the UI design, the frontend shell and the booking API · OpenAPI contract published · hotels and flights APIs start</div>
+      <b>2 Dec</b><div>Module sections for the Software Design Report due from every member</div>
+      <b>3 – 7 Dec</b><div><b>Cloud deployment and the delivery pipelines</b> · hotels, packages and admin APIs · <b>Software Design Report v1.0 submitted on 7 December</b></div>
+      <b>8 – 14 Dec</b><div>The page wave, now unblocked: login and profile, flights, hotels, packages, itinerary, booking, admin, reviews</div>
+      <b>15 – 17 Dec</b><div>Payment integration end to end, reviews and ratings, database backup and restore test</div>
+      <b>18 – 21 Dec</b><div>Integration, bug fixing and the <b>Software Test Report (21 December)</b></div>
+      <b>22 – 25 Dec</b><div>Final deployment, demo rehearsal, <b>codebase delivered 25 December</b></div>
+      <b>26 – 28 Dec</b><div><b>Demo 26 December</b> · presentation 28 December</div>
+    </div>
+    <div class="foot"><span>Bohemian Software</span><span>14 / 15</span></div>
+  </section>
+
+  <!-- 15 -->
+  <section class="slide">
+    <div class="eyebrow">Summary</div>
+    <h2>Where we stand</h2>
+    <div class="cols">
+      <div class="card" style="background:#e8f5ec;border-color:#15803d">
+        <h3>Strong</h3>
+        <ul style="margin:0">
+          <li>Shared contracts frozen and actually used in code, API and UI</li>
+          <li>Backend skeleton, authentication, containers and CI running</li>
+          <li>The biggest module, booking, is implemented test-first</li>
+          <li>The frontend shell is in and the shared blocker is gone</li>
+          <li>A review-based workflow that is already catching real defects</li>
+        </ul>
+      </div>
+      <div class="card" style="background:#fdf3e7;border-color:#b45309">
+        <h3>To fix in the coming week</h3>
+        <ul style="margin:0">
+          <li>Cloud deployment, because payment depends on it</li>
+          <li>The OpenAPI contract document</li>
+          <li>The Requirement Analysis Report is not in the repository — to be confirmed</li>
+          <li>Module implementation pace: eight pages in one week</li>
+        </ul>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:18px">The foundation is finished and the blocker is removed. The remaining work is implementation inside a frame that already exists.</p>
+    <div class="foot"><span>Bohemian Software · 30 November 2026</span><span>15 / 15</span></div>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button id="prev" type="button">← Previous</button>
+  <span id="counter">1 / 15</span>
+  <button id="next" type="button">Next →</button>
+  <span>Arrow keys, Space, Home and End work too · Ctrl+P prints one slide per page</span>
+</div>
+
+<script>
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var counter = document.getElementById('counter');
+  var index = 0;
+
+  function show(next) {
+    index = Math.max(0, Math.min(slides.length - 1, next));
+    slides.forEach(function (slide, i) { slide.classList.toggle('active', i === index); });
+    counter.textContent = (index + 1) + ' / ' + slides.length;
+    try { window.localStorage.setItem('sprint-review-slide', String(index)); } catch (e) { /* storage blocked */ }
+  }
+
+  document.getElementById('prev').addEventListener('click', function () { show(index - 1); });
+  document.getElementById('next').addEventListener('click', function () { show(index + 1); });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') { show(index + 1); event.preventDefault(); }
+    if (event.key === 'ArrowLeft' || event.key === 'PageUp') { show(index - 1); event.preventDefault(); }
+    if (event.key === 'Home') { show(0); }
+    if (event.key === 'End') { show(slides.length - 1); }
+  });
+
+  try {
+    var stored = window.localStorage.getItem('sprint-review-slide');
+    if (stored !== null) { show(parseInt(stored, 10) || 0); }
+  } catch (e) { /* storage blocked, start at the first slide */ }
+</script>
+</body>
+</html>
