@@ -1,0 +1,993 @@
+# Software Engineering — Software Design Report
+
+| Field | Details |
+| :-- | :-- |
+| **Course** | BLG 411E — Software Engineering |
+| **Report name** | Software Design Report |
+| **Project title** | Travel and Tourism Planning & Booking Platform |
+| **Group name** | Bohemian Software |
+| **Group members** | Murat Toprak — 150230010, Mehmet Berkay Balcı — 150230090, İnci Ganbarlı — 912600268, Cumali Sarı — 150230038, Anıl Tevek — 110190202, Deniz Sipahi — 150230006 |
+| **Instructor** | Tolga Ovatman |
+| **WBS activity** | WBS-14.4 — Software Design Report (compiled by İnci Ganbarlı) |
+| **Submission deadline** | 2026-12-07 |
+| **Document version** | 0.9 (draft for team review) |
+| **Date** | 2026-11-29 |
+
+> **Status of this draft.** Sections 3 to 9 are written from the frozen contracts (glossary v1.2,
+> ER diagram v1.3, requirements specification v1.1, travel API research v1.0, UI design v1.0) and
+> from the code that is in `main` or in an open pull request. The places where a module owner still
+> has to confirm or add content are marked **[input: name]** and collected in section 12.
+> Deadline for those inputs: **2026-12-02**, so that v1.0 can be submitted on 2026-12-07.
+
+---
+
+## Document changelog
+
+| Version | Date | Change |
+| :-- | :-- | :-- |
+| 0.9 | 2026-11-29 | First complete draft: architecture, class, data, API, sequence, deployment and traceability sections. |
+
+## References
+
+| Ref | Document | Version |
+| :-- | :-- | :-- |
+| R1 | Project Plan | v1.1 |
+| R2 | Project Charter | v1.1 |
+| R3 | Requirements Specification (`docs/requirements-spec-v1.1.md`) | v1.1 |
+| R4 | Glossary (`docs/glossary_v1.2.md`) | v1.2 |
+| R5 | ER Diagram (`docs/er/er-diagram_v1.3.md`) | v1.3 |
+| R6 | Travel API Research (`docs/WBS-2.1-Travel_API Research/travel-api-research_v1.0.md`) | v1.0 |
+| R7 | UI Design (`docs/ui/ui-design_v1.0.md`) | v1.0 |
+| R8 | Backend architecture rules (`.agents/rules/backend_architecture.md`) | — |
+
+---
+
+## 1. Introduction
+
+### 1.1 Purpose
+
+This report describes **how** the platform specified in R3 is built: its architecture, its classes,
+its database and API contracts, the behaviour of its main flows, and how it is deployed. It is the
+bridge between the requirements (what) and the code (the implementation), and it is the document a
+new team member or the course assistant should be able to read on its own.
+
+### 1.2 Scope
+
+The design covers the eleven feature modules and four shared deliverables of R1: accounts and
+authentication, flights, hotels, packages, itinerary planner, booking, payment, administration,
+recommendation, email notifications, reviews, plus the frontend shell, the database schema, the
+platform/CI-CD and the documentation.
+
+Out of scope (R3 section 3.5, R4 section 8): real money transactions, mobile applications,
+multi-currency conversion, multi-tenancy, hotel content management for third parties, and
+replicated or highly available infrastructure.
+
+### 1.3 Design drivers
+
+| # | Driver | Consequence in the design |
+| :-- | :-- | :-- |
+| D1 | Six developers, one module each, ten hours per week | Layered monolith with module-sized vertical slices instead of microservices; shared contracts frozen first (glossary, ER, API conventions, UI design) |
+| D2 | External providers are sandboxes with rate limits (R6) | Every external call sits behind a provider interface with a mock implementation; CI and tests always use the mocks |
+| D3 | Prices and offers are short-lived | A booking stores a price snapshot; offer identifiers are never persisted for later reuse |
+| D4 | No card data may reach our servers | Hosted checkout; the booking is confirmed only by the gateway webhook |
+| D5 | One VM, no replication (risk R-03) | Stateless backend, schema from Flyway migrations, scheduled database dumps |
+| D6 | The course grades documentation and tests | Test-first module development; glossary values are the single vocabulary in code, API and UI |
+
+---
+
+## 2. Architecture overview
+
+### 2.1 Context view
+
+```mermaid
+flowchart LR
+    traveller([Traveller<br/>guest or registered])
+    admin([Administrator<br/>agency staff])
+    system[["Travel Platform<br/>(web application)"]]
+    duffel[(Duffel<br/>flight offers, test mode)]
+    liteapi[(LiteAPI / Nuitée<br/>hotel offers, sandbox)]
+    gateway[(iyzico<br/>hosted checkout, sandbox)]
+    mail[(SMTP / Mailpit<br/>outgoing email)]
+
+    traveller -->|searches, books, reviews| system
+    admin -->|manages offerings, moderates| system
+    system -->|flight search| duffel
+    system -->|hotel search and rates| liteapi
+    system -->|checkout session, webhook| gateway
+    system -->|account, booking, payment mail| mail
+```
+
+### 2.2 Container view
+
+The frontend and the backend are two independently deployed cloud services with separate CI/CD
+pipelines (R1 section 1.1); the database runs as a container next to the backend.
+
+```mermaid
+flowchart TB
+    subgraph client[Browser]
+        spa["React SPA (Vite build)<br/>static hosting"]
+    end
+    subgraph vm[Cloud VM - docker compose]
+        api["Spring Boot 3.3 REST API<br/>Java 17, port 8080"]
+        db[("PostgreSQL 16<br/>schema from Flyway")]
+        mailpit["Mailpit (dev only)<br/>SMTP sink"]
+    end
+    providers[(External providers<br/>Duffel, LiteAPI, iyzico)]
+
+    spa -->|"HTTPS, JSON, Bearer JWT<br/>/api/v1/**"| api
+    api -->|JDBC| db
+    api -->|SMTP| mailpit
+    api -->|HTTPS| providers
+    providers -->|"webhook POST /payments/webhook"| api
+```
+
+| Container | Technology | Responsibility |
+| :-- | :-- | :-- |
+| React SPA | React 19, TypeScript, Vite 8, React Router 7 | All user interface; holds no business rules, only presentation and input validation |
+| REST API | Spring Boot 3.3.4, Java 17, Spring Security, Spring Data JPA, springdoc-openapi | All business rules, authorization, persistence, provider integration, scheduled state transitions, email |
+| Database | PostgreSQL 16 (H2 in the `test` profile) | Single source of truth for accounts, catalogue, bookings, payments, reviews, itineraries |
+| Mail sink | Mailpit (dev), SMTP provider (prod) | Captures or sends notification email |
+
+### 2.3 Backend component view
+
+Layer rules come from R8 and are enforced in review: the flow is strictly
+`Controller → Service → Repository → Database`, no layer skips or calls upwards, and JPA entities
+never leave the service layer.
+
+```mermaid
+flowchart TB
+    subgraph web[web layer]
+        c1[AuthController]
+        c2[UserController]
+        c3[HotelController]
+        c4[FlightController]
+        c5[PackageController]
+        c6[BookingController]
+        c7[PaymentController]
+        c8[AdminController]
+        c9[ReviewController]
+        c10[ItineraryController]
+        c11[RecommendationController]
+        c12[HealthController]
+    end
+    subgraph cross[cross-cutting]
+        f1[JwtAuthenticationFilter]
+        e1[GlobalExceptionHandler]
+        a1[LoggingAspect]
+        env["ApiResponse envelope"]
+    end
+    subgraph svc[service layer]
+        s1["AuthService / UserService"]
+        s2[HotelService]
+        s3[FlightService]
+        s4["PackageService / ItineraryService"]
+        s5["BookingService + BookingTransitioner + BookingScheduler"]
+        s6[PaymentService]
+        s7[ReviewService]
+        s8["AdminService / StatisticsService"]
+        s9[RecommendationService]
+        s10[NotificationService]
+    end
+    subgraph gw[provider adapters]
+        g1["HotelProvider: LiteApi / Mock"]
+        g2["FlightProvider: Duffel / Mock"]
+        g3["PaymentGateway: Iyzico / Mock"]
+        g4[MailSender]
+    end
+    subgraph repo[repository layer]
+        r1[("Spring Data JPA repositories")]
+    end
+
+    web --> svc --> repo
+    svc --> gw
+    f1 -.-> web
+    e1 -.-> web
+    a1 -.-> svc
+```
+
+### 2.4 Frontend architecture
+
+```mermaid
+flowchart TB
+    main["main.tsx"] --> app["App.tsx"]
+    app --> auth["AuthProvider<br/>token + user + roles"]
+    app --> toast[ToastProvider]
+    app --> router["router.tsx<br/>route map"]
+    router --> layout["AppLayout / AdminLayout"]
+    layout --> pages["module pages"]
+    pages --> comps["shared component library<br/>layout / form / data"]
+    pages --> hook["useAsync<br/>loading, error, data"]
+    hook --> client["api/client.ts"]
+    client --> types["api/types.ts<br/>glossary values"]
+    comps --> tokens["styles/tokens.css<br/>approved theme"]
+    guard1["ProtectedRoute"] -.-> router
+    guard2["RoleRoute role=ADMIN"] -.-> router
+```
+
+Rules that keep eight frontend activities consistent (R7 section 3, `frontend/README.md`):
+
+- `api/client.ts` is the only place that calls `fetch`. It attaches the JWT, unwraps the
+  `ApiResponse<T>` envelope, converts a 400 validation map into `ApiError.fieldErrors` and clears
+  the session once on 401.
+- Status values, item types and amenity codes live in `api/types.ts`, mirroring R4 section 4.
+- One component owns each cross-module decision: `StatusBadge` (status colour), `PriceTag`
+  (currency is never converted), `RatingSummary` (our average versus the provider rating),
+  `ResultList` (loading / error / empty / data), `ConfirmDialog` (no `window.confirm`).
+- Every route exists in `router.tsx` from the start; an unimplemented page renders a
+  `ModulePlaceholder` naming its WBS activity and owner.
+
+### 2.5 Technology stack
+
+| Concern | Choice | Version | Note |
+| :-- | :-- | :-- | :-- |
+| Backend runtime | Java | 17 | `backend/pom.xml` |
+| Backend framework | Spring Boot | 3.3.4 | web, validation, data-jpa, aop, security |
+| Auth | JJWT (HS256) | 0.12.x | stateless token, 24 h expiry |
+| API docs | springdoc-openapi | 2.x | `/swagger-ui.html`, `/v3/api-docs` |
+| Migrations | Flyway | bundled | `V<n>__<description>.sql`, `ddl-auto: validate` |
+| Database | PostgreSQL / H2 | 16 / in-memory | H2 only in the `test` profile |
+| Frontend | React + TypeScript + Vite | 19 / 6 / 8 | React Router 7 |
+| Frontend tests | Vitest + Testing Library | 5 / 16 | jsdom environment |
+| Backend tests | JUnit 5, Mockito, Spring Security Test | — | test-first per R1 |
+| CI | GitHub Actions | — | separate backend and frontend workflows |
+| Containers | Docker Compose | — | postgres, mailpit, optional backend |
+
+### 2.6 Architectural decisions
+
+| ID | Decision | Alternative rejected | Reason |
+| :-- | :-- | :-- | :-- |
+| AD-01 | Layered monolith, one module per member | Microservices | Six part-time developers; a monolith keeps one build, one deployment and one database transaction boundary |
+| AD-02 | Separate SPA deployment | Server-side rendered templates | R1 requires two independently deployable services with separate pipelines |
+| AD-03 | DTOs only at the boundary; entities never leave the service layer | Returning entities | Prevents accidental exposure of password hashes and lazy-loading surprises (R8) |
+| AD-04 | One `ApiResponse<T>` envelope for every response | Bare payloads plus problem+json | One client-side unwrapping path; consistent error messages |
+| AD-05 | Provider interfaces with mock implementations selected by environment variable | Direct provider SDK calls | Sandboxes are rate-limited and may be down (risk R-08); CI must be deterministic |
+| AD-06 | Price snapshot stored on the booking | Re-pricing at payment time | Offers expire in 30 minutes (Duffel) and rates are short-lived (LiteAPI); the user must pay the price they saw |
+| AD-07 | Hosted checkout, confirmation only by webhook | Card form on our pages | Card data must never reach our servers; the webhook is the only trustworthy result |
+| AD-08 | Stateless JWT, no server session | Session cookies | Enables horizontal scaling and keeps the SPA and API independent |
+| AD-09 | Schema owned by Flyway, Hibernate set to `validate` | `ddl-auto: update` | The frozen ER diagram stays the contract; drift fails the build |
+| AD-10 | Hotels are stored locally on first booking, review or package use, keyed by `(source, external_id)` | Mirroring the whole provider catalogue | Keeps our database small and avoids stale content (R5 decision 2) |
+| AD-11 | Each price is shown in the currency the provider returned | Converting everything to one currency | No exchange-rate source is in scope; converting would invent prices (R6 section 7) |
+
+---
+
+## 3. Class design
+
+### 3.1 Package structure (backend)
+
+```
+backend/src/main/java/com/travelplatform/
+├── aspect/          cross-cutting logging
+├── config/          security, JWT, JPA, OpenAPI, scheduling, properties
+├── controller/       REST endpoints (thin)
+├── dto/request|response/  boundary models, ApiResponse envelope
+├── entity/           JPA entities (+ entity/common/BaseEntity)
+├── exception/        domain exceptions + GlobalExceptionHandler
+├── mapper/           entity to DTO mappers
+├── repository/       Spring Data JPA interfaces
+└── service/          business services (+ service/gateway for provider adapters)
+```
+
+`BaseEntity` gives every entity `id`, `createdAt` and `updatedAt` through JPA auditing
+(`JpaConfig`), so no entity declares those columns itself.
+
+### 3.2 Accounts and authentication (WBS-1.1, implemented in `main`)
+
+```mermaid
+classDiagram
+    class BaseEntity {
+        +Long id
+        +LocalDateTime createdAt
+        +LocalDateTime updatedAt
+    }
+    class User {
+        +String email
+        +String password
+        +String firstName
+        +String lastName
+        +String phoneNumber
+        +boolean active
+        +Set~Role~ roles
+    }
+    class Role {
+        +RoleType name
+    }
+    class RoleType {
+        <<enumeration>>
+        ROLE_USER
+        ROLE_ADMIN
+    }
+    class AuthService {
+        +AuthResponse register(RegisterRequest)
+        +AuthResponse login(LoginRequest)
+    }
+    class UserService {
+        +UserResponse getUserById(Long)
+        +UserResponse getUserByEmail(String)
+        +List~UserResponse~ getAllUsers()
+    }
+    class JwtUtils {
+        +String generateToken(String, List~String~)
+        +String getEmailFromToken(String)
+        +List~String~ getRolesFromToken(String)
+        +boolean validateToken(String)
+    }
+    class JwtAuthenticationFilter
+    class UserMapper
+    class UserRepository
+    class RoleRepository
+
+    BaseEntity <|-- User
+    BaseEntity <|-- Role
+    User "*" -- "*" Role
+    Role --> RoleType
+    AuthService --> UserRepository
+    AuthService --> RoleRepository
+    AuthService --> JwtUtils
+    AuthService --> UserMapper
+    UserService --> UserRepository
+    UserService --> UserMapper
+    JwtAuthenticationFilter --> JwtUtils
+```
+
+Design notes:
+
+- Passwords are stored as BCrypt hashes; `UserResponse` has no password field at all, so a hash
+  cannot leak through a controller.
+- Roles are persisted with the Spring Security prefix (`ROLE_USER`, `ROLE_ADMIN`) and seeded by the
+  first migration. The UI compares them through a helper, never by string equality, because the
+  glossary names them `USER` and `ADMIN`.
+- `JwtAuthenticationFilter` runs before `UsernamePasswordAuthenticationFilter` and populates the
+  security context from the token; no server-side session is created.
+- **[input: Murat]** password reset (FR-04) classes, the token entity and `GET /auth/me`.
+
+### 3.3 Hotels module (WBS-3.1 / WBS-3.2, design for implementation)
+
+The hotels module is the reference example of how a module is built: a provider interface with a
+real and a mock implementation, a service that normalizes and filters, and thin controllers.
+
+```mermaid
+classDiagram
+    class HotelController {
+        +search(HotelSearchRequest) ApiResponse~HotelSearchResponse~
+        +getById(Long) ApiResponse~HotelDetailResponse~
+    }
+    class HotelService {
+        +HotelSearchResponse search(HotelSearchRequest)
+        +HotelDetailResponse getDetail(Long, LocalDate, LocalDate, int)
+        -List~HotelOffer~ applyFilters(List~HotelOffer~, HotelSearchRequest)
+        -void assignPriceLevels(List~HotelOffer~)
+        -Hotel persistOnFirstUse(HotelOffer)
+    }
+    class HotelProvider {
+        <<interface>>
+        +List~HotelOffer~ searchByCity(HotelSearchQuery)
+        +HotelOffer findOffer(String externalId, HotelSearchQuery)
+    }
+    class LiteApiHotelProvider {
+        -RestClient client
+        -String apiKey
+        +List~HotelOffer~ searchByCity(HotelSearchQuery)
+    }
+    class MockHotelProvider {
+        -List~HotelOffer~ seeded
+    }
+    class AmenityMapper {
+        +Set~AmenityCode~ fromProviderCodes(List~Integer~)
+    }
+    class Hotel {
+        +String source
+        +String externalId
+        +String name
+        +String city
+        +String country
+        +Short stars
+        +Short priceLevel
+        +String mainPhotoUrl
+        +String thumbnailUrl
+        +Set~Amenity~ amenities
+    }
+    class Amenity {
+        +String code
+        +String name
+    }
+    class HotelRepository {
+        +Optional~Hotel~ findBySourceAndExternalId(String, String)
+    }
+
+    HotelController --> HotelService
+    HotelService --> HotelProvider
+    HotelService --> HotelRepository
+    HotelService --> AmenityMapper
+    HotelProvider <|.. LiteApiHotelProvider
+    HotelProvider <|.. MockHotelProvider
+    Hotel "*" -- "*" Amenity
+```
+
+Design notes:
+
+1. `HotelProvider` is one of the few justified interfaces (R8): there are several implementations,
+   chosen by `HOTEL_PROVIDER=liteapi|mock`. Tests and CI always use `MockHotelProvider`, seeded from
+   the captured sample responses in `docs/WBS-2.1-Travel_API Research/samples/`.
+2. The provider returns `HotelOffer`, a normalized record (hotel identity, photo URLs, stars,
+   provider rating, one room offer with board type, cancellation policy, total price and currency).
+   The normalized model is agreed with the flights module so that both share `Money`, `OfferId` and
+   cancellation types. **[input: Berkay — WBS-2.2 shared client]**
+3. Filtering, sorting and comparison happen in the service, not in the provider and not in the
+   controller: price range, our own rating, star rating, amenity codes and board type (FR-13).
+4. `priceLevel` follows ER decision 20 applied to the nightly price: with *n* hotels in the result
+   set and *c* hotels cheaper per night, the level is `1 + floor(5 × c / n)`, so hotel and package
+   price levels mean the same thing to the user.
+5. A hotel row is written only on first booking, review or package use, keyed by
+   `(source, external_id)` (AD-10); `main_photo_url` and `thumbnail_url` come from the provider
+   (R7 section 6).
+6. LiteAPI allows 5 requests per second in the sandbox: identical city-and-date searches are cached
+   for 5 minutes and a 429 is retried with exponential backoff. A provider failure returns a clear
+   error plus the seeded fallback data (FR-11), it never crashes the request.
+
+### 3.4 Booking and payment (WBS-6.1 implemented on `feat/backend/d-06-booking-api`, WBS-7.2 planned)
+
+```mermaid
+classDiagram
+    class BookingController {
+        +create(CreateBookingRequest)
+        +getById(Long)
+        +list()
+        +cancel(Long)
+    }
+    class BookingService {
+        +BookingResponse create(CreateBookingRequest)
+        +BookingResponse getById(Long)
+        +List~BookingResponse~ listForCurrentUser()
+        +BookingResponse cancel(Long)
+        +void confirm(Long)
+        +int expireOverdue()
+        +int completeFinished()
+    }
+    class BookingTransitioner {
+        +Booking transition(Booking, BookingStatus)
+    }
+    class BookingScheduler {
+        +void run()
+    }
+    class BookingNumberGenerator {
+        +String next()
+    }
+    class Booking {
+        +String bookingNumber
+        +Long userId
+        +BookingItemType itemType
+        +Long hotelId
+        +Long packageId
+        +String externalOfferId
+        +BookingStatus status
+        +short travelerCount
+        +LocalDate serviceStartDate
+        +LocalDate serviceEndDate
+        +BigDecimal totalAmount
+        +String currency
+        +Map snapshotDetails
+        +Instant expiresAt
+        +Instant cancelledAt
+        +Integer version
+    }
+    class BookingStatus {
+        <<enumeration>>
+        PENDING_PAYMENT
+        CONFIRMED
+        COMPLETED
+        CANCELLED
+        EXPIRED
+    }
+    class CurrentUserProvider {
+        <<interface>>
+        +Long currentUserId()
+    }
+
+    BookingController --> BookingService
+    BookingService --> BookingTransitioner
+    BookingService --> BookingNumberGenerator
+    BookingService --> CurrentUserProvider
+    BookingService --> Booking
+    BookingScheduler --> BookingService
+    Booking --> BookingStatus
+```
+
+Design notes:
+
+- The allowed transitions of R4 section 4.1 live in one place (`BookingTransitioner`); an illegal
+  transition throws `InvalidBookingStateException`, which the global handler maps to **409**.
+- `expiresAt` is `created + paymentWindowMinutes` (default 30). `BookingScheduler` expires unpaid
+  bookings and completes confirmed ones whose service end date has passed (FR-27), using an
+  injected `Clock` so the behaviour is testable without waiting.
+- Optimistic locking (`version`, JPA `@Version`) prevents two concurrent cancellations or a
+  cancellation racing the webhook.
+- `snapshotDetails` is a JSONB column holding the room or segment details the user saw (AD-06);
+  room options are not a separate table (R5 "Not stored").
+- Exactly one of `hotelId` / `packageId` is set, matching `itemType`; a flight booking has neither
+  and keeps only `externalOfferId` plus the snapshot.
+- **[input: Anıl]** payment classes (`PaymentService`, `Payment`, `WebhookEvent`, `IyzicoGateway`),
+  refund flow (FR-34, FR-35) and the webhook idempotency key decision left open in R5.
+
+### 3.5 Other modules
+
+| Module | WBS | Owner | Main classes planned | Status |
+| :-- | :-- | :-- | :-- | :-- |
+| Flights | 2.2–2.4 | Berkay | `FlightProvider` (Duffel / Mock), `FlightService`, `FlightController`, shared offer model | **[input: Berkay]** |
+| Packages | 4.1–4.2 | Cumali | `Package`, `PackageHotel`, `PackageActivity`, `PackageService`, admin endpoints | **[input: Cumali]** |
+| Itinerary | 5.1–5.2 | Cumali | `Trip`, `TripDay`, `ItineraryItem`, `ItineraryService` | **[input: Cumali]** |
+| Administration and statistics | 8.1–8.2 | Deniz | `AdminController`, `StatisticsService` | **[input: Deniz]** |
+| Recommendation | 9.1 | Deniz | `RecommendationService`, feature vectors, cosine similarity | **[input: Deniz]** |
+| Email notifications | 11.1 | Deniz | `NotificationService`, templates, `EmailLog` | **[input: Deniz]** |
+| Reviews and ratings | 12.1–12.2 | Berkay | `Review`, `ReviewService`, average rating projection | **[input: Berkay]** |
+
+Template each owner fills in (one page per module): class diagram, service responsibilities, request
+and response DTOs, validation rules, error cases with HTTP status, and the test cases that prove the
+rules.
+
+### 3.6 Frontend component design
+
+| Group | Components | Design rule |
+| :-- | :-- | :-- |
+| Layout | `AppLayout`, `AdminLayout`, `SearchLayout`, `Container`, `Navbar`, `Footer`, `PageHeader`, `Grid` | Pages never set page-level margins themselves |
+| Form | `Button`, `FormField`, `Input`, `Textarea`, `Select`, `DateInput`, `CheckboxGroup`, `RadioGroup`, `NumberStepper`, `RatingInput`, `SearchBar` | Every input is wrapped in `FormField`, so a label and an error slot always exist |
+| Data | `Card`, `ResultList`, `FilterPanel`, `SortSelect`, `CompareTable`, `Table`, `Pagination`, `Tabs`, `Steps`, `Modal`, `ConfirmDialog`, `Toast`, `Spinner`, `Skeleton`, `EmptyState`, `ErrorMessage`, `PriceTag`, `Stars`, `RatingSummary`, `StatusBadge`, `Badge` | Cross-module decisions are owned by one component each (section 2.4) |
+| Auth | `AuthProvider`, `useAuth`, `ProtectedRoute`, `RoleRoute` | Authorization is also enforced server-side; the guards only improve the user experience |
+
+---
+
+## 4. Data design
+
+### 4.1 Schema
+
+The frozen ER diagram in R5 is the data contract: 20 tables covering accounts, catalogue
+(hotels, amenities, activities, packages), itinerary, booking, payment, reviews and preferences.
+It is not repeated here; this section records only the design rules and the additions that follow
+from this report.
+
+| Rule | Detail |
+| :-- | :-- |
+| Keys | `bigint generated always as identity` surrogate keys |
+| Timestamps | `created_at`, `updated_at` on every table through `BaseEntity` and JPA auditing |
+| Enumerations | Stored as `varchar` with a `CHECK` constraint, values exactly as in R4 section 4 |
+| Money | `numeric(12,2)` plus a `char(3)` currency column; never a floating-point type |
+| External identity | `(source, external_id)` unique per hotel (AD-10) |
+| Soft delete | Only where the requirement asks for it: `activities.active`, `reviews.status = DELETED` |
+| Migrations | `V<n>__<snake_case>.sql`, one logical change per file, reviewed by the Data/Database Lead (WBS-13.3); Hibernate runs with `ddl-auto: validate` |
+
+### 4.2 Migration sequence
+
+| Version | Content | Status |
+| :-- | :-- | :-- |
+| `V1__init_auth_schema.sql` | `roles`, `users`, `user_roles`, seeded role rows | merged |
+| `V2__create_bookings.sql` | `bookings` with status check, exclusive arc and indexes | open PR (Anıl) |
+| `V3__create_hotels.sql` | `hotels`, `amenities`, `hotel_amenities`, seeded amenity codes | next (İnci) |
+| `V4+` | packages, activities, itinerary, payments, reviews, preferences | per module |
+
+Because `V2` is still on a branch, every module owner takes the next free number **after checking
+the open pull requests**, and a migration is never renumbered after it has been merged.
+
+### 4.3 Additions this report requests on the ER diagram
+
+| Table | Column | Type | Reason |
+| :-- | :-- | :-- | :-- |
+| `hotels` | `main_photo_url` | `varchar(500)` null | Provider photo URL for cards and detail pages (R7 section 6) |
+| `hotels` | `thumbnail_url` | `varchar(500)` null | List thumbnails |
+| `packages` | `cover_image_url` | `varchar(500)` null | Package cards |
+
+`hotels.price_level` stays as designed in R5 and is filled by the hotels module using the rule in
+section 3.3. **[input: Deniz — confirm these three columns in ER v1.4]**
+
+---
+
+## 5. API design
+
+### 5.1 Conventions
+
+| Topic | Rule |
+| :-- | :-- |
+| Base path | `/api/v1`, plural nouns (`/hotels`, `/bookings`), kebab-case multiword segments |
+| Envelope | Every response is `ApiResponse<T>`: `success`, `message`, `data`, `timestamp` |
+| Errors | Thrown as domain exceptions, mapped centrally: 400 validation or bad request, 401 missing or invalid token, 403 wrong role, 404 not found, 409 illegal state transition, 500 unexpected |
+| Validation errors | `success: false`, `message: "Validation failed for one or more fields"`, `data` is a field-to-message map |
+| Authentication | `Authorization: Bearer <JWT>`; public endpoints are listed explicitly in `SecurityConfig` |
+| Dates | `yyyy-MM-dd` for service dates, ISO-8601 instants for timestamps; flight segment times are local airport times without an offset (R6 section 7) |
+| Paging | `page` (0-based in the API), `size`, response carries `content`, `page`, `size`, `totalElements` |
+| Documentation | springdoc generates `/v3/api-docs`; the committed `openapi.yaml` is the reviewed contract |
+
+### 5.2 Endpoint inventory
+
+| Method and path | Module | Auth | Status |
+| :-- | :-- | :-- | :-- |
+| `POST /api/v1/auth/register` | accounts | public | implemented |
+| `POST /api/v1/auth/login` | accounts | public | implemented |
+| `GET /api/v1/users/{id}` | accounts | token | implemented |
+| `GET /api/v1/users` | accounts | token (admin in FR-37) | implemented, authorization to tighten |
+| `GET /api/v1/health` | platform | public | implemented |
+| `POST /api/v1/bookings` | booking | token | open PR |
+| `GET /api/v1/bookings` | booking | token | open PR |
+| `GET /api/v1/bookings/{id}` | booking | token (owner) | open PR |
+| `POST /api/v1/bookings/{id}/cancel` | booking | token (owner) | open PR |
+| `GET /api/v1/hotels/search` | hotels | public | designed (section 3.3) |
+| `GET /api/v1/hotels/{id}` | hotels | public | designed |
+| `GET /api/v1/flights/search`, `GET /api/v1/flights/offers/{id}` | flights | public | **[input: Berkay]** |
+| `GET /api/v1/packages`, `GET /api/v1/packages/{id}`, admin CRUD | packages | public / admin | **[input: Cumali]** |
+| `GET/POST/PUT/DELETE /api/v1/trips/**` | itinerary | token (owner) | **[input: Cumali]** |
+| `POST /api/v1/payments/checkout`, `POST /api/v1/payments/webhook` | payment | token / provider signature | **[input: Anıl]** |
+| `GET /api/v1/admin/**` | administration | admin | **[input: Deniz]** |
+| `GET /api/v1/recommendations` | recommendation | token | **[input: Deniz]** |
+| `POST /api/v1/reviews`, `GET /api/v1/hotels/{id}/reviews`, `DELETE /api/v1/admin/reviews/{id}` | reviews | token / admin | **[input: Berkay]** |
+
+### 5.3 Hotel search contract (hotels module, this report)
+
+```
+GET /api/v1/hotels/search
+  ?city=Istanbul&countryCode=TR
+  &checkIn=2026-12-20&checkOut=2026-12-22
+  &adults=2&rooms=1&currency=EUR
+  &minPrice=&maxPrice=&minRating=&stars=4,5
+  &amenities=WIFI,POOL&boardType=BREAKFAST
+  &sort=price_asc&page=0&size=20
+```
+
+```json
+{
+  "success": true,
+  "message": "Success",
+  "data": {
+    "content": [
+      {
+        "hotelId": null,
+        "source": "LITEAPI",
+        "externalId": "lp6a87c",
+        "name": "Example Hotel",
+        "city": "Istanbul",
+        "countryCode": "TR",
+        "stars": 4,
+        "priceLevel": 3,
+        "mainPhotoUrl": "https://...",
+        "ourRating": { "average": 4.3, "count": 18 },
+        "providerRating": 8.6,
+        "amenities": ["WIFI", "POOL", "BREAKFAST"],
+        "offer": {
+          "offerId": "short-lived-token",
+          "roomName": "Double Room",
+          "boardType": "BREAKFAST",
+          "maxOccupancy": 2,
+          "nightlyAmount": 128.40,
+          "totalAmount": 256.80,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationUntil": "2026-12-18T12:00:00Z"
+        }
+      }
+    ],
+    "page": 0,
+    "size": 20,
+    "totalElements": 188,
+    "fallbackData": false
+  },
+  "timestamp": "2026-11-29T10:00:00"
+}
+```
+
+`fallbackData: true` marks a response served from seeded data because the provider was unavailable
+(FR-11), so the UI can show the agreed warning. `offerId` is passed back when a booking is created
+and is never stored for later reuse.
+
+---
+
+## 6. Behavioural design (sequence diagrams)
+
+### 6.1 Registration and login
+
+```mermaid
+sequenceDiagram
+    actor U as Guest
+    participant SPA as React SPA
+    participant AC as AuthController
+    participant AS as AuthService
+    participant UR as UserRepository
+    participant J as JwtUtils
+
+    U->>SPA: fills the register form
+    SPA->>AC: POST /auth/register
+    AC->>AS: register(request)
+    AS->>UR: existsByEmail(email)
+    alt email already used
+        AS-->>AC: BadRequestException
+        AC-->>SPA: 400 ApiResponse(success=false)
+        SPA-->>U: field error under the email input
+    else new account
+        AS->>UR: save(user with BCrypt hash, ROLE_USER)
+        AS->>J: generateToken(email, roles)
+        AS-->>AC: AuthResponse(token, user)
+        AC-->>SPA: 201 ApiResponse(data)
+        SPA->>SPA: store token, set auth context
+        SPA-->>U: logged in, redirected to the requested page
+    end
+```
+
+### 6.2 Hotel search with provider, cache and fallback (FR-12, FR-13, FR-11)
+
+```mermaid
+sequenceDiagram
+    actor U as Traveller
+    participant SPA as React SPA
+    participant HC as HotelController
+    participant HS as HotelService
+    participant P as HotelProvider
+    participant L as LiteAPI sandbox
+    participant RR as ReviewRepository
+
+    U->>SPA: city, dates, guests
+    SPA->>HC: GET /hotels/search?...
+    HC->>HS: search(request)
+    HS->>HS: cache lookup (city + dates + occupancy, 5 min)
+    alt cache hit
+        HS-->>HC: cached offers
+    else cache miss
+        HS->>P: searchByCity(query)
+        P->>L: POST /hotels/rates
+        alt provider answers
+            L-->>P: rates for N hotels
+            P-->>HS: normalized HotelOffer list
+        else 429 or 5xx
+            L-->>P: error
+            P->>P: backoff, then give up
+            P-->>HS: seeded fallback offers (fallbackData)
+        end
+    end
+    HS->>RR: average rating and count for known hotels
+    HS->>HS: map amenity codes, apply filters, sort, assign price levels
+    HS-->>HC: page of offers
+    HC-->>SPA: 200 ApiResponse(data)
+    SPA-->>U: result list, our rating and provider rating labelled separately
+```
+
+### 6.3 Booking creation (FR-24)
+
+```mermaid
+sequenceDiagram
+    actor U as Traveller
+    participant SPA as React SPA
+    participant BC as BookingController
+    participant BS as BookingService
+    participant NG as BookingNumberGenerator
+    participant BR as BookingRepository
+
+    U->>SPA: selects a room option
+    SPA->>BC: POST /bookings (itemType, offerId, dates, travellers, snapshot)
+    BC->>BS: create(request)
+    BS->>BS: validate item fields and dates
+    BS->>NG: next()
+    BS->>BR: save(status=PENDING_PAYMENT, expiresAt=now+30min, snapshot)
+    BR-->>BS: booking
+    BS-->>BC: BookingResponse
+    BC-->>SPA: 201 ApiResponse(data)
+    SPA-->>U: checkout step 1 with the snapshot price
+```
+
+### 6.4 Payment and confirmation (FR-30, FR-31)
+
+```mermaid
+sequenceDiagram
+    actor U as Traveller
+    participant SPA as React SPA
+    participant PC as PaymentController
+    participant PS as PaymentService
+    participant GW as iyzico sandbox
+    participant BS as BookingService
+    participant NS as NotificationService
+
+    SPA->>PC: POST /payments/checkout {bookingId}
+    PC->>PS: startCheckout(bookingId)
+    PS->>GW: create hosted checkout session
+    GW-->>PS: checkout URL
+    PS-->>SPA: checkout URL (payment PENDING)
+    SPA-->>U: redirect to the gateway
+    U->>GW: enters card data on the gateway page
+    GW->>PC: POST /payments/webhook (signed)
+    PC->>PS: handleWebhook(payload, signature)
+    PS->>PS: verify signature, ignore a replay (idempotent)
+    alt payment succeeded
+        PS->>BS: confirm(bookingId)
+        BS->>BS: PENDING_PAYMENT to CONFIRMED
+        PS->>NS: booking confirmation email
+    else payment failed
+        PS->>PS: payment FAILED, booking stays PENDING_PAYMENT
+    end
+    U->>SPA: returns to /checkout/:bookingId
+    SPA->>SPA: polls the booking status until it is final
+    SPA-->>U: receipt or retry message
+```
+
+### 6.5 Cancellation and refund (FR-29, FR-34)
+
+```mermaid
+sequenceDiagram
+    actor U as Traveller
+    participant SPA as React SPA
+    participant BC as BookingController
+    participant BS as BookingService
+    participant PS as PaymentService
+    participant GW as iyzico sandbox
+    participant NS as NotificationService
+
+    U->>SPA: Cancel booking, confirms in the dialog
+    SPA->>BC: POST /bookings/{id}/cancel
+    BC->>BS: cancel(id)
+    BS->>BS: check owner and allowed transition
+    alt status not cancellable
+        BS-->>BC: InvalidBookingStateException
+        BC-->>SPA: 409 with the reason
+    else cancellable
+        BS->>BS: status to CANCELLED, cancelledAt set
+        opt booking was paid
+            BS->>PS: requestRefund(bookingId)
+            PS->>GW: refund request
+            PS->>PS: payment REFUND_PENDING
+            GW->>PS: refund webhook
+            PS->>PS: REFUNDED or REFUND_FAILED
+            PS->>NS: refund email
+        end
+        BC-->>SPA: 200 with the new status
+    end
+```
+
+### 6.6 Review after a completed booking (FR-55, FR-56)
+
+```mermaid
+sequenceDiagram
+    participant SCH as BookingScheduler
+    participant BS as BookingService
+    actor U as Traveller
+    participant RC as ReviewController
+    participant RS as ReviewService
+    participant RR as ReviewRepository
+
+    SCH->>BS: completeFinished() (service end date passed)
+    BS->>BS: CONFIRMED to COMPLETED
+    U->>RC: POST /reviews {bookingId, rating, comment}
+    RC->>RS: create(request)
+    RS->>RS: booking belongs to the user and is COMPLETED
+    RS->>RR: no earlier review for this user and target, ever
+    alt rule violated
+        RS-->>RC: BadRequestException
+        RC-->>U: 400 with the reason
+    else allowed
+        RS->>RR: save(status=PUBLISHED)
+        RS-->>RC: ReviewResponse
+        RC-->>U: 201, hotel average rating recalculated
+    end
+```
+
+### 6.7 Scheduled state transitions (FR-27)
+
+```mermaid
+sequenceDiagram
+    participant SCH as BookingScheduler
+    participant BS as BookingService
+    participant BR as BookingRepository
+    participant NS as NotificationService
+
+    loop every fixed delay
+        SCH->>BS: expireOverdue()
+        BS->>BR: find PENDING_PAYMENT with expiresAt < now
+        BS->>BR: transition each to EXPIRED (optimistic lock)
+        SCH->>BS: completeFinished()
+        BS->>BR: find CONFIRMED with serviceEndDate < today
+        BS->>BR: transition each to COMPLETED
+        BS->>NS: notify where the glossary requires it
+    end
+```
+
+---
+
+## 7. Cross-cutting design
+
+| Concern | Design |
+| :-- | :-- |
+| Authentication | Stateless JWT (HS256, 24 h). The secret comes from `JWT_SECRET`; no secret is committed |
+| Authorization | Public endpoints listed in `SecurityConfig`; everything else needs a token; admin endpoints additionally need `ROLE_ADMIN` (method security). The SPA guards mirror this but never replace it |
+| Input validation | Jakarta Bean Validation on request DTOs; business rules in services. The client shows field errors from the returned map |
+| Error handling | Services throw domain exceptions; `GlobalExceptionHandler` converts them into the envelope. No stack trace or SQL text ever reaches a client |
+| Logging and audit | `LoggingAspect` logs service entry, exit and duration; `created_at` / `updated_at` give row-level audit. No password, token or card data is logged |
+| Transactions | `@Transactional` at the service layer; one booking creation is one transaction. `@Version` guards concurrent booking updates |
+| External calls | Timeouts on every provider call, exponential backoff on 429, mock providers in tests and CI, clear error plus fallback data when a provider fails |
+| Caching | Short-lived in-memory cache for identical searches (5 minutes), which also protects the sandbox quotas |
+| Time | Service dates as `LocalDate`, timestamps as `Instant` in UTC; flight segment times kept as local airport times with the airport code, because no time-zone source is in scope |
+| Currency | Stored and displayed as returned by the provider, never converted (AD-11) |
+| Configuration | Twelve-factor style: every value has an environment-variable fallback (`DB_URL`, `JWT_SECRET`, `HOTEL_PROVIDER`, `LITEAPI_KEY`, …); profiles `dev`, `test`, `prod` |
+| Accessibility | Keyboard reachable, labelled inputs, visible focus, contrast at least 4.5:1, status never signalled by colour alone (R7 section 1) |
+
+---
+
+## 8. Deployment design
+
+```mermaid
+flowchart LR
+    dev["Developer"] -->|pull request| gh["GitHub"]
+    gh -->|Backend CI: mvn verify| ci1{{green}}
+    gh -->|Frontend CI: lint, tsc, vitest, build| ci2{{green}}
+    ci1 --> mainbr["main branch"]
+    ci2 --> main
+    main -->|CD backend| vm["Cloud VM: docker compose<br/>backend + postgres"]
+    mainbr -->|CD frontend| host["Static hosting: dist/"]
+    vm --> dump[("Scheduled pg_dump<br/>to cloud storage")]
+```
+
+| Environment | Database | Mail | Providers | Notes |
+| :-- | :-- | :-- | :-- | :-- |
+| Local dev | PostgreSQL container | Mailpit | sandbox keys or mock | `docker compose up -d`, then `mvn spring-boot:run` and `npm run dev` |
+| CI | H2 (`test` profile) | disabled | mock only | No network calls, so the pipeline is deterministic |
+| Cloud (demo) | PostgreSQL container on the VM | SMTP provider | sandbox keys | Public URL needed for the payment webhook (WBS-10.3) |
+
+A release is a merge to `main`: the backend image is rebuilt and restarted on the VM, the frontend
+`dist/` is published to static hosting. The database schema is migrated by Flyway at backend
+start-up. Backups are a scheduled `pg_dump` with one tested restore (WBS-10.4).
+
+**[input: Murat]** final VM provider, domain names, pipeline secrets and the rollback step.
+
+---
+
+## 9. Traceability
+
+| FR | WBS | Module | Main classes or endpoints | UI figure (R7) |
+| :-- | :-- | :-- | :-- | :-- |
+| FR-01…FR-06 | 1.1, 1.2 | accounts | `AuthService`, `JwtAuthenticationFilter`, `/auth/**` | Fig 3, Fig 14 |
+| FR-07…FR-10 | 2.2–2.4 | flights | `FlightProvider`, `FlightService`, `/flights/**` | Fig 4 |
+| FR-11 | 2.2, 3.1 | shared client | mock providers, `fallbackData` flag | Fig 4, Fig 5 |
+| FR-12…FR-15 | 3.1, 3.2 | hotels | `HotelProvider`, `HotelService`, `/hotels/**` | Fig 5, Fig 6 |
+| FR-16…FR-18 | 4.1, 4.2 | packages | `PackageService`, `/packages/**` | Fig 7, Fig 8 |
+| FR-19…FR-23 | 5.1, 5.2 | itinerary | `ItineraryService`, `/trips/**` | Fig 9 |
+| FR-24…FR-29 | 6.1, 6.2 | booking | `BookingService`, `BookingTransitioner`, `BookingScheduler` | Fig 10, Fig 11 |
+| FR-30…FR-35 | 7.1, 7.2 | payment | `PaymentService`, `/payments/**` | Fig 10 |
+| FR-36…FR-41 | 8.1, 8.2 | administration | `AdminController`, `StatisticsService` | Fig 12, Fig 13 |
+| FR-42…FR-45 | 9.1 | recommendation | `RecommendationService`, preferences | Fig 6, Fig 8, Fig 14 |
+| FR-46…FR-50 | 10.1–10.4 | platform | OpenAPI docs, docker compose, CI/CD workflows, pg_dump backups | — |
+| FR-51…FR-54 | 11.1 | email | `NotificationService`, templates, email notification records | — |
+| FR-55…FR-57 | 12.1, 12.2 | reviews | `ReviewService`, `/reviews/**` | Fig 6, Fig 8, Fig 13 |
+
+Non-functional requirements of R3 section 2.2 are addressed in sections 7 (security, validation,
+logging, time and currency), 8 (deployment, backups) and 2.6 (architectural decisions).
+
+---
+
+## 10. Design verification
+
+| Check | How it is verified |
+| :-- | :-- |
+| Layer rules | Pull-request review against R8; controllers contain no business logic or queries |
+| Schema matches the frozen ER | Flyway builds the schema, Hibernate runs with `ddl-auto: validate`, so a mismatch fails the build |
+| Glossary values are the only vocabulary | Enumerations in the backend, `api/types.ts` in the frontend, `CHECK` constraints in the database |
+| Status transitions | Unit tests per transition in `BookingTransitionerTest` and `BookingServiceTest` |
+| Provider failures | Mock providers plus tests for 429 and 5xx paths |
+| API contract | springdoc output compared with the committed `openapi.yaml` |
+| UI consistency | Shared component library; a new colour or spacing value is a review finding |
+
+## 11. Open items
+
+| # | Item | Owner | Needed by |
+| :-- | :-- | :-- | :-- |
+| 1 | `openapi.yaml` (WBS-13.4) is not in the repository | Murat | 2026-12-02 |
+| 2 | Shared provider interface and normalized offer model (WBS-2.2) | Berkay + İnci | 2026-12-02 |
+| 3 | Webhook idempotency key (R5 open item) | Anıl | 2026-12-02 |
+| 4 | ER v1.4 with the three image URL columns (section 4.3) | Deniz | 2026-12-02 |
+| 5 | `GET /auth/me` and the password reset classes | Murat | 2026-12-05 |
+| 6 | Tightening `GET /api/v1/users` to admin only (FR-37) | Murat | before integration |
+| 7 | Currency display rule when flights are EUR and hotels another currency | team decision | 2026-12-02 |
+
+## 12. Inputs needed per member
+
+Each owner adds one page to section 3.5 (class diagram, service responsibilities, DTOs, validation
+rules, error cases with HTTP status, test cases) and one row per endpoint to section 5.2, as a
+pull request against this document by **2026-12-02**.
+
+| Member | Sections to fill |
+| :-- | :-- |
+| Murat Toprak | 3.2 (password reset, `/auth/me`), 5.2 (auth and admin authorization), 8 (deployment details), open items 1, 5, 6 |
+| Mehmet Berkay Balcı | 3.5 flights and reviews, 5.2 flight and review endpoints, open item 2 |
+| İnci Ganbarlı | 2.4, 3.3, 3.6, 4.3, 5.3, 6.2 (done in this draft), compilation of v1.0 |
+| Cumali Sarı | 3.5 packages and itinerary, 5.2 package and trip endpoints |
+| Anıl Tevek | 3.4 payment classes, 5.2 payment endpoints, 6.4 and 6.5 confirmation, open item 3 |
+| Deniz Sipahi | 3.5 administration, recommendation and email, 5.2 admin endpoints, open item 4 |
