@@ -1,0 +1,717 @@
+{
+  "_comment": "Seeded hotel data for MockHotelProvider (WBS-3.1). The Istanbul entries, their names, addresses, photos, provider ratings, room names, board types and prices come from the captured LiteAPI sandbox response in docs/WBS-2.1-Travel_API Research/samples (a 2-night stay priced in USD, converted once into a nightly EUR figure so the seeded data is self-consistent). The other cities are hand-written so the mock covers more than one destination. Tests and CI always run against this file, never against the sandbox (travel API research v1.0, section 5).",
+  "hotels": [
+    {
+      "externalId": "lpc9aef",
+      "name": "Millennium Istanbul Golden Horn",
+      "city": "Istanbul",
+      "country": "TR",
+      "address": "Ayvansaray Mahallesi Ayvansaray Kuyusu Sokak No 8 Fatih",
+      "stars": 5,
+      "providerRating": 8.9,
+      "providerReviewCount": 3420,
+      "mainPhotoUrl": "https://static.cupid.travel/hotels/148976126.jpg",
+      "thumbnailUrl": "https://static.cupid.travel/hotels/thumbnail/148976126.jpg",
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "BREAKFAST",
+        "GYM",
+        "PET_FRIENDLY",
+        "POOL",
+        "RESTAURANT",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-lpc9aef-1",
+          "roomName": "Standard King Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 2,
+          "nightlyAmount": 73.74,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-lpc9aef-2",
+          "roomName": "Family Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 4,
+          "nightlyAmount": 106.92,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "lp8a2f3",
+      "name": "Radisson Blu Hotel Istanbul Ottomare",
+      "city": "Istanbul",
+      "country": "TR",
+      "address": "Kazlicesme Mah Abay Cad No: 223 Zeytinburnu",
+      "stars": 4,
+      "providerRating": 9.6,
+      "providerReviewCount": 3704,
+      "mainPhotoUrl": "https://static.cupid.travel/hotels/603514877.jpg",
+      "thumbnailUrl": "https://static.cupid.travel/hotels/thumbnail/603514877.jpg",
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "GYM",
+        "POOL",
+        "SPA",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-lp8a2f3-1",
+          "roomName": "Standard",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 2,
+          "nightlyAmount": 102.71,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        },
+        {
+          "offerId": "mock-lp8a2f3-2",
+          "roomName": "Family Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 4,
+          "nightlyAmount": 148.93,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "lp3d8d2",
+      "name": "Radisson Hotel Istanbul Sultanahmet",
+      "city": "Istanbul",
+      "country": "TR",
+      "address": "Kennedy Caddesi, Sahil Yolu No 12, Istanbul, 34122",
+      "stars": 4,
+      "providerRating": null,
+      "providerReviewCount": 91,
+      "mainPhotoUrl": "https://static.cupid.travel/hotels/ex_a02619f0_z.jpg",
+      "thumbnailUrl": "https://static.cupid.travel/hotels/thumbnail/ex_a02619f0_z.jpg",
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "GYM",
+        "PARKING",
+        "POOL",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-lp3d8d2-1",
+          "roomName": "Standard Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 2,
+          "nightlyAmount": 85.56,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        },
+        {
+          "offerId": "mock-lp3d8d2-2",
+          "roomName": "Family Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 4,
+          "nightlyAmount": 124.06,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "lp6a1c2",
+      "name": "Radisson Blu Hotel, Istanbul Sisli",
+      "city": "Istanbul",
+      "country": "TR",
+      "address": "19 Mayis Cad. No: 2",
+      "stars": 5,
+      "providerRating": 9.2,
+      "providerReviewCount": 6168,
+      "mainPhotoUrl": "https://static.cupid.travel/hotels/246503103.jpg",
+      "thumbnailUrl": "https://static.cupid.travel/hotels/thumbnail/246503103.jpg",
+      "amenityCodes": [
+        "AIR_CONDITIONING",
+        "BREAKFAST",
+        "PARKING",
+        "PET_FRIENDLY",
+        "POOL",
+        "RESTAURANT",
+        "SPA",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-lp6a1c2-1",
+          "roomName": "Standard Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 2,
+          "nightlyAmount": 117.82,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        },
+        {
+          "offerId": "mock-lp6a1c2-2",
+          "roomName": "Family Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 4,
+          "nightlyAmount": 170.84,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "lp6c2c9",
+      "name": "Radisson Blu Hotel & Spa, Istanbul Tuzla",
+      "city": "Istanbul",
+      "country": "TR",
+      "address": "Camlibelde Sitesi Hasan Tokatli Sokak No:13 Aydinli",
+      "stars": 5,
+      "providerRating": 8.8,
+      "providerReviewCount": 2872,
+      "mainPhotoUrl": "https://static.cupid.travel/hotels/304586600.jpg",
+      "thumbnailUrl": "https://static.cupid.travel/hotels/thumbnail/304586600.jpg",
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "BREAKFAST",
+        "GYM",
+        "PARKING",
+        "POOL",
+        "SPA",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-lp6c2c9-1",
+          "roomName": "Standard",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 2,
+          "nightlyAmount": 92.48,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        },
+        {
+          "offerId": "mock-lp6c2c9-2",
+          "roomName": "Family Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 4,
+          "nightlyAmount": 134.1,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "mock-antalya-01",
+      "name": "Lara Beach Resort & Spa",
+      "city": "Antalya",
+      "country": "TR",
+      "address": null,
+      "stars": 5,
+      "providerRating": 9.1,
+      "providerReviewCount": 2140,
+      "mainPhotoUrl": null,
+      "thumbnailUrl": null,
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "BREAKFAST",
+        "PARKING",
+        "PET_FRIENDLY",
+        "POOL",
+        "RESTAURANT",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-antalya-01-r1",
+          "roomName": "Standard Double Room",
+          "boardType": "AI",
+          "boardName": "All Inclusive",
+          "maxOccupancy": 2,
+          "nightlyAmount": 185.0,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-antalya-01-r2",
+          "roomName": "Family Room",
+          "boardType": "AI",
+          "boardName": "All Inclusive",
+          "maxOccupancy": 4,
+          "nightlyAmount": 268.25,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "mock-antalya-02",
+      "name": "Kaleici Boutique Hotel",
+      "city": "Antalya",
+      "country": "TR",
+      "address": null,
+      "stars": 3,
+      "providerRating": 8.4,
+      "providerReviewCount": 612,
+      "mainPhotoUrl": null,
+      "thumbnailUrl": null,
+      "amenityCodes": [
+        "AIR_CONDITIONING",
+        "PARKING",
+        "RESTAURANT",
+        "SPA",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-antalya-02-r1",
+          "roomName": "Standard Double Room",
+          "boardType": "BI",
+          "boardName": "Breakfast Included",
+          "maxOccupancy": 2,
+          "nightlyAmount": 74.5,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-antalya-02-r2",
+          "roomName": "Family Room",
+          "boardType": "BI",
+          "boardName": "Breakfast Included",
+          "maxOccupancy": 4,
+          "nightlyAmount": 108.02,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "mock-antalya-03",
+      "name": "Konyaalti Park Hotel",
+      "city": "Antalya",
+      "country": "TR",
+      "address": null,
+      "stars": 4,
+      "providerRating": 8.0,
+      "providerReviewCount": 938,
+      "mainPhotoUrl": null,
+      "thumbnailUrl": null,
+      "amenityCodes": [
+        "AIR_CONDITIONING",
+        "BREAKFAST",
+        "GYM",
+        "RESTAURANT",
+        "SPA",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-antalya-03-r1",
+          "roomName": "Standard Double Room",
+          "boardType": "HB",
+          "boardName": "Half Board",
+          "maxOccupancy": 2,
+          "nightlyAmount": 96.0,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-antalya-03-r2",
+          "roomName": "Family Room",
+          "boardType": "HB",
+          "boardName": "Half Board",
+          "maxOccupancy": 4,
+          "nightlyAmount": 139.2,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "mock-izmir-04",
+      "name": "Alsancak Marina Hotel",
+      "city": "Izmir",
+      "country": "TR",
+      "address": null,
+      "stars": 4,
+      "providerRating": 8.6,
+      "providerReviewCount": 1204,
+      "mainPhotoUrl": null,
+      "thumbnailUrl": null,
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "BREAKFAST",
+        "GYM",
+        "PET_FRIENDLY",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-izmir-04-r1",
+          "roomName": "Standard Double Room",
+          "boardType": "BI",
+          "boardName": "Breakfast Included",
+          "maxOccupancy": 2,
+          "nightlyAmount": 108.0,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-izmir-04-r2",
+          "roomName": "Family Room",
+          "boardType": "BI",
+          "boardName": "Breakfast Included",
+          "maxOccupancy": 4,
+          "nightlyAmount": 156.6,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "mock-izmir-05",
+      "name": "Kemeralti Old Town Inn",
+      "city": "Izmir",
+      "country": "TR",
+      "address": null,
+      "stars": 3,
+      "providerRating": 7.9,
+      "providerReviewCount": 431,
+      "mainPhotoUrl": null,
+      "thumbnailUrl": null,
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "POOL",
+        "SPA",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-izmir-05-r1",
+          "roomName": "Standard Double Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 2,
+          "nightlyAmount": 62.0,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-izmir-05-r2",
+          "roomName": "Family Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 4,
+          "nightlyAmount": 89.9,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "mock-ankara-06",
+      "name": "Kizilay Business Hotel",
+      "city": "Ankara",
+      "country": "TR",
+      "address": null,
+      "stars": 4,
+      "providerRating": 8.2,
+      "providerReviewCount": 1540,
+      "mainPhotoUrl": null,
+      "thumbnailUrl": null,
+      "amenityCodes": [
+        "AIR_CONDITIONING",
+        "BREAKFAST",
+        "PARKING",
+        "PET_FRIENDLY",
+        "SPA",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-ankara-06-r1",
+          "roomName": "Standard Double Room",
+          "boardType": "BI",
+          "boardName": "Breakfast Included",
+          "maxOccupancy": 2,
+          "nightlyAmount": 88.0,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-ankara-06-r2",
+          "roomName": "Family Room",
+          "boardType": "BI",
+          "boardName": "Breakfast Included",
+          "maxOccupancy": 4,
+          "nightlyAmount": 127.6,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "mock-ankara-07",
+      "name": "Cankaya Suites",
+      "city": "Ankara",
+      "country": "TR",
+      "address": null,
+      "stars": 5,
+      "providerRating": 9.0,
+      "providerReviewCount": 760,
+      "mainPhotoUrl": null,
+      "thumbnailUrl": null,
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "GYM",
+        "PARKING",
+        "PET_FRIENDLY",
+        "POOL",
+        "SPA",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-ankara-07-r1",
+          "roomName": "Standard Double Room",
+          "boardType": "BI",
+          "boardName": "Breakfast Included",
+          "maxOccupancy": 2,
+          "nightlyAmount": 152.0,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-ankara-07-r2",
+          "roomName": "Family Room",
+          "boardType": "BI",
+          "boardName": "Breakfast Included",
+          "maxOccupancy": 4,
+          "nightlyAmount": 220.4,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "mock-bodrum-08",
+      "name": "Bodrum Bay Hotel",
+      "city": "Bodrum",
+      "country": "TR",
+      "address": null,
+      "stars": 5,
+      "providerRating": 9.2,
+      "providerReviewCount": 1830,
+      "mainPhotoUrl": null,
+      "thumbnailUrl": null,
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "BREAKFAST",
+        "GYM",
+        "PET_FRIENDLY",
+        "RESTAURANT",
+        "SPA",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-bodrum-08-r1",
+          "roomName": "Standard Double Room",
+          "boardType": "AI",
+          "boardName": "All Inclusive",
+          "maxOccupancy": 2,
+          "nightlyAmount": 210.0,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-bodrum-08-r2",
+          "roomName": "Family Room",
+          "boardType": "AI",
+          "boardName": "All Inclusive",
+          "maxOccupancy": 4,
+          "nightlyAmount": 304.5,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "mock-bodrum-09",
+      "name": "Gumbet Garden Hotel",
+      "city": "Bodrum",
+      "country": "TR",
+      "address": null,
+      "stars": 3,
+      "providerRating": 7.6,
+      "providerReviewCount": 520,
+      "mainPhotoUrl": null,
+      "thumbnailUrl": null,
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "PARKING",
+        "PET_FRIENDLY",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-bodrum-09-r1",
+          "roomName": "Standard Double Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 2,
+          "nightlyAmount": 58.0,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-bodrum-09-r2",
+          "roomName": "Family Room",
+          "boardType": "RO",
+          "boardName": "Room Only",
+          "maxOccupancy": 4,
+          "nightlyAmount": 84.1,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "mock-trabzon-10",
+      "name": "Uzungol View Hotel",
+      "city": "Trabzon",
+      "country": "TR",
+      "address": null,
+      "stars": 4,
+      "providerRating": 8.8,
+      "providerReviewCount": 690,
+      "mainPhotoUrl": null,
+      "thumbnailUrl": null,
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "PARKING",
+        "PET_FRIENDLY",
+        "POOL",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-trabzon-10-r1",
+          "roomName": "Standard Double Room",
+          "boardType": "HB",
+          "boardName": "Half Board",
+          "maxOccupancy": 2,
+          "nightlyAmount": 82.0,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-trabzon-10-r2",
+          "roomName": "Family Room",
+          "boardType": "HB",
+          "boardName": "Half Board",
+          "maxOccupancy": 4,
+          "nightlyAmount": 118.9,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    },
+    {
+      "externalId": "mock-trabzon-11",
+      "name": "Meydan City Hotel",
+      "city": "Trabzon",
+      "country": "TR",
+      "address": null,
+      "stars": 3,
+      "providerRating": 7.8,
+      "providerReviewCount": 355,
+      "mainPhotoUrl": null,
+      "thumbnailUrl": null,
+      "amenityCodes": [
+        "AIRPORT_SHUTTLE",
+        "AIR_CONDITIONING",
+        "GYM",
+        "SPA",
+        "WIFI"
+      ],
+      "rooms": [
+        {
+          "offerId": "mock-trabzon-11-r1",
+          "roomName": "Standard Double Room",
+          "boardType": "BI",
+          "boardName": "Breakfast Included",
+          "maxOccupancy": 2,
+          "nightlyAmount": 54.0,
+          "currency": "EUR",
+          "refundable": true,
+          "freeCancellationHoursBeforeCheckIn": 48
+        },
+        {
+          "offerId": "mock-trabzon-11-r2",
+          "roomName": "Family Room",
+          "boardType": "BI",
+          "boardName": "Breakfast Included",
+          "maxOccupancy": 4,
+          "nightlyAmount": 78.3,
+          "currency": "EUR",
+          "refundable": false,
+          "freeCancellationHoursBeforeCheckIn": null
+        }
+      ]
+    }
+  ]
+}

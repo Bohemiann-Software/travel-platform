@@ -1,0 +1,389 @@
+package com.travelplatform.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.travelplatform.config.HotelProperties;
+import com.travelplatform.dto.request.HotelSearchRequest;
+import com.travelplatform.dto.request.HotelSortOption;
+import com.travelplatform.dto.response.HotelDetailResponse;
+import com.travelplatform.dto.response.HotelSearchResponse;
+import com.travelplatform.dto.response.HotelSummaryResponse;
+import com.travelplatform.entity.Amenity;
+import com.travelplatform.entity.Hotel;
+import com.travelplatform.exception.BadRequestException;
+import com.travelplatform.exception.ResourceNotFoundException;
+import com.travelplatform.mapper.HotelMapper;
+import com.travelplatform.repository.AmenityRepository;
+import com.travelplatform.repository.HotelRepository;
+import com.travelplatform.service.gateway.HotelProvider;
+import com.travelplatform.service.gateway.MockHotelProvider;
+import com.travelplatform.service.gateway.ProviderUnavailableException;
+import com.travelplatform.service.gateway.model.BoardType;
+import com.travelplatform.service.gateway.model.HotelOffer;
+import com.travelplatform.service.gateway.model.HotelSearchQuery;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/**
+ * The service is tested against the seeded mock provider, exactly as CI runs
+ * it, so the filtering, sorting, paging, price level, cache and fallback rules
+ * are covered without touching a sandbox.
+ */
+class HotelServiceTest {
+
+    private static final LocalDate CHECK_IN = LocalDate.of(2026, 12, 20);
+    private static final LocalDate CHECK_OUT = LocalDate.of(2026, 12, 22);
+
+    private MockHotelProvider seeded;
+    private HotelRepository hotelRepository;
+    private AmenityRepository amenityRepository;
+    private HotelProperties properties;
+    private Clock clock;
+
+    @BeforeEach
+    void setUp() {
+        seeded = new MockHotelProvider(new ObjectMapper());
+        hotelRepository = mock(HotelRepository.class);
+        amenityRepository = mock(AmenityRepository.class);
+        properties = new HotelProperties();
+        properties.setCacheTtlMinutes(0);
+        clock = Clock.fixed(Instant.parse("2026-11-29T10:00:00Z"), ZoneOffset.UTC);
+        when(hotelRepository.findBySourceAndExternalId(anyString(), anyString()))
+                .thenReturn(Optional.empty());
+    }
+
+    private HotelService serviceWith(HotelProvider provider) {
+        return new HotelService(provider, seeded, hotelRepository, amenityRepository,
+                new HotelMapper(), new HotelPriceLevelCalculator(), properties, clock);
+    }
+
+    private HotelService service() {
+        return serviceWith(seeded);
+    }
+
+    private static HotelSearchRequest.HotelSearchRequestBuilder request() {
+        return HotelSearchRequest.builder()
+                .city("Istanbul")
+                .countryCode("TR")
+                .checkIn(CHECK_IN)
+                .checkOut(CHECK_OUT)
+                .adults(2)
+                .rooms(1)
+                .sort(HotelSortOption.PRICE_ASC)
+                .page(0)
+                .size(20);
+    }
+
+    @Test
+    @DisplayName("search returns the hotels of the city with the nights it priced")
+    void searchReturnsCityHotels() {
+        HotelSearchResponse response = service().search(request().build());
+
+        assertThat(response.getContent()).isNotEmpty();
+        assertThat(response.getNights()).isEqualTo(2);
+        assertThat(response.isFallbackData()).isFalse();
+        assertThat(response.getTotalElements()).isEqualTo(response.getContent().size());
+        assertThat(response.getContent()).allSatisfy(hotel -> {
+            assertThat(hotel.getCity()).isEqualTo("Istanbul");
+            assertThat(hotel.getOffer().getCurrency()).isEqualTo("EUR");
+            assertThat(hotel.getOffer().getTotalAmount()).isEqualByComparingTo(
+                    hotel.getOffer().getNightlyAmount().multiply(BigDecimal.valueOf(2)));
+        });
+    }
+
+    @Test
+    @DisplayName("the default order is the cheapest nightly price first")
+    void sortsByNightlyPriceAscendingByDefault() {
+        List<HotelSummaryResponse> content = service().search(request().build()).getContent();
+
+        assertThat(content).extracting(hotel -> hotel.getOffer().getNightlyAmount()).isSorted();
+    }
+
+    @Test
+    @DisplayName("PRICE_DESC reverses the order and NAME_ASC sorts by name")
+    void supportsOtherSortOrders() {
+        List<HotelSummaryResponse> byPriceDesc = service()
+                .search(request().sort(HotelSortOption.PRICE_DESC).build()).getContent();
+        List<HotelSummaryResponse> byName = service()
+                .search(request().sort(HotelSortOption.NAME_ASC).build()).getContent();
+
+        assertThat(byPriceDesc).extracting(hotel -> hotel.getOffer().getNightlyAmount())
+                .isSortedAccordingTo(java.util.Comparator.reverseOrder());
+        assertThat(byName).extracting(HotelSummaryResponse::getName)
+                .isSortedAccordingTo(String.CASE_INSENSITIVE_ORDER);
+    }
+
+    @Test
+    @DisplayName("the price filter works on the nightly price, not on the total")
+    void filtersByNightlyPriceRange() {
+        HotelSearchResponse response = service()
+                .search(request().minPrice(new BigDecimal("90")).maxPrice(new BigDecimal("110")).build());
+
+        assertThat(response.getContent()).isNotEmpty();
+        assertThat(response.getContent()).allSatisfy(hotel ->
+                assertThat(hotel.getOffer().getNightlyAmount()).isBetween(
+                        new BigDecimal("90"), new BigDecimal("110")));
+    }
+
+    @Test
+    @DisplayName("the star filter keeps only the selected star ratings")
+    void filtersByStars() {
+        HotelSearchResponse response = service().search(request().stars(List.of((short) 5)).build());
+
+        assertThat(response.getContent()).isNotEmpty();
+        assertThat(response.getContent()).allSatisfy(hotel ->
+                assertThat(hotel.getStars()).isEqualTo((short) 5));
+    }
+
+    @Test
+    @DisplayName("every requested amenity must be present, not just one of them")
+    void filtersByAllAmenities() {
+        HotelSearchResponse response = service()
+                .search(request().city("Antalya").amenities(List.of("wifi", "SPA")).build());
+
+        assertThat(response.getContent()).allSatisfy(hotel ->
+                assertThat(hotel.getAmenities()).contains("WIFI", "SPA"));
+
+        HotelSearchResponse impossible = service()
+                .search(request().amenities(List.of("WIFI", "NOT_A_REAL_CODE")).build());
+        assertThat(impossible.getContent()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("the board type filter keeps only matching room options")
+    void filtersByBoardType() {
+        HotelSearchResponse response = service()
+                .search(request().city("Antalya").boardType(BoardType.ALL_INCLUSIVE).build());
+
+        assertThat(response.getContent()).isNotEmpty();
+        assertThat(response.getContent()).allSatisfy(hotel ->
+                assertThat(hotel.getOffer().getBoardType()).isEqualTo(BoardType.ALL_INCLUSIVE));
+    }
+
+    @Test
+    @DisplayName("price levels are computed inside the result set and follow the price")
+    void assignsPriceLevels() {
+        List<HotelSummaryResponse> content = service().search(request().build()).getContent();
+
+        assertThat(content).allSatisfy(hotel ->
+                assertThat(hotel.getPriceLevel()).isBetween((short) 1, (short) 5));
+        assertThat(content.get(0).getPriceLevel()).isEqualTo((short) 1);
+        assertThat(content.get(content.size() - 1).getPriceLevel())
+                .isGreaterThanOrEqualTo(content.get(0).getPriceLevel());
+    }
+
+    @Test
+    @DisplayName("paging returns the requested slice and reports the totals")
+    void pagesResults() {
+        HotelSearchResponse firstPage = service().search(request().page(0).size(2).build());
+        HotelSearchResponse secondPage = service().search(request().page(1).size(2).build());
+
+        assertThat(firstPage.getContent()).hasSize(2);
+        assertThat(firstPage.getSize()).isEqualTo(2);
+        assertThat(firstPage.getTotalPages())
+                .isEqualTo((int) Math.ceil(firstPage.getTotalElements() / 2.0));
+        assertThat(secondPage.getContent()).isNotEmpty();
+        assertThat(secondPage.getContent().get(0).getExternalId())
+                .isNotEqualTo(firstPage.getContent().get(0).getExternalId());
+    }
+
+    @Test
+    @DisplayName("a page beyond the last one is empty instead of failing")
+    void pageBeyondTheEndIsEmpty() {
+        HotelSearchResponse response = service().search(request().page(99).size(10).build());
+
+        assertThat(response.getContent()).isEmpty();
+        assertThat(response.getTotalElements()).isPositive();
+    }
+
+    @Test
+    @DisplayName("our own rating is reported as unknown until the reviews module exists")
+    void ourRatingIsSeparateFromTheProviderRating() {
+        List<HotelSummaryResponse> content = service().search(request().build()).getContent();
+
+        assertThat(content).allSatisfy(hotel -> {
+            assertThat(hotel.getOurRating()).isNotNull();
+            assertThat(hotel.getOurRating().getAverage()).isNull();
+            assertThat(hotel.getOurRating().getCount()).isZero();
+        });
+        assertThat(content).anySatisfy(hotel -> assertThat(hotel.getProviderRating()).isNotNull());
+    }
+
+    @Test
+    @DisplayName("a provider failure is answered with seeded data flagged as fallback")
+    void fallsBackWhenTheProviderFails() {
+        HotelProvider failing = new HotelProvider() {
+            @Override
+            public String source() {
+                return "LITEAPI";
+            }
+
+            @Override
+            public List<HotelOffer> searchByCity(HotelSearchQuery query) {
+                throw new ProviderUnavailableException("429 Too Many Requests");
+            }
+
+            @Override
+            public List<HotelOffer> findRoomOffers(String externalId, HotelSearchQuery query) {
+                throw new ProviderUnavailableException("429 Too Many Requests");
+            }
+        };
+
+        HotelSearchResponse response = serviceWith(failing).search(request().build());
+
+        assertThat(response.isFallbackData()).isTrue();
+        assertThat(response.getContent()).isNotEmpty();
+    }
+
+    @Test
+    @DisplayName("an identical search inside the cache window does not call the provider again")
+    void cachesIdenticalSearches() {
+        AtomicInteger calls = new AtomicInteger();
+        HotelProvider counting = new HotelProvider() {
+            @Override
+            public String source() {
+                return "MOCK";
+            }
+
+            @Override
+            public List<HotelOffer> searchByCity(HotelSearchQuery query) {
+                calls.incrementAndGet();
+                return seeded.searchByCity(query);
+            }
+
+            @Override
+            public List<HotelOffer> findRoomOffers(String externalId, HotelSearchQuery query) {
+                return seeded.findRoomOffers(externalId, query);
+            }
+        };
+        properties.setCacheTtlMinutes(5);
+        HotelService service = serviceWith(counting);
+
+        service.search(request().build());
+        service.search(request().build());
+        service.search(request().city("Antalya").build());
+
+        assertThat(calls.get()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("check-out must be after check-in")
+    void rejectsAnInvalidStay() {
+        HotelService service = service();
+        HotelSearchRequest invalid = request().checkOut(CHECK_IN).build();
+
+        assertThatThrownBy(() -> service.search(invalid))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Check-out must be after check-in");
+    }
+
+    @Test
+    @DisplayName("detail returns every room option, cheapest first")
+    void detailReturnsRoomsCheapestFirst() {
+        String externalId = service().search(request().city("Bodrum").build())
+                .getContent().get(0).getExternalId();
+
+        HotelDetailResponse detail = service()
+                .getDetail("MOCK", externalId, CHECK_IN, CHECK_OUT, 2, 1, "EUR");
+
+        assertThat(detail.getRooms()).hasSizeGreaterThan(1);
+        assertThat(detail.getRooms()).extracting(room -> room.getTotalAmount()).isSorted();
+        assertThat(detail.getNights()).isEqualTo(2);
+        assertThat(detail.getExternalId()).isEqualTo(externalId);
+        assertThat(detail.isFallbackData()).isFalse();
+    }
+
+    @Test
+    @DisplayName("detail of a hotel with no availability is a 404, not an empty page")
+    void detailOfUnknownHotelIsNotFound() {
+        HotelService service = service();
+
+        assertThatThrownBy(() -> service.getDetail("MOCK", "does-not-exist", CHECK_IN, CHECK_OUT, 2, 1, "EUR"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("detail rejects an invalid stay before calling the provider")
+    void detailRejectsAnInvalidStay() {
+        HotelService service = service();
+
+        assertThatThrownBy(() -> service.getDetail("MOCK", "any", CHECK_OUT, CHECK_IN, 2, 1, "EUR"))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(amenityRepository);
+    }
+
+    @Test
+    @DisplayName("a stored hotel is returned by its own identifier")
+    void returnsStoredHotel() {
+        Hotel stored = Hotel.builder()
+                .source("MOCK")
+                .externalId("lp6a87c")
+                .name("Hilton Istanbul Bomonti")
+                .city("Istanbul")
+                .country("TR")
+                .stars((short) 5)
+                .priceLevel((short) 5)
+                .amenities(Set.of(Amenity.builder().code("WIFI").name("Wi-Fi").build()))
+                .build();
+        when(hotelRepository.findById(7L)).thenReturn(Optional.of(stored));
+
+        HotelSummaryResponse response = service().getStoredHotel(7L);
+
+        assertThat(response.getName()).isEqualTo("Hilton Istanbul Bomonti");
+        assertThat(response.getAmenities()).containsExactly("WIFI");
+    }
+
+    @Test
+    @DisplayName("an unknown stored hotel is a 404")
+    void storedHotelNotFound() {
+        when(hotelRepository.findById(99L)).thenReturn(Optional.empty());
+        HotelService service = service();
+
+        assertThatThrownBy(() -> service.getStoredHotel(99L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("99");
+    }
+
+    @Test
+    @DisplayName("ensureStored writes the hotel once and reuses it afterwards")
+    void ensureStoredWritesOnlyOnce() {
+        HotelOffer offer = seeded.searchByCity(new HotelSearchQuery(
+                "Istanbul", "TR", CHECK_IN, CHECK_OUT, 2, 1, "EUR")).get(0);
+        Amenity wifi = Amenity.builder().code("WIFI").name("Wi-Fi").build();
+        when(amenityRepository.findByCodeIn(any())).thenReturn(List.of(wifi));
+        when(hotelRepository.save(any(Hotel.class))).thenAnswer(call -> call.getArgument(0));
+
+        Hotel created = service().ensureStored(offer, (short) 3);
+
+        assertThat(created.getSource()).isEqualTo("MOCK");
+        assertThat(created.getExternalId()).isEqualTo(offer.externalId());
+        assertThat(created.getPriceLevel()).isEqualTo((short) 3);
+        assertThat(created.getAmenities()).containsExactly(wifi);
+        verify(hotelRepository).save(any(Hotel.class));
+
+        Hotel existing = Hotel.builder().source("MOCK").externalId(offer.externalId()).build();
+        when(hotelRepository.findBySourceAndExternalId("MOCK", offer.externalId()))
+                .thenReturn(Optional.of(existing));
+
+        assertThat(service().ensureStored(offer, (short) 3)).isSameAs(existing);
+    }
+}
