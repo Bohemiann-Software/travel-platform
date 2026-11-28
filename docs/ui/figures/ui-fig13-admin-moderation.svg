@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+
+  <style>
+    .f  { font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; }
+    .ttl{ font-size: 20px; font-weight: 700; fill: #11212B; }
+    .sub{ font-size: 13px; fill: #5A6B78; }
+    .lbl{ font-size: 13px; fill: #11212B; }
+    .sm { font-size: 11px; fill: #5A6B78; }
+    .btn-t { font-size: 13px; font-weight: 600; fill: #FFFFFF; }
+    .box   { fill: #FFFFFF; stroke: #B9C4CC; stroke-width: 1.5; }
+    .surf  { fill: #F2F5F7; stroke: #B9C4CC; stroke-width: 1.5; }
+    .field { fill: #FFFFFF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .btn   { fill: #0F6F8C; stroke: none; }
+    .btn2  { fill: #FFFFFF; stroke: #0F6F8C; stroke-width: 1.5; }
+    .nav   { fill: #0F6F8C; stroke: none; }
+    .img   { fill: #E7ECEF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .imgx  { stroke: #8E9CA6; stroke-width: 1; }
+    .note  { fill: #FFF7E6; stroke: #D97706; stroke-width: 1.5; }
+    .dash  { stroke-dasharray: 6 4; }
+    .line  { stroke: #B9C4CC; stroke-width: 1.5; }
+    .txtln { stroke: #C8D1D8; stroke-width: 7; stroke-linecap: round; }
+  </style>
+
+  <rect x="0" y="0" width="1200" height="760" fill="#FBFCFD"/>
+  <rect class="nav" x="0" y="0" width="1200" height="56" rx="6"/>
+  <text class="f btn-t" x="24" y="34" text-anchor="start">TravelPlatform</text>
+  <text class="f btn-t" x="200" y="34" text-anchor="start">Flights</text>
+  <text class="f btn-t" x="295" y="34" text-anchor="start">Hotels</text>
+  <text class="f btn-t" x="390" y="34" text-anchor="start">Packages</text>
+  <text class="f btn-t" x="485" y="34" text-anchor="start">My Trips</text>
+  <text class="f btn-t" x="580" y="34" text-anchor="start">My Bookings</text>
+  <rect class="btn2" x="990" y="14" width="84" height="28" rx="6"/>
+  <text class="f lbl" x="1032.0" y="33.0" text-anchor="middle">Log in</text>
+  <rect class="btn2" x="1084" y="14" width="92" height="28" rx="6"/>
+  <text class="f lbl" x="1130.0" y="33.0" text-anchor="middle">Register</text>
+  <text class="f ttl" x="24" y="86" text-anchor="start">Figure 13 — Admin tables: users, bookings, review moderation</text>
+  <text class="f sub" x="24" y="106" text-anchor="start">WBS-8.2 (Deniz) — one shared Table + FilterBar + ConfirmModal</text>
+  <rect class="surf" x="0" y="712" width="1200" height="48" rx="6"/>
+  <text class="f sm" x="24" y="740" text-anchor="start">Footer — about, contact, terms</text>
+  <rect class="surf" x="24" y="130" width="220" height="560" rx="6"/>
+  <text class="f lbl" x="44" y="164" text-anchor="start">Admin · Reviews</text>
+  <rect class="surf" x="268" y="130" width="908" height="56" rx="6"/>
+  <rect class="field" x="286" y="144" width="300" height="30" rx="6"/>
+  <text class="f lbl" x="298" y="164.0" text-anchor="start">Search user or hotel</text>
+  <rect class="field" x="596" y="144" width="170" height="30" rx="6"/>
+  <text class="f lbl" x="608" y="164.0" text-anchor="start">Status: PUBLISHED</text>
+  <rect class="field" x="776" y="144" width="170" height="30" rx="6"/>
+  <text class="f lbl" x="788" y="164.0" text-anchor="start">Rating: any</text>
+  <rect class="btn" x="1000" y="144" width="160" height="30" rx="6"/>
+  <text class="f btn-t" x="1080.0" y="164.0" text-anchor="middle">Apply</text>
+  <rect class="surf" x="268" y="206" width="908" height="36" rx="6"/>
+  <text class="f lbl" x="280" y="229.0" text-anchor="start">user | target (hotel/package) | rating | comment | status | created | actions</text>
+  <rect class="box" x="268" y="250" width="908" height="44" rx="6"/>
+  <text class="f sm" x="288" y="278" text-anchor="start">elif@example.com · Hotel name · 4/5 · "clean and central" · PUBLISHED</text>
+  <rect class="btn2" x="1040" y="258" width="120" height="28" rx="6"/>
+  <text class="f lbl" x="1100.0" y="277.0" text-anchor="middle">Delete</text>
+  <rect class="box" x="268" y="300" width="908" height="44" rx="6"/>
+  <text class="f sm" x="288" y="328" text-anchor="start">elif@example.com · Hotel name · 4/5 · "clean and central" · PUBLISHED</text>
+  <rect class="btn2" x="1040" y="308" width="120" height="28" rx="6"/>
+  <text class="f lbl" x="1100.0" y="327.0" text-anchor="middle">Delete</text>
+  <rect class="box" x="268" y="350" width="908" height="44" rx="6"/>
+  <text class="f sm" x="288" y="378" text-anchor="start">elif@example.com · Hotel name · 4/5 · "clean and central" · PUBLISHED</text>
+  <rect class="btn2" x="1040" y="358" width="120" height="28" rx="6"/>
+  <text class="f lbl" x="1100.0" y="377.0" text-anchor="middle">Delete</text>
+  <rect class="box" x="268" y="400" width="908" height="44" rx="6"/>
+  <text class="f sm" x="288" y="428" text-anchor="start">elif@example.com · Hotel name · 4/5 · "clean and central" · PUBLISHED</text>
+  <rect class="btn2" x="1040" y="408" width="120" height="28" rx="6"/>
+  <text class="f lbl" x="1100.0" y="427.0" text-anchor="middle">Delete</text>
+  <rect class="box" x="268" y="450" width="908" height="44" rx="6"/>
+  <text class="f sm" x="288" y="478" text-anchor="start">elif@example.com · Hotel name · 4/5 · "clean and central" · PUBLISHED</text>
+  <rect class="btn2" x="1040" y="458" width="120" height="28" rx="6"/>
+  <text class="f lbl" x="1100.0" y="477.0" text-anchor="middle">Delete</text>
+  <rect class="box" x="268" y="500" width="908" height="44" rx="6"/>
+  <text class="f sm" x="288" y="528" text-anchor="start">elif@example.com · Hotel name · 4/5 · "clean and central" · PUBLISHED</text>
+  <rect class="btn2" x="1040" y="508" width="120" height="28" rx="6"/>
+  <text class="f lbl" x="1100.0" y="527.0" text-anchor="middle">Delete</text>
+  <rect class="note dash" x="268" y="562" width="908" height="60" rx="6"/>
+  <text class="f lbl" x="280" y="597.0" text-anchor="start">Delete asks for confirmation in a &lt;Modal&gt; (never a browser confirm) and shows a toast; the review becomes DELETED and the hotel average is recalculated (FR-40)</text>
+  <rect class="note dash" x="268" y="638" width="908" height="52" rx="6"/>
+  <text class="f lbl" x="280" y="669.0" text-anchor="start">Same table layout is reused for Admin &gt; Users and Admin &gt; Bookings (FR-36, FR-37)</text>
+</svg>

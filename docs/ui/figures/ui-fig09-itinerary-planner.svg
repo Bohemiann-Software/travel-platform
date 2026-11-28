@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+
+  <style>
+    .f  { font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; }
+    .ttl{ font-size: 20px; font-weight: 700; fill: #11212B; }
+    .sub{ font-size: 13px; fill: #5A6B78; }
+    .lbl{ font-size: 13px; fill: #11212B; }
+    .sm { font-size: 11px; fill: #5A6B78; }
+    .btn-t { font-size: 13px; font-weight: 600; fill: #FFFFFF; }
+    .box   { fill: #FFFFFF; stroke: #B9C4CC; stroke-width: 1.5; }
+    .surf  { fill: #F2F5F7; stroke: #B9C4CC; stroke-width: 1.5; }
+    .field { fill: #FFFFFF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .btn   { fill: #0F6F8C; stroke: none; }
+    .btn2  { fill: #FFFFFF; stroke: #0F6F8C; stroke-width: 1.5; }
+    .nav   { fill: #0F6F8C; stroke: none; }
+    .img   { fill: #E7ECEF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .imgx  { stroke: #8E9CA6; stroke-width: 1; }
+    .note  { fill: #FFF7E6; stroke: #D97706; stroke-width: 1.5; }
+    .dash  { stroke-dasharray: 6 4; }
+    .line  { stroke: #B9C4CC; stroke-width: 1.5; }
+    .txtln { stroke: #C8D1D8; stroke-width: 7; stroke-linecap: round; }
+  </style>
+
+  <rect x="0" y="0" width="1200" height="760" fill="#FBFCFD"/>
+  <rect class="nav" x="0" y="0" width="1200" height="56" rx="6"/>
+  <text class="f btn-t" x="24" y="34" text-anchor="start">TravelPlatform</text>
+  <text class="f btn-t" x="200" y="34" text-anchor="start">Flights</text>
+  <text class="f btn-t" x="295" y="34" text-anchor="start">Hotels</text>
+  <text class="f btn-t" x="390" y="34" text-anchor="start">Packages</text>
+  <text class="f btn-t" x="485" y="34" text-anchor="start">My Trips</text>
+  <text class="f btn-t" x="580" y="34" text-anchor="start">My Bookings</text>
+  <rect class="btn2" x="990" y="14" width="84" height="28" rx="6"/>
+  <text class="f lbl" x="1032.0" y="33.0" text-anchor="middle">Log in</text>
+  <rect class="btn2" x="1084" y="14" width="92" height="28" rx="6"/>
+  <text class="f lbl" x="1130.0" y="33.0" text-anchor="middle">Register</text>
+  <text class="f ttl" x="24" y="86" text-anchor="start">Figure 9 — Itinerary planner and print view (FR-20..FR-22)</text>
+  <text class="f sub" x="24" y="106" text-anchor="start">WBS-5.2 (Cumali)</text>
+  <rect class="surf" x="0" y="712" width="1200" height="48" rx="6"/>
+  <text class="f sm" x="24" y="740" text-anchor="start">Footer — about, contact, terms</text>
+  <rect class="surf" x="24" y="130" width="1152" height="56" rx="6"/>
+  <rect class="field" x="40" y="142" width="300" height="32" rx="6"/>
+  <text class="f lbl" x="52" y="163.0" text-anchor="start">Trip name</text>
+  <rect class="field" x="350" y="142" width="200" height="32" rx="6"/>
+  <text class="f lbl" x="362" y="163.0" text-anchor="start">Destination</text>
+  <rect class="field" x="560" y="142" width="150" height="32" rx="6"/>
+  <text class="f lbl" x="572" y="163.0" text-anchor="start">Start date</text>
+  <rect class="field" x="720" y="142" width="150" height="32" rx="6"/>
+  <text class="f lbl" x="732" y="163.0" text-anchor="start">End date</text>
+  <rect class="btn" x="880" y="142" width="130" height="32" rx="6"/>
+  <text class="f btn-t" x="945.0" y="163.0" text-anchor="middle">Save trip</text>
+  <rect class="btn2" x="1020" y="142" width="140" height="32" rx="6"/>
+  <text class="f lbl" x="1090.0" y="163.0" text-anchor="middle">Print view</text>
+  <rect class="surf" x="24" y="210" width="276" height="420" rx="6"/>
+  <text class="f lbl" x="38" y="240" text-anchor="start">Day 1 — 20.12.2026</text>
+  <rect class="box" x="34" y="254" width="256" height="70" rx="6"/>
+  <text class="f lbl" x="46" y="294.0" text-anchor="start">FLIGHT item (from booking)</text>
+  <rect class="box" x="34" y="334" width="256" height="70" rx="6"/>
+  <text class="f lbl" x="46" y="374.0" text-anchor="start">HOTEL item (links to hotel)</text>
+  <rect class="box" x="34" y="414" width="256" height="70" rx="6"/>
+  <text class="f lbl" x="46" y="454.0" text-anchor="start">ACTIVITY item</text>
+  <rect class="box" x="34" y="494" width="256" height="56" rx="6"/>
+  <text class="f lbl" x="46" y="527.0" text-anchor="start">free-text note</text>
+  <rect class="btn2" x="34" y="562" width="256" height="32" rx="6"/>
+  <text class="f lbl" x="162.0" y="583.0" text-anchor="middle">+ Add item</text>
+  <rect class="surf" x="324" y="210" width="276" height="420" rx="6"/>
+  <text class="f lbl" x="338" y="240" text-anchor="start">Day 2 — 20.12.2026</text>
+  <rect class="box" x="334" y="254" width="256" height="70" rx="6"/>
+  <text class="f lbl" x="346" y="294.0" text-anchor="start">FLIGHT item (from booking)</text>
+  <rect class="box" x="334" y="334" width="256" height="70" rx="6"/>
+  <text class="f lbl" x="346" y="374.0" text-anchor="start">HOTEL item (links to hotel)</text>
+  <rect class="box" x="334" y="414" width="256" height="70" rx="6"/>
+  <text class="f lbl" x="346" y="454.0" text-anchor="start">ACTIVITY item</text>
+  <rect class="box" x="334" y="494" width="256" height="56" rx="6"/>
+  <text class="f lbl" x="346" y="527.0" text-anchor="start">free-text note</text>
+  <rect class="btn2" x="334" y="562" width="256" height="32" rx="6"/>
+  <text class="f lbl" x="462.0" y="583.0" text-anchor="middle">+ Add item</text>
+  <rect class="surf" x="624" y="210" width="276" height="420" rx="6"/>
+  <text class="f lbl" x="638" y="240" text-anchor="start">Day 3 — 20.12.2026</text>
+  <rect class="box" x="634" y="254" width="256" height="70" rx="6"/>
+  <text class="f lbl" x="646" y="294.0" text-anchor="start">FLIGHT item (from booking)</text>
+  <rect class="box" x="634" y="334" width="256" height="70" rx="6"/>
+  <text class="f lbl" x="646" y="374.0" text-anchor="start">HOTEL item (links to hotel)</text>
+  <rect class="box" x="634" y="414" width="256" height="70" rx="6"/>
+  <text class="f lbl" x="646" y="454.0" text-anchor="start">ACTIVITY item</text>
+  <rect class="box" x="634" y="494" width="256" height="56" rx="6"/>
+  <text class="f lbl" x="646" y="527.0" text-anchor="start">free-text note</text>
+  <rect class="btn2" x="634" y="562" width="256" height="32" rx="6"/>
+  <text class="f lbl" x="762.0" y="583.0" text-anchor="middle">+ Add item</text>
+  <rect class="note dash" x="924" y="210" width="252" height="420" rx="6"/>
+  <text class="f lbl" x="944" y="244" text-anchor="start">Right rail</text>
+  <text class="f sm" x="944" y="272" text-anchor="start">· drag to reorder (FR-21)</text>
+  <text class="f sm" x="944" y="296" text-anchor="start">· remove item</text>
+  <text class="f sm" x="944" y="320" text-anchor="start">· trip is private to the owner</text>
+  <text class="f sm" x="944" y="356" text-anchor="start">Print view = separate route</text>
+  <text class="f sm" x="944" y="380" text-anchor="start">/trips/:id/print with print CSS</text>
+  <rect class="note dash" x="24" y="660" width="1152" height="48" rx="6"/>
+  <text class="f lbl" x="36" y="689.0" text-anchor="start">Mobile: days stack vertically, one day per screen with a day switcher</text>
+</svg>

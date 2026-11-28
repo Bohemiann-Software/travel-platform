@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+
+  <style>
+    .f  { font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; }
+    .ttl{ font-size: 20px; font-weight: 700; fill: #11212B; }
+    .sub{ font-size: 13px; fill: #5A6B78; }
+    .lbl{ font-size: 13px; fill: #11212B; }
+    .sm { font-size: 11px; fill: #5A6B78; }
+    .btn-t { font-size: 13px; font-weight: 600; fill: #FFFFFF; }
+    .box   { fill: #FFFFFF; stroke: #B9C4CC; stroke-width: 1.5; }
+    .surf  { fill: #F2F5F7; stroke: #B9C4CC; stroke-width: 1.5; }
+    .field { fill: #FFFFFF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .btn   { fill: #0F6F8C; stroke: none; }
+    .btn2  { fill: #FFFFFF; stroke: #0F6F8C; stroke-width: 1.5; }
+    .nav   { fill: #0F6F8C; stroke: none; }
+    .img   { fill: #E7ECEF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .imgx  { stroke: #8E9CA6; stroke-width: 1; }
+    .note  { fill: #FFF7E6; stroke: #D97706; stroke-width: 1.5; }
+    .dash  { stroke-dasharray: 6 4; }
+    .line  { stroke: #B9C4CC; stroke-width: 1.5; }
+    .txtln { stroke: #C8D1D8; stroke-width: 7; stroke-linecap: round; }
+  </style>
+
+  <rect x="0" y="0" width="1200" height="760" fill="#FBFCFD"/>
+  <rect class="nav" x="0" y="0" width="1200" height="56" rx="6"/>
+  <text class="f btn-t" x="24" y="34" text-anchor="start">TravelPlatform</text>
+  <text class="f btn-t" x="200" y="34" text-anchor="start">Flights</text>
+  <text class="f btn-t" x="295" y="34" text-anchor="start">Hotels</text>
+  <text class="f btn-t" x="390" y="34" text-anchor="start">Packages</text>
+  <text class="f btn-t" x="485" y="34" text-anchor="start">My Trips</text>
+  <text class="f btn-t" x="580" y="34" text-anchor="start">My Bookings</text>
+  <rect class="btn2" x="990" y="14" width="84" height="28" rx="6"/>
+  <text class="f lbl" x="1032.0" y="33.0" text-anchor="middle">Log in</text>
+  <rect class="btn2" x="1084" y="14" width="92" height="28" rx="6"/>
+  <text class="f lbl" x="1130.0" y="33.0" text-anchor="middle">Register</text>
+  <text class="f ttl" x="24" y="86" text-anchor="start">Figure 5 — Hotel search, filter and compare (FR-12..FR-14)</text>
+  <text class="f sub" x="24" y="106" text-anchor="start">WBS-3.1 / WBS-3.2 — Inci's module</text>
+  <rect class="surf" x="0" y="712" width="1200" height="48" rx="6"/>
+  <text class="f sm" x="24" y="740" text-anchor="start">Footer — about, contact, terms</text>
+  <rect class="surf" x="24" y="130" width="1152" height="64" rx="6"/>
+  <rect class="field" x="40" y="144" width="300" height="36" rx="6"/>
+  <text class="f lbl" x="52" y="167.0" text-anchor="start">City (Istanbul)</text>
+  <rect class="field" x="350" y="144" width="150" height="36" rx="6"/>
+  <text class="f lbl" x="362" y="167.0" text-anchor="start">Check-in</text>
+  <rect class="field" x="510" y="144" width="150" height="36" rx="6"/>
+  <text class="f lbl" x="522" y="167.0" text-anchor="start">Check-out</text>
+  <rect class="field" x="670" y="144" width="180" height="36" rx="6"/>
+  <text class="f lbl" x="682" y="167.0" text-anchor="start">2 adults, 1 room</text>
+  <rect class="field" x="860" y="144" width="150" height="36" rx="6"/>
+  <text class="f lbl" x="872" y="167.0" text-anchor="start">Currency EUR</text>
+  <rect class="btn" x="1020" y="144" width="140" height="36" rx="6"/>
+  <text class="f btn-t" x="1090.0" y="167.0" text-anchor="middle">Search</text>
+  <rect class="surf" x="24" y="210" width="256" height="440" rx="6"/>
+  <text class="f ttl" x="40" y="240" text-anchor="start">Filters</text>
+  <text class="f sm" x="40" y="268" text-anchor="start">Price per night</text>
+  <rect class="field" x="40" y="278" width="224" height="28" rx="6"/>
+  <text class="f lbl" x="52" y="297.0" text-anchor="start">slider 83 - 1504</text>
+  <text class="f sm" x="40" y="326" text-anchor="start">Our rating (reviews)</text>
+  <rect class="field" x="40" y="336" width="224" height="28" rx="6"/>
+  <text class="f lbl" x="52" y="355.0" text-anchor="start">4+ / 3+ / any</text>
+  <text class="f sm" x="40" y="384" text-anchor="start">Stars</text>
+  <rect class="field" x="40" y="394" width="224" height="28" rx="6"/>
+  <text class="f lbl" x="52" y="413.0" text-anchor="start">1..5 checkboxes</text>
+  <text class="f sm" x="40" y="442" text-anchor="start">Amenities</text>
+  <rect class="field" x="40" y="452" width="224" height="80" rx="6"/>
+  <text class="f lbl" x="52" y="497.0" text-anchor="start">WIFI, POOL, SPA, BREAKFAST, PARKING, GYM ...</text>
+  <text class="f sm" x="40" y="552" text-anchor="start">Board type</text>
+  <rect class="field" x="40" y="562" width="224" height="28" rx="6"/>
+  <text class="f lbl" x="52" y="581.0" text-anchor="start">Room only / Breakfast</text>
+  <rect class="btn2" x="40" y="606" width="224" height="32" rx="6"/>
+  <text class="f lbl" x="152.0" y="627.0" text-anchor="middle">Clear all</text>
+  <rect class="surf" x="296" y="210" width="880" height="48" rx="6"/>
+  <text class="f lbl" x="308" y="239.0" text-anchor="start">188 hotels · 1 room offer each</text>
+  <rect class="btn2" x="880" y="218" width="140" height="32" rx="6"/>
+  <text class="f lbl" x="950.0" y="239.0" text-anchor="middle">Compare (2)</text>
+  <rect class="field" x="1030" y="218" width="130" height="32" rx="6"/>
+  <text class="f lbl" x="1042" y="239.0" text-anchor="start">Sort: price</text>
+  <rect class="box" x="296" y="272" width="880" height="100" rx="6"/>
+  <rect class="img" x="306" y="280" width="120" height="84" rx="6"/>
+  <line class="imgx" x1="306" y1="280" x2="426" y2="364"/>
+  <line class="imgx" x1="426" y1="280" x2="306" y2="364"/>
+  <text class="f lbl" x="318" y="327.0" text-anchor="start">main_photo</text>
+  <text class="f lbl" x="440" y="302" text-anchor="start">Hotel name  ****</text>
+  <text class="f sm" x="440" y="324" text-anchor="start">Istanbul, TR · 1.2 km from centre</text>
+  <text class="f sm" x="440" y="346" text-anchor="start">WIFI · POOL · BREAKFAST  (mapped amenity codes)</text>
+  <text class="f sm" x="1160" y="304" text-anchor="end">4.3 / 5 (our reviews, 18)</text>
+  <text class="f lbl" x="1160" y="328" text-anchor="end">128.40 EUR / night</text>
+  <rect class="btn" x="1000" y="336" width="160" height="30" rx="6"/>
+  <text class="f btn-t" x="1080.0" y="356.0" text-anchor="middle">View rooms</text>
+  <rect class="box" x="296" y="384" width="880" height="100" rx="6"/>
+  <rect class="img" x="306" y="392" width="120" height="84" rx="6"/>
+  <line class="imgx" x1="306" y1="392" x2="426" y2="476"/>
+  <line class="imgx" x1="426" y1="392" x2="306" y2="476"/>
+  <text class="f lbl" x="318" y="439.0" text-anchor="start">main_photo</text>
+  <text class="f lbl" x="440" y="414" text-anchor="start">Hotel name  ****</text>
+  <text class="f sm" x="440" y="436" text-anchor="start">Istanbul, TR · 1.2 km from centre</text>
+  <text class="f sm" x="440" y="458" text-anchor="start">WIFI · POOL · BREAKFAST  (mapped amenity codes)</text>
+  <text class="f sm" x="1160" y="416" text-anchor="end">4.3 / 5 (our reviews, 18)</text>
+  <text class="f lbl" x="1160" y="440" text-anchor="end">128.40 EUR / night</text>
+  <rect class="btn" x="1000" y="448" width="160" height="30" rx="6"/>
+  <text class="f btn-t" x="1080.0" y="468.0" text-anchor="middle">View rooms</text>
+  <rect class="box" x="296" y="496" width="880" height="100" rx="6"/>
+  <rect class="img" x="306" y="504" width="120" height="84" rx="6"/>
+  <line class="imgx" x1="306" y1="504" x2="426" y2="588"/>
+  <line class="imgx" x1="426" y1="504" x2="306" y2="588"/>
+  <text class="f lbl" x="318" y="551.0" text-anchor="start">main_photo</text>
+  <text class="f lbl" x="440" y="526" text-anchor="start">Hotel name  ****</text>
+  <text class="f sm" x="440" y="548" text-anchor="start">Istanbul, TR · 1.2 km from centre</text>
+  <text class="f sm" x="440" y="570" text-anchor="start">WIFI · POOL · BREAKFAST  (mapped amenity codes)</text>
+  <text class="f sm" x="1160" y="528" text-anchor="end">4.3 / 5 (our reviews, 18)</text>
+  <text class="f lbl" x="1160" y="552" text-anchor="end">128.40 EUR / night</text>
+  <rect class="btn" x="1000" y="560" width="160" height="30" rx="6"/>
+  <text class="f btn-t" x="1080.0" y="580.0" text-anchor="middle">View rooms</text>
+  <rect class="note dash" x="296" y="608" width="880" height="42" rx="6"/>
+  <text class="f lbl" x="308" y="634.0" text-anchor="start">Pagination (page size 20) + &lt;Skeleton&gt; rows while loading</text>
+  <rect class="note dash" x="24" y="664" width="1152" height="44" rx="6"/>
+  <text class="f lbl" x="36" y="691.0" text-anchor="start">External provider rating (LiteAPI 'rating') is shown separately and labelled - our average comes only from our reviews table</text>
+</svg>

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+
+  <style>
+    .f  { font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; }
+    .ttl{ font-size: 20px; font-weight: 700; fill: #11212B; }
+    .sub{ font-size: 13px; fill: #5A6B78; }
+    .lbl{ font-size: 13px; fill: #11212B; }
+    .sm { font-size: 11px; fill: #5A6B78; }
+    .btn-t { font-size: 13px; font-weight: 600; fill: #FFFFFF; }
+    .box   { fill: #FFFFFF; stroke: #B9C4CC; stroke-width: 1.5; }
+    .surf  { fill: #F2F5F7; stroke: #B9C4CC; stroke-width: 1.5; }
+    .field { fill: #FFFFFF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .btn   { fill: #0F6F8C; stroke: none; }
+    .btn2  { fill: #FFFFFF; stroke: #0F6F8C; stroke-width: 1.5; }
+    .nav   { fill: #0F6F8C; stroke: none; }
+    .img   { fill: #E7ECEF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .imgx  { stroke: #8E9CA6; stroke-width: 1; }
+    .note  { fill: #FFF7E6; stroke: #D97706; stroke-width: 1.5; }
+    .dash  { stroke-dasharray: 6 4; }
+    .line  { stroke: #B9C4CC; stroke-width: 1.5; }
+    .txtln { stroke: #C8D1D8; stroke-width: 7; stroke-linecap: round; }
+  </style>
+
+  <rect x="0" y="0" width="1200" height="760" fill="#FBFCFD"/>
+  <rect class="nav" x="0" y="0" width="1200" height="56" rx="6"/>
+  <text class="f btn-t" x="24" y="34" text-anchor="start">TravelPlatform</text>
+  <text class="f btn-t" x="200" y="34" text-anchor="start">Flights</text>
+  <text class="f btn-t" x="295" y="34" text-anchor="start">Hotels</text>
+  <text class="f btn-t" x="390" y="34" text-anchor="start">Packages</text>
+  <text class="f btn-t" x="485" y="34" text-anchor="start">My Trips</text>
+  <text class="f btn-t" x="580" y="34" text-anchor="start">My Bookings</text>
+  <rect class="btn2" x="990" y="14" width="84" height="28" rx="6"/>
+  <text class="f lbl" x="1032.0" y="33.0" text-anchor="middle">Log in</text>
+  <rect class="btn2" x="1084" y="14" width="92" height="28" rx="6"/>
+  <text class="f lbl" x="1130.0" y="33.0" text-anchor="middle">Register</text>
+  <text class="f ttl" x="24" y="86" text-anchor="start">Figure 14 — Profile, preferences and protected routes (FR-05, FR-42)</text>
+  <text class="f sub" x="24" y="106" text-anchor="start">WBS-1.2 (Murat) + preferences used by WBS-9.1 (Deniz)</text>
+  <rect class="surf" x="0" y="712" width="1200" height="48" rx="6"/>
+  <text class="f sm" x="24" y="740" text-anchor="start">Footer — about, contact, terms</text>
+  <rect class="box" x="24" y="130" width="560" height="300" rx="6"/>
+  <text class="f ttl" x="44" y="164" text-anchor="start">My profile</text>
+  <text class="f sm" x="44" y="196" text-anchor="start">First name</text>
+  <rect class="field" x="44" y="204" width="520" height="34" rx="6"/>
+  <text class="f sm" x="44" y="266" text-anchor="start">Last name</text>
+  <rect class="field" x="44" y="274" width="520" height="34" rx="6"/>
+  <text class="f sm" x="44" y="336" text-anchor="start">Phone (optional)</text>
+  <rect class="field" x="44" y="344" width="520" height="34" rx="6"/>
+  <rect class="btn" x="44" y="390" width="180" height="32" rx="6"/>
+  <text class="f btn-t" x="134.0" y="411.0" text-anchor="middle">Save changes</text>
+  <rect class="box" x="616" y="130" width="560" height="300" rx="6"/>
+  <text class="f ttl" x="636" y="164" text-anchor="start">Travel preferences (feeds the recommender)</text>
+  <text class="f sm" x="636" y="200" text-anchor="start">Budget level</text>
+  <rect class="field" x="636" y="208" width="520" height="34" rx="6"/>
+  <text class="f lbl" x="648" y="230.0" text-anchor="start">1 - 5</text>
+  <text class="f sm" x="636" y="268" text-anchor="start">Travel style</text>
+  <rect class="field" x="636" y="276" width="520" height="34" rx="6"/>
+  <text class="f lbl" x="648" y="298.0" text-anchor="start">RELAX / CULTURE / ADVENTURE / BUSINESS / FAMILY</text>
+  <text class="f sm" x="636" y="338" text-anchor="start">Favourite cities</text>
+  <rect class="field" x="636" y="346" width="520" height="34" rx="6"/>
+  <text class="f lbl" x="648" y="368.0" text-anchor="start">multi-select chips</text>
+  <rect class="btn" x="636" y="390" width="180" height="32" rx="6"/>
+  <text class="f btn-t" x="726.0" y="411.0" text-anchor="middle">Save preferences</text>
+  <rect class="box" x="24" y="456" width="560" height="240" rx="6"/>
+  <text class="f ttl" x="44" y="490" text-anchor="start">Change password</text>
+  <rect class="field" x="44" y="506" width="520" height="34" rx="6"/>
+  <text class="f lbl" x="56" y="528.0" text-anchor="start">Current password</text>
+  <rect class="field" x="44" y="550" width="520" height="34" rx="6"/>
+  <text class="f lbl" x="56" y="572.0" text-anchor="start">New password (min 8)</text>
+  <rect class="btn" x="44" y="594" width="200" height="32" rx="6"/>
+  <text class="f btn-t" x="144.0" y="615.0" text-anchor="middle">Update password</text>
+  <rect class="note dash" x="616" y="456" width="560" height="240" rx="6"/>
+  <text class="f lbl" x="636" y="490" text-anchor="start">Protected routes</text>
+  <text class="f sm" x="636" y="518" text-anchor="start">/profile, /trips, /bookings, /checkout require a token;</text>
+  <text class="f sm" x="636" y="542" text-anchor="start">/admin/* additionally requires ROLE_ADMIN.</text>
+  <text class="f sm" x="636" y="572" text-anchor="start">Guests hitting them are redirected to /login?next=...</text>
+  <text class="f sm" x="636" y="602" text-anchor="start">401 from the API clears the token and redirects once.</text>
+</svg>

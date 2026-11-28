@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+
+  <style>
+    .f  { font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; }
+    .ttl{ font-size: 20px; font-weight: 700; fill: #11212B; }
+    .sub{ font-size: 13px; fill: #5A6B78; }
+    .lbl{ font-size: 13px; fill: #11212B; }
+    .sm { font-size: 11px; fill: #5A6B78; }
+    .btn-t { font-size: 13px; font-weight: 600; fill: #FFFFFF; }
+    .box   { fill: #FFFFFF; stroke: #B9C4CC; stroke-width: 1.5; }
+    .surf  { fill: #F2F5F7; stroke: #B9C4CC; stroke-width: 1.5; }
+    .field { fill: #FFFFFF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .btn   { fill: #0F6F8C; stroke: none; }
+    .btn2  { fill: #FFFFFF; stroke: #0F6F8C; stroke-width: 1.5; }
+    .nav   { fill: #0F6F8C; stroke: none; }
+    .img   { fill: #E7ECEF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .imgx  { stroke: #8E9CA6; stroke-width: 1; }
+    .note  { fill: #FFF7E6; stroke: #D97706; stroke-width: 1.5; }
+    .dash  { stroke-dasharray: 6 4; }
+    .line  { stroke: #B9C4CC; stroke-width: 1.5; }
+    .txtln { stroke: #C8D1D8; stroke-width: 7; stroke-linecap: round; }
+  </style>
+
+  <rect x="0" y="0" width="1200" height="760" fill="#FBFCFD"/>
+  <rect class="nav" x="0" y="0" width="1200" height="56" rx="6"/>
+  <text class="f btn-t" x="24" y="34" text-anchor="start">TravelPlatform</text>
+  <text class="f btn-t" x="200" y="34" text-anchor="start">Flights</text>
+  <text class="f btn-t" x="295" y="34" text-anchor="start">Hotels</text>
+  <text class="f btn-t" x="390" y="34" text-anchor="start">Packages</text>
+  <text class="f btn-t" x="485" y="34" text-anchor="start">My Trips</text>
+  <text class="f btn-t" x="580" y="34" text-anchor="start">My Bookings</text>
+  <rect class="btn2" x="990" y="14" width="84" height="28" rx="6"/>
+  <text class="f lbl" x="1032.0" y="33.0" text-anchor="middle">Log in</text>
+  <rect class="btn2" x="1084" y="14" width="92" height="28" rx="6"/>
+  <text class="f lbl" x="1130.0" y="33.0" text-anchor="middle">Register</text>
+  <text class="f ttl" x="24" y="86" text-anchor="start">Figure 7 — Package browse and search (FR-16)</text>
+  <text class="f sub" x="24" y="106" text-anchor="start">WBS-4.2 (Cumali) — reuses Card, FilterPanel, Pagination</text>
+  <rect class="surf" x="0" y="712" width="1200" height="48" rx="6"/>
+  <text class="f sm" x="24" y="740" text-anchor="start">Footer — about, contact, terms</text>
+  <rect class="surf" x="24" y="130" width="1152" height="56" rx="6"/>
+  <rect class="field" x="40" y="142" width="420" height="32" rx="6"/>
+  <text class="f lbl" x="52" y="163.0" text-anchor="start">Search destination or package name</text>
+  <rect class="field" x="470" y="142" width="170" height="32" rx="6"/>
+  <text class="f lbl" x="482" y="163.0" text-anchor="start">Duration</text>
+  <rect class="field" x="650" y="142" width="170" height="32" rx="6"/>
+  <text class="f lbl" x="662" y="163.0" text-anchor="start">Price level</text>
+  <rect class="field" x="830" y="142" width="170" height="32" rx="6"/>
+  <text class="f lbl" x="842" y="163.0" text-anchor="start">Sort</text>
+  <rect class="btn" x="1010" y="142" width="150" height="32" rx="6"/>
+  <text class="f btn-t" x="1085.0" y="163.0" text-anchor="middle">Search</text>
+  <rect class="box" x="24" y="210" width="364" height="234" rx="6"/>
+  <rect class="img" x="25" y="211" width="362" height="120" rx="6"/>
+  <line class="imgx" x1="25" y1="211" x2="387" y2="331"/>
+  <line class="imgx" x1="387" y1="211" x2="25" y2="331"/>
+  <text class="f lbl" x="38" y="358" text-anchor="start">Package name</text>
+  <text class="f sm" x="38" y="380" text-anchor="start">Antalya · 4 days / 3 nights</text>
+  <text class="f sm" x="38" y="402" text-anchor="start">flight + hotel + 2 activities</text>
+  <text class="f lbl" x="38" y="430" text-anchor="start">4 500 TRY / person</text>
+  <rect class="btn" x="244" y="406" width="130" height="30" rx="6"/>
+  <text class="f btn-t" x="309.0" y="426.0" text-anchor="middle">Details</text>
+  <rect class="box" x="412" y="210" width="364" height="234" rx="6"/>
+  <rect class="img" x="413" y="211" width="362" height="120" rx="6"/>
+  <line class="imgx" x1="413" y1="211" x2="775" y2="331"/>
+  <line class="imgx" x1="775" y1="211" x2="413" y2="331"/>
+  <text class="f lbl" x="426" y="358" text-anchor="start">Package name</text>
+  <text class="f sm" x="426" y="380" text-anchor="start">Antalya · 4 days / 3 nights</text>
+  <text class="f sm" x="426" y="402" text-anchor="start">flight + hotel + 2 activities</text>
+  <text class="f lbl" x="426" y="430" text-anchor="start">4 500 TRY / person</text>
+  <rect class="btn" x="632" y="406" width="130" height="30" rx="6"/>
+  <text class="f btn-t" x="697.0" y="426.0" text-anchor="middle">Details</text>
+  <rect class="box" x="800" y="210" width="364" height="234" rx="6"/>
+  <rect class="img" x="801" y="211" width="362" height="120" rx="6"/>
+  <line class="imgx" x1="801" y1="211" x2="1163" y2="331"/>
+  <line class="imgx" x1="1163" y1="211" x2="801" y2="331"/>
+  <text class="f lbl" x="814" y="358" text-anchor="start">Package name</text>
+  <text class="f sm" x="814" y="380" text-anchor="start">Antalya · 4 days / 3 nights</text>
+  <text class="f sm" x="814" y="402" text-anchor="start">flight + hotel + 2 activities</text>
+  <text class="f lbl" x="814" y="430" text-anchor="start">4 500 TRY / person</text>
+  <rect class="btn" x="1020" y="406" width="130" height="30" rx="6"/>
+  <text class="f btn-t" x="1085.0" y="426.0" text-anchor="middle">Details</text>
+  <rect class="surf" x="24" y="470" width="1152" height="40" rx="6"/>
+  <text class="f lbl" x="36" y="495.0" text-anchor="start">Grid repeats for the next pages (3 cards per row, 2 rows per page, then Pagination)</text>
+  <rect class="note dash" x="24" y="528" width="1152" height="40" rx="6"/>
+  <text class="f lbl" x="36" y="553.0" text-anchor="start">Admin sees extra actions here when ROLE_ADMIN: Create / Edit / Delete (FR-16, WBS-4.1)</text>
+</svg>

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+
+  <style>
+    .f  { font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; }
+    .ttl{ font-size: 20px; font-weight: 700; fill: #11212B; }
+    .sub{ font-size: 13px; fill: #5A6B78; }
+    .lbl{ font-size: 13px; fill: #11212B; }
+    .sm { font-size: 11px; fill: #5A6B78; }
+    .btn-t { font-size: 13px; font-weight: 600; fill: #FFFFFF; }
+    .box   { fill: #FFFFFF; stroke: #B9C4CC; stroke-width: 1.5; }
+    .surf  { fill: #F2F5F7; stroke: #B9C4CC; stroke-width: 1.5; }
+    .field { fill: #FFFFFF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .btn   { fill: #0F6F8C; stroke: none; }
+    .btn2  { fill: #FFFFFF; stroke: #0F6F8C; stroke-width: 1.5; }
+    .nav   { fill: #0F6F8C; stroke: none; }
+    .img   { fill: #E7ECEF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .imgx  { stroke: #8E9CA6; stroke-width: 1; }
+    .note  { fill: #FFF7E6; stroke: #D97706; stroke-width: 1.5; }
+    .dash  { stroke-dasharray: 6 4; }
+    .line  { stroke: #B9C4CC; stroke-width: 1.5; }
+    .txtln { stroke: #C8D1D8; stroke-width: 7; stroke-linecap: round; }
+  </style>
+
+  <rect x="0" y="0" width="1200" height="760" fill="#FBFCFD"/>
+  <rect class="nav" x="0" y="0" width="1200" height="56" rx="6"/>
+  <text class="f btn-t" x="24" y="34" text-anchor="start">TravelPlatform</text>
+  <text class="f btn-t" x="200" y="34" text-anchor="start">Flights</text>
+  <text class="f btn-t" x="295" y="34" text-anchor="start">Hotels</text>
+  <text class="f btn-t" x="390" y="34" text-anchor="start">Packages</text>
+  <text class="f btn-t" x="485" y="34" text-anchor="start">My Trips</text>
+  <text class="f btn-t" x="580" y="34" text-anchor="start">My Bookings</text>
+  <rect class="btn2" x="990" y="14" width="84" height="28" rx="6"/>
+  <text class="f lbl" x="1032.0" y="33.0" text-anchor="middle">Log in</text>
+  <rect class="btn2" x="1084" y="14" width="92" height="28" rx="6"/>
+  <text class="f lbl" x="1130.0" y="33.0" text-anchor="middle">Register</text>
+  <text class="f ttl" x="24" y="86" text-anchor="start">Figure 8 — Package detail (FR-17)</text>
+  <text class="f sub" x="24" y="106" text-anchor="start">WBS-4.2 — shows flights, hotels, activities, price, average rating</text>
+  <rect class="surf" x="0" y="712" width="1200" height="48" rx="6"/>
+  <text class="f sm" x="24" y="740" text-anchor="start">Footer — about, contact, terms</text>
+  <rect class="img" x="24" y="130" width="700" height="210" rx="6"/>
+  <line class="imgx" x1="24" y1="130" x2="724" y2="340"/>
+  <line class="imgx" x1="724" y1="130" x2="24" y2="340"/>
+  <text class="f lbl" x="36" y="240.0" text-anchor="start">package photo</text>
+  <rect class="box" x="740" y="130" width="436" height="210" rx="6"/>
+  <text class="f ttl" x="760" y="166" text-anchor="start">Package name</text>
+  <text class="f sm" x="760" y="194" text-anchor="start">Antalya · 4 days / 3 nights · min 2 travellers</text>
+  <text class="f lbl" x="760" y="226" text-anchor="start">Average rating 4.6 / 5 (our reviews)</text>
+  <text class="f sm" x="760" y="254" text-anchor="start">Price level * * * *</text>
+  <text class="f ttl" x="760" y="288" text-anchor="start">4 500 TRY / person</text>
+  <rect class="btn" x="760" y="300" width="396" height="40" rx="6"/>
+  <text class="f btn-t" x="958.0" y="325.0" text-anchor="middle">Book this package</text>
+  <rect class="box" x="24" y="360" width="560" height="160" rx="6"/>
+  <text class="f lbl" x="44" y="390" text-anchor="start">Included flight (text columns, not a live offer)</text>
+  <text class="f sm" x="44" y="414" text-anchor="start">IST -&gt; AYT, 20 Dec · return 23 Dec</text>
+  <text class="f lbl" x="44" y="444" text-anchor="start">Included hotels (package_hotels)</text>
+  <text class="f sm" x="44" y="468" text-anchor="start">Hotel A (3 nights) — links to hotel detail page</text>
+  <rect class="box" x="616" y="360" width="560" height="160" rx="6"/>
+  <text class="f lbl" x="636" y="390" text-anchor="start">Included activities (package_activities)</text>
+  <text class="f sm" x="636" y="414" text-anchor="start">City tour · 180 min</text>
+  <text class="f sm" x="636" y="436" text-anchor="start">Boat trip · 240 min</text>
+  <text class="f sm" x="636" y="476" text-anchor="start">Add parts to my trip (UC-09) -&gt; itinerary</text>
+  <rect class="box" x="24" y="540" width="560" height="170" rx="6"/>
+  <text class="f lbl" x="44" y="570" text-anchor="start">Reviews + write review (WBS-12.2)</text>
+  <rect class="note dash" x="616" y="540" width="560" height="170" rx="6"/>
+  <text class="f lbl" x="636" y="570" text-anchor="start">RecommendedForYou slot (WBS-9.1)</text>
+</svg>

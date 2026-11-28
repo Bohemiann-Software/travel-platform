@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+
+  <style>
+    .f  { font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; }
+    .ttl{ font-size: 20px; font-weight: 700; fill: #11212B; }
+    .sub{ font-size: 13px; fill: #5A6B78; }
+    .lbl{ font-size: 13px; fill: #11212B; }
+    .sm { font-size: 11px; fill: #5A6B78; }
+    .btn-t { font-size: 13px; font-weight: 600; fill: #FFFFFF; }
+    .box   { fill: #FFFFFF; stroke: #B9C4CC; stroke-width: 1.5; }
+    .surf  { fill: #F2F5F7; stroke: #B9C4CC; stroke-width: 1.5; }
+    .field { fill: #FFFFFF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .btn   { fill: #0F6F8C; stroke: none; }
+    .btn2  { fill: #FFFFFF; stroke: #0F6F8C; stroke-width: 1.5; }
+    .nav   { fill: #0F6F8C; stroke: none; }
+    .img   { fill: #E7ECEF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .imgx  { stroke: #8E9CA6; stroke-width: 1; }
+    .note  { fill: #FFF7E6; stroke: #D97706; stroke-width: 1.5; }
+    .dash  { stroke-dasharray: 6 4; }
+    .line  { stroke: #B9C4CC; stroke-width: 1.5; }
+    .txtln { stroke: #C8D1D8; stroke-width: 7; stroke-linecap: round; }
+  </style>
+
+  <rect x="0" y="0" width="1200" height="760" fill="#FBFCFD"/>
+  <rect class="nav" x="0" y="0" width="1200" height="56" rx="6"/>
+  <text class="f btn-t" x="24" y="34" text-anchor="start">TravelPlatform</text>
+  <text class="f btn-t" x="200" y="34" text-anchor="start">Flights</text>
+  <text class="f btn-t" x="295" y="34" text-anchor="start">Hotels</text>
+  <text class="f btn-t" x="390" y="34" text-anchor="start">Packages</text>
+  <text class="f btn-t" x="485" y="34" text-anchor="start">My Trips</text>
+  <text class="f btn-t" x="580" y="34" text-anchor="start">My Bookings</text>
+  <rect class="btn2" x="990" y="14" width="84" height="28" rx="6"/>
+  <text class="f lbl" x="1032.0" y="33.0" text-anchor="middle">Log in</text>
+  <rect class="btn2" x="1084" y="14" width="92" height="28" rx="6"/>
+  <text class="f lbl" x="1130.0" y="33.0" text-anchor="middle">Register</text>
+  <text class="f ttl" x="24" y="86" text-anchor="start">Figure 10 — Booking summary and checkout (FR-24, UC-10/UC-11)</text>
+  <text class="f sub" x="24" y="106" text-anchor="start">WBS-6.2 (Anil) — uses shared Steps, Card, FormField, StatusBadge</text>
+  <rect class="surf" x="0" y="712" width="1200" height="48" rx="6"/>
+  <text class="f sm" x="24" y="740" text-anchor="start">Footer — about, contact, terms</text>
+  <rect class="surf" x="24" y="130" width="1152" height="48" rx="6"/>
+  <text class="f lbl" x="36" y="159.0" text-anchor="start">Steps:  1 Review  &gt;  2 Traveller details  &gt;  3 Payment  &gt;  4 Confirmation</text>
+  <rect class="box" x="24" y="200" width="740" height="300" rx="6"/>
+  <text class="f ttl" x="44" y="234" text-anchor="start">Booking summary (price snapshot)</text>
+  <text class="f lbl" x="44" y="266" text-anchor="start">HOTEL · Hotel name · Double room, breakfast</text>
+  <text class="f sm" x="44" y="292" text-anchor="start">20.12.2026 - 22.12.2026 · 2 travellers</text>
+  <text class="f sm" x="44" y="326" text-anchor="start">Room price 2 x 128.40 EUR</text>
+  <text class="f sm" x="44" y="350" text-anchor="start">Taxes and fees 24.60 EUR</text>
+  <text class="f lbl" x="44" y="386" text-anchor="start">Total 281.40 EUR  (stored as snapshot at booking time)</text>
+  <text class="f sm" x="44" y="424" text-anchor="start">Cancellation: free until 18.12.2026</text>
+  <text class="f sm" x="44" y="456" text-anchor="start">Status after create: PENDING_PAYMENT</text>
+  <rect class="box" x="788" y="200" width="388" height="300" rx="6"/>
+  <text class="f ttl" x="808" y="234" text-anchor="start">Traveller details</text>
+  <rect class="field" x="808" y="252" width="348" height="34" rx="6"/>
+  <text class="f lbl" x="820" y="274.0" text-anchor="start">First name</text>
+  <rect class="field" x="808" y="296" width="348" height="34" rx="6"/>
+  <text class="f lbl" x="820" y="318.0" text-anchor="start">Last name</text>
+  <rect class="field" x="808" y="340" width="348" height="34" rx="6"/>
+  <text class="f lbl" x="820" y="362.0" text-anchor="start">Email</text>
+  <rect class="field" x="808" y="384" width="348" height="34" rx="6"/>
+  <text class="f lbl" x="820" y="406.0" text-anchor="start">Phone</text>
+  <rect class="btn" x="808" y="440" width="348" height="44" rx="6"/>
+  <text class="f btn-t" x="982.0" y="467.0" text-anchor="middle">Continue to payment</text>
+  <rect class="note dash" x="24" y="526" width="740" height="170" rx="6"/>
+  <text class="f lbl" x="44" y="556" text-anchor="start">Payment (WBS-7.2, Anil) — hosted checkout</text>
+  <text class="f sm" x="44" y="580" text-anchor="start">redirect to iyzico sandbox; card data never reaches our servers</text>
+  <text class="f sm" x="44" y="604" text-anchor="start">return page polls booking status until the webhook confirms -&gt; CONFIRMED</text>
+  <text class="f sm" x="44" y="634" text-anchor="start">failure path: payment failed message + retry, booking stays PENDING_PAYMENT</text>
+  <text class="f sm" x="44" y="664" text-anchor="start">expiry path: booking becomes EXPIRED (scheduler) -&gt; 'offer expired' screen</text>
+  <rect class="note dash" x="788" y="526" width="388" height="170" rx="6"/>
+  <text class="f lbl" x="808" y="556" text-anchor="start">Offer freshness</text>
+  <text class="f sm" x="808" y="580" text-anchor="start">hotel/flight offers are short lived;</text>
+  <text class="f sm" x="808" y="604" text-anchor="start">if the offerId expired, show</text>
+  <text class="f sm" x="808" y="628" text-anchor="start">'prices changed, search again' and</text>
+  <text class="f sm" x="808" y="652" text-anchor="start">do not silently re-price.</text>
+</svg>

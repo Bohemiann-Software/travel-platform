@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+
+  <style>
+    .f  { font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; }
+    .ttl{ font-size: 20px; font-weight: 700; fill: #11212B; }
+    .sub{ font-size: 13px; fill: #5A6B78; }
+    .lbl{ font-size: 13px; fill: #11212B; }
+    .sm { font-size: 11px; fill: #5A6B78; }
+    .btn-t { font-size: 13px; font-weight: 600; fill: #FFFFFF; }
+    .box   { fill: #FFFFFF; stroke: #B9C4CC; stroke-width: 1.5; }
+    .surf  { fill: #F2F5F7; stroke: #B9C4CC; stroke-width: 1.5; }
+    .field { fill: #FFFFFF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .btn   { fill: #0F6F8C; stroke: none; }
+    .btn2  { fill: #FFFFFF; stroke: #0F6F8C; stroke-width: 1.5; }
+    .nav   { fill: #0F6F8C; stroke: none; }
+    .img   { fill: #E7ECEF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .imgx  { stroke: #8E9CA6; stroke-width: 1; }
+    .note  { fill: #FFF7E6; stroke: #D97706; stroke-width: 1.5; }
+    .dash  { stroke-dasharray: 6 4; }
+    .line  { stroke: #B9C4CC; stroke-width: 1.5; }
+    .txtln { stroke: #C8D1D8; stroke-width: 7; stroke-linecap: round; }
+  </style>
+
+  <rect x="0" y="0" width="1200" height="760" fill="#FBFCFD"/>
+  <rect class="nav" x="0" y="0" width="1200" height="56" rx="6"/>
+  <text class="f btn-t" x="24" y="34" text-anchor="start">TravelPlatform</text>
+  <text class="f btn-t" x="200" y="34" text-anchor="start">Flights</text>
+  <text class="f btn-t" x="295" y="34" text-anchor="start">Hotels</text>
+  <text class="f btn-t" x="390" y="34" text-anchor="start">Packages</text>
+  <text class="f btn-t" x="485" y="34" text-anchor="start">My Trips</text>
+  <text class="f btn-t" x="580" y="34" text-anchor="start">My Bookings</text>
+  <rect class="btn2" x="990" y="14" width="84" height="28" rx="6"/>
+  <text class="f lbl" x="1032.0" y="33.0" text-anchor="middle">Log in</text>
+  <rect class="btn2" x="1084" y="14" width="92" height="28" rx="6"/>
+  <text class="f lbl" x="1130.0" y="33.0" text-anchor="middle">Register</text>
+  <text class="f ttl" x="24" y="86" text-anchor="start">Figure 12 — Admin dashboard and statistics (FR-38, FR-41)</text>
+  <text class="f sub" x="24" y="106" text-anchor="start">WBS-8.2 (Deniz) — sidebar layout variant of the app shell</text>
+  <rect class="surf" x="0" y="712" width="1200" height="48" rx="6"/>
+  <text class="f sm" x="24" y="740" text-anchor="start">Footer — about, contact, terms</text>
+  <rect class="surf" x="24" y="130" width="220" height="560" rx="6"/>
+  <text class="f ttl" x="44" y="164" text-anchor="start">Admin</text>
+  <rect class="btn" x="36" y="180" width="196" height="34" rx="6"/>
+  <text class="f btn-t" x="134.0" y="202.0" text-anchor="middle">Dashboard</text>
+  <rect class="btn2" x="36" y="222" width="196" height="34" rx="6"/>
+  <text class="f lbl" x="134.0" y="244.0" text-anchor="middle">Users</text>
+  <rect class="btn2" x="36" y="264" width="196" height="34" rx="6"/>
+  <text class="f lbl" x="134.0" y="286.0" text-anchor="middle">Bookings</text>
+  <rect class="btn2" x="36" y="306" width="196" height="34" rx="6"/>
+  <text class="f lbl" x="134.0" y="328.0" text-anchor="middle">Packages</text>
+  <rect class="btn2" x="36" y="348" width="196" height="34" rx="6"/>
+  <text class="f lbl" x="134.0" y="370.0" text-anchor="middle">Activities</text>
+  <rect class="btn2" x="36" y="390" width="196" height="34" rx="6"/>
+  <text class="f lbl" x="134.0" y="412.0" text-anchor="middle">Reviews</text>
+  <rect class="btn2" x="36" y="432" width="196" height="34" rx="6"/>
+  <text class="f lbl" x="134.0" y="454.0" text-anchor="middle">Hotels</text>
+  <rect class="box" x="268" y="130" width="208" height="92" rx="6"/>
+  <text class="f sm" x="282" y="162" text-anchor="start">Users</text>
+  <text class="f ttl" x="282" y="196" text-anchor="start">1 234</text>
+  <rect class="box" x="500" y="130" width="208" height="92" rx="6"/>
+  <text class="f sm" x="514" y="162" text-anchor="start">Bookings (30d)</text>
+  <text class="f ttl" x="514" y="196" text-anchor="start">1 234</text>
+  <rect class="box" x="732" y="130" width="208" height="92" rx="6"/>
+  <text class="f sm" x="746" y="162" text-anchor="start">Revenue (30d)</text>
+  <text class="f ttl" x="746" y="196" text-anchor="start">1 234</text>
+  <rect class="box" x="964" y="130" width="208" height="92" rx="6"/>
+  <text class="f sm" x="978" y="162" text-anchor="start">Avg rating</text>
+  <text class="f ttl" x="978" y="196" text-anchor="start">1 234</text>
+  <rect class="box" x="268" y="242" width="456" height="240" rx="6"/>
+  <text class="f lbl" x="288" y="274" text-anchor="start">Bookings per day (Chart.js line)</text>
+  <rect class="img" x="288" y="290" width="416" height="170" rx="6"/>
+  <line class="imgx" x1="288" y1="290" x2="704" y2="460"/>
+  <line class="imgx" x1="704" y1="290" x2="288" y2="460"/>
+  <rect class="box" x="744" y="242" width="432" height="240" rx="6"/>
+  <text class="f lbl" x="764" y="274" text-anchor="start">Revenue by product type (bar)</text>
+  <rect class="img" x="764" y="290" width="392" height="170" rx="6"/>
+  <line class="imgx" x1="764" y1="290" x2="1156" y2="460"/>
+  <line class="imgx" x1="1156" y1="290" x2="764" y2="460"/>
+  <rect class="box" x="268" y="502" width="908" height="188" rx="6"/>
+  <text class="f lbl" x="288" y="534" text-anchor="start">Latest bookings (shared &lt;Table&gt; with pagination)</text>
+  <rect class="surf" x="288" y="548" width="868" height="32" rx="6"/>
+  <text class="f lbl" x="300" y="569.0" text-anchor="start">booking no | user | type | status | amount | created</text>
+  <rect class="box" x="288" y="586" width="868" height="30" rx="6"/>
+  <text class="f lbl" x="300" y="606.0" text-anchor="start">row</text>
+  <rect class="box" x="288" y="620" width="868" height="30" rx="6"/>
+  <text class="f lbl" x="300" y="640.0" text-anchor="start">row</text>
+  <rect class="box" x="288" y="654" width="868" height="30" rx="6"/>
+  <text class="f lbl" x="300" y="674.0" text-anchor="start">row</text>
+</svg>

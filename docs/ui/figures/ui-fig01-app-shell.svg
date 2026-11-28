@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+
+  <style>
+    .f  { font-family: 'DejaVu Sans', Arial, Helvetica, sans-serif; }
+    .ttl{ font-size: 20px; font-weight: 700; fill: #11212B; }
+    .sub{ font-size: 13px; fill: #5A6B78; }
+    .lbl{ font-size: 13px; fill: #11212B; }
+    .sm { font-size: 11px; fill: #5A6B78; }
+    .btn-t { font-size: 13px; font-weight: 600; fill: #FFFFFF; }
+    .box   { fill: #FFFFFF; stroke: #B9C4CC; stroke-width: 1.5; }
+    .surf  { fill: #F2F5F7; stroke: #B9C4CC; stroke-width: 1.5; }
+    .field { fill: #FFFFFF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .btn   { fill: #0F6F8C; stroke: none; }
+    .btn2  { fill: #FFFFFF; stroke: #0F6F8C; stroke-width: 1.5; }
+    .nav   { fill: #0F6F8C; stroke: none; }
+    .img   { fill: #E7ECEF; stroke: #8E9CA6; stroke-width: 1.5; }
+    .imgx  { stroke: #8E9CA6; stroke-width: 1; }
+    .note  { fill: #FFF7E6; stroke: #D97706; stroke-width: 1.5; }
+    .dash  { stroke-dasharray: 6 4; }
+    .line  { stroke: #B9C4CC; stroke-width: 1.5; }
+    .txtln { stroke: #C8D1D8; stroke-width: 7; stroke-linecap: round; }
+  </style>
+
+  <rect x="0" y="0" width="1200" height="760" fill="#FBFCFD"/>
+  <text class="f ttl" x="24" y="40" text-anchor="start">Figure 1 — App shell and layout slots</text>
+  <text class="f sub" x="24" y="60" text-anchor="start">WBS-13.6 deliverable: every page renders inside this frame</text>
+  <rect class="surf" x="24" y="130" width="1152" height="56" rx="6"/>
+  <text class="f lbl" x="36" y="163.0" text-anchor="start">&lt;Navbar&gt;  logo | main nav | auth area (guest) / user menu (logged in) | admin link (ROLE_ADMIN only)</text>
+  <rect class="note dash" x="24" y="202" width="1152" height="44" rx="6"/>
+  <text class="f lbl" x="36" y="229.0" text-anchor="start">&lt;Breadcrumbs&gt; (optional, dashed = optional slot)</text>
+  <rect class="surf" x="24" y="262" width="1152" height="56" rx="6"/>
+  <text class="f lbl" x="36" y="295.0" text-anchor="start">&lt;PageHeader title, subtitle, actions&gt;</text>
+  <rect class="box" x="24" y="334" width="880" height="290" rx="6"/>
+  <text class="f lbl" x="36" y="484.0" text-anchor="start">&lt;Outlet /&gt; — route content (Container, max-width 1200, 16px gutters)</text>
+  <rect class="note dash" x="920" y="334" width="256" height="290" rx="6"/>
+  <text class="f lbl" x="932" y="484.0" text-anchor="start">&lt;aside&gt; optional: filters (search pages) or RecommendedForYou (Deniz, WBS-9.1)</text>
+  <rect class="surf" x="24" y="640" width="1152" height="44" rx="6"/>
+  <text class="f lbl" x="36" y="667.0" text-anchor="start">&lt;Footer&gt;</text>
+  <rect class="note dash" x="24" y="700" width="560" height="40" rx="6"/>
+  <text class="f lbl" x="36" y="725.0" text-anchor="start">&lt;ToastHost&gt; global success / error messages</text>
+  <rect class="note dash" x="616" y="700" width="560" height="40" rx="6"/>
+  <text class="f lbl" x="628" y="725.0" text-anchor="start">&lt;ErrorBoundary&gt; + &lt;Suspense fallback={&lt;Spinner/&gt;}&gt;</text>
+</svg>
