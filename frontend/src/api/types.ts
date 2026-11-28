@@ -16,7 +16,20 @@ export interface ApiResponse<T> {
   timestamp?: string
 }
 
+/**
+ * Role names as the UI talks about them (glossary v1.2 section 2.1). The
+ * backend stores and returns them with the Spring Security prefix
+ * (`ROLE_USER`, `ROLE_ADMIN`), so always compare with `hasRole` instead of
+ * matching strings by hand.
+ */
 export type RoleType = 'USER' | 'ADMIN'
+
+export const ROLE_PREFIX = 'ROLE_'
+
+export function hasRole(roles: string[] | null | undefined, role: RoleType): boolean {
+  if (!roles) return false
+  return roles.includes(role) || roles.includes(`${ROLE_PREFIX}${role}`)
+}
 
 export interface UserResponse {
   id: number
@@ -24,7 +37,9 @@ export interface UserResponse {
   firstName: string
   lastName: string
   phoneNumber?: string | null
-  roles?: RoleType[]
+  active?: boolean
+  /** As returned by the backend: ROLE_USER, ROLE_ADMIN. */
+  roles?: string[]
   createdAt?: string
   updatedAt?: string
 }

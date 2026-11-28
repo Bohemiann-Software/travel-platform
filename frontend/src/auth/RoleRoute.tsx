@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { hasRole } from '../api/types'
 import type { RoleType } from '../api/types'
 import { useAuth } from './auth-context'
 import { Spinner } from '../components/data/Spinner'
@@ -20,7 +21,7 @@ export function RoleRoute({ role }: { role: RoleType }) {
     return <Navigate to={`/login?next=${next}`} replace />
   }
 
-  if (!user?.roles?.includes(role)) {
+  if (!hasRole(user?.roles, role)) {
     return <Navigate to="/forbidden" replace />
   }
 

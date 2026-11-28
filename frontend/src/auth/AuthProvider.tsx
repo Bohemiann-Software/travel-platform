@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { setToken, UNAUTHORIZED_EVENT } from '../api/client'
 import * as authApi from '../api/auth'
+import { hasRole } from '../api/types'
 import type { LoginRequest, RegisterRequest, UserResponse } from '../api/types'
 import { AuthContext, type AuthContextValue } from './auth-context'
 
@@ -82,7 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       status,
       user,
       isAuthenticated: status === 'authenticated' && user !== null,
-      isAdmin: Boolean(user?.roles?.includes('ADMIN')),
+      isAdmin: hasRole(user?.roles, 'ADMIN'),
       login,
       register,
       logout,

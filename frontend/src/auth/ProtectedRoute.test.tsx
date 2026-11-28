@@ -24,7 +24,7 @@ function renderAt(path: string) {
   )
 }
 
-function signIn(roles: ('USER' | 'ADMIN')[]) {
+function signIn(roles: string[]) {
   window.localStorage.setItem('travel-platform.token', 'jwt-123')
   window.localStorage.setItem(
     'travel-platform.user',
@@ -43,19 +43,19 @@ describe('route guards', () => {
   })
 
   it('lets a logged-in traveller through', async () => {
-    signIn(['USER'])
+    signIn(['ROLE_USER'])
     renderAt('/bookings')
     expect(await screen.findByText('my bookings')).toBeInTheDocument()
   })
 
   it('refuses the admin area for a traveller', async () => {
-    signIn(['USER'])
+    signIn(['ROLE_USER'])
     renderAt('/admin')
     expect(await screen.findByText('forbidden page')).toBeInTheDocument()
   })
 
   it('opens the admin area for an admin', async () => {
-    signIn(['USER', 'ADMIN'])
+    signIn(['ROLE_USER', 'ROLE_ADMIN'])
     renderAt('/admin')
     expect(await screen.findByText('admin area')).toBeInTheDocument()
   })
