@@ -117,7 +117,7 @@
         <p class="sub" style="margin:0">Week 6 of 9 · shared contracts frozen · backend, auth, CI and the frontend shell running · module implementation in progress</p>
       </div>
     </div>
-    <div class="foot"><span>Instructor: Tolga Ovatman</span><span>1 / 15</span></div>
+    <div class="foot"><span>Instructor: Tolga Ovatman</span><span>1 / 16</span></div>
   </section>
 
   <!-- 2 -->
@@ -143,7 +143,7 @@
         </div>
       </div>
     </div>
-    <div class="foot"><span>Bohemian Software</span><span>2 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>2 / 16</span></div>
   </section>
 
   <!-- 3 -->
@@ -152,15 +152,15 @@
     <h2>38 WBS activities, week 6 of 9</h2>
     <div class="kpis">
       <div class="kpi"><div class="kpi__n">7</div><div class="kpi__l">activities complete and merged</div></div>
-      <div class="kpi"><div class="kpi__n">4</div><div class="kpi__l">in review (open pull requests)</div></div>
+      <div class="kpi"><div class="kpi__n">5</div><div class="kpi__l">in review (open pull requests)</div></div>
       <div class="kpi"><div class="kpi__n">3</div><div class="kpi__l">partially delivered</div></div>
-      <div class="kpi"><div class="kpi__n">24</div><div class="kpi__l">not started yet</div></div>
+      <div class="kpi"><div class="kpi__n">23</div><div class="kpi__l">not started yet</div></div>
     </div>
     <div class="bar">
       <span style="width:18.4%;background:#15803d">7</span>
-      <span style="width:10.5%;background:#1d4ed8">4</span>
+      <span style="width:13.2%;background:#1d4ed8">5</span>
       <span style="width:7.9%;background:#b45309">3</span>
-      <span style="width:63.2%;background:#8e9ca6">24</span>
+      <span style="width:60.5%;background:#8e9ca6">23</span>
     </div>
     <div class="legend">
       <span><i class="dot" style="background:#15803d"></i>complete</span>
@@ -171,14 +171,14 @@
     <div class="cols" style="margin-top:16px">
       <div class="card">
         <h3>Honest reading of the schedule</h3>
-        <p style="margin:0">21 activities were planned to finish by today. <b>11 of them are done or in review</b> — the shared contracts and the platform are ahead, the module implementations are behind.</p>
+        <p style="margin:0">21 activities were planned to finish by today. <b>12 of them are done or in review</b> — the shared contracts and the platform are ahead, the module implementations are behind.</p>
       </div>
       <div class="card">
         <h3>Evidence in the repository</h3>
-        <p style="margin:0">38 commits on <code>main</code> · 13 merged pull requests · 3 opened this weekend · every change reviewed, no direct pushes to <code>main</code></p>
+        <p style="margin:0">38 commits on <code>main</code> · 13 merged pull requests · 4 opened this weekend · every change reviewed, no direct pushes to <code>main</code></p>
       </div>
     </div>
-    <div class="foot"><span>Bohemian Software</span><span>3 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>3 / 16</span></div>
   </section>
 
   <!-- 4 -->
@@ -196,7 +196,7 @@
         <tr><td>UI design v1.0 <span class="pill pill--review">in review</span></td><td>İnci Ganbarlı</td><td>14 wireframes, the approved theme and the shared component list</td><td>265 lines + 14 figures</td></tr>
       </tbody>
     </table>
-    <div class="foot"><span>Bohemian Software</span><span>4 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>4 / 16</span></div>
   </section>
 
   <!-- 5 -->
@@ -226,7 +226,7 @@
         </div>
       </div>
     </div>
-    <div class="foot"><span>Bohemian Software</span><span>5 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>5 / 16</span></div>
   </section>
 
   <!-- 6 -->
@@ -257,7 +257,7 @@
         <p style="margin:0">Every provider sits behind an interface with a <b>mock implementation</b> chosen by an environment variable. Tests and CI always use the mocks, so the pipeline never depends on a sandbox, and the demo can run on seeded data if a provider is down.</p>
       </div>
     </div>
-    <div class="foot"><span>Bohemian Software</span><span>6 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>6 / 16</span></div>
   </section>
 
   <!-- 7 -->
@@ -285,7 +285,7 @@
         </div>
       </div>
     </div>
-    <div class="foot"><span>Bohemian Software</span><span>7 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>7 / 16</span></div>
   </section>
 
   <!-- 8 -->
@@ -312,7 +312,7 @@
         </ul>
       </div>
     </div>
-    <div class="foot"><span>Bohemian Software</span><span>8 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>8 / 16</span></div>
   </section>
 
   <!-- 9 -->
@@ -339,10 +339,42 @@
         </div>
       </div>
     </div>
-    <div class="foot"><span>Bohemian Software</span><span>9 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>9 / 16</span></div>
   </section>
 
   <!-- 10 -->
+  <section class="slide">
+    <div class="eyebrow">Hotels module · İnci Ganbarlı</div>
+    <h2>Hotel search against a live provider <span class="pill pill--review">in review</span></h2>
+    <div class="cols">
+      <div>
+        <ul>
+          <li>Search by city and dates, filters for <b>price, rating, stars, amenities and board type</b>, five sort orders and paging (FR-12 to FR-14)</li>
+          <li>A hotel detail view with every room option, its board type and its free-cancellation deadline (FR-15)</li>
+          <li><b>Price level 1 to 5</b> computed with the same rule the packages module uses, so the symbols mean the same thing in both places</li>
+          <li>Hotels are written to our database only on first real use — a search never writes a row</li>
+          <li>Identical searches are cached for five minutes, which also protects the provider quota of five requests per second</li>
+        </ul>
+      </div>
+      <div>
+        <div class="card card--accent">
+          <h3>Verified on the real sandbox, not only on test data</h3>
+          <p style="margin:0">Istanbul, 20–22 December, two adults: <b>187 hotels</b> with live prices and photos. Adding a <b>Wi-Fi + spa</b> filter narrows it to <b>134</b>, and every one of them really has both.</p>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <h3>The provider's amenity codes are ours now</h3>
+          <p style="margin:0">The provider publishes 820 facilities as numbers; <b>118 of them are mapped</b> onto our ten amenity codes, with "spa nearby" and "pool table" deliberately excluded. An unmapped code is ignored rather than guessed.</p>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <h3>Quality</h3>
+          <p style="margin:0">67 backend tests green, including the provider failure path: if the provider is down or rate limited, the search answers from seeded data and says so.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>Bohemian Software</span><span>10 / 16</span></div>
+  </section>
+
+  <!-- 12 -->
   <section class="slide">
     <div class="eyebrow">Documentation · İnci Ganbarlı</div>
     <h2>Software Design Report, draft ready <span class="pill pill--review">due 7 December</span></h2>
@@ -365,7 +397,7 @@
       <p style="margin:0">Every functional requirement is mapped to its WBS activity, module, main classes or endpoints and its UI figure. A verification table says how each design rule is checked — for example, Flyway builds the schema and Hibernate validates it, so a mismatch with the frozen ER diagram fails the build.</p>
     </div>
     <p class="sub" style="margin-top:12px">993 lines. Module owners add their own section by <b>2 December</b>; version 1.0 is submitted on <b>7 December</b>.</p>
-    <div class="foot"><span>Bohemian Software</span><span>10 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>11 / 16</span></div>
   </section>
 
   <!-- 11 -->
@@ -382,13 +414,15 @@
         <tr><td>5</td><td><code>npm run dev</code>, open the home page</td><td>The React app calls the health endpoint and shows the backend status live</td></tr>
         <tr><td>6</td><td>Register through the user interface, open the navigation</td><td>Shared components, auth context, protected routes and the admin-only link</td></tr>
         <tr><td>7</td><td>Open any module route</td><td>The route exists and names its WBS activity and owner — the frame every page will be built in</td></tr>
-        <tr><td>8</td><td>GitHub: pull requests and the green pipelines</td><td>Review-based workflow; backend and frontend tested separately on every pull request</td></tr>
+        <tr><td>8</td><td>Hotel search in Swagger: city, dates, two adults</td><td>Live provider data: real hotels, nightly and total price in the provider's currency, board type, free-cancellation deadline</td></tr>
+        <tr><td>9</td><td>Add a Wi-Fi and spa filter to the same search</td><td>Filtering, sorting and paging happen on our side, so they work the same on live and on seeded data</td></tr>
+        <tr><td>10</td><td>GitHub: pull requests and the green pipelines</td><td>Review-based workflow; backend and frontend tested separately on every pull request</td></tr>
       </tbody>
     </table>
-    <div class="foot"><span>Bohemian Software</span><span>11 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>12 / 16</span></div>
   </section>
 
-  <!-- 12 -->
+  <!-- 13 -->
   <section class="slide">
     <div class="eyebrow">Process</div>
     <h2>How we work</h2>
@@ -412,10 +446,10 @@
         </ul>
       </div>
     </div>
-    <div class="foot"><span>Bohemian Software</span><span>12 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>13 / 16</span></div>
   </section>
 
-  <!-- 13 -->
+  <!-- 14 -->
   <section class="slide">
     <div class="eyebrow">Risks</div>
     <h2>What we are worried about, and the plan</h2>
@@ -429,10 +463,10 @@
         <tr><td>Exams and other courses: ten hours per member per week</td><td><span class="pill pill--partial">watch</span></td><td>Every module has a second reviewer; the least loaded member takes over unfinished work</td></tr>
       </tbody>
     </table>
-    <div class="foot"><span>Bohemian Software</span><span>13 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>14 / 16</span></div>
   </section>
 
-  <!-- 14 -->
+  <!-- 15 -->
   <section class="slide">
     <div class="eyebrow">Plan</div>
     <h2>The next four weeks</h2>
@@ -446,10 +480,10 @@
       <b>22 – 25 Dec</b><div>Final deployment, demo rehearsal, <b>codebase delivered 25 December</b></div>
       <b>26 – 28 Dec</b><div><b>Demo 26 December</b> · presentation 28 December</div>
     </div>
-    <div class="foot"><span>Bohemian Software</span><span>14 / 15</span></div>
+    <div class="foot"><span>Bohemian Software</span><span>15 / 16</span></div>
   </section>
 
-  <!-- 15 -->
+  <!-- 16 -->
   <section class="slide">
     <div class="eyebrow">Summary</div>
     <h2>Where we stand</h2>
@@ -461,6 +495,7 @@
           <li>Backend skeleton, authentication, containers and CI running</li>
           <li>The biggest module, booking, is implemented test-first</li>
           <li>The frontend shell is in and the shared blocker is gone</li>
+          <li>Hotel search works against the live provider, with filters and a tested fallback</li>
           <li>A review-based workflow that is already catching real defects</li>
         </ul>
       </div>
@@ -475,14 +510,14 @@
       </div>
     </div>
     <p class="lead" style="margin-top:18px">The foundation is finished and the blocker is removed. The remaining work is implementation inside a frame that already exists.</p>
-    <div class="foot"><span>Bohemian Software · 30 November 2026</span><span>15 / 15</span></div>
+    <div class="foot"><span>Bohemian Software · 30 November 2026</span><span>16 / 16</span></div>
   </section>
 
 </div>
 
 <div class="nav">
   <button id="prev" type="button">← Previous</button>
-  <span id="counter">1 / 15</span>
+  <span id="counter">1 / 16</span>
   <button id="next" type="button">Next →</button>
   <span>Arrow keys, Space, Home and End work too · Ctrl+P prints one slide per page</span>
 </div>
