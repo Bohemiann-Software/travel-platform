@@ -5,6 +5,8 @@ target/
 .idea/
 *.iml
 .vscode/
+/.devcontainer/
+/.claude/
 .DS_Store
 Thumbs.db
 *.mv.db
