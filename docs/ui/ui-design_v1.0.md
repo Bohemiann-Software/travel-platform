@@ -124,19 +124,30 @@ changes to a shared component go through a pull request that the UI/UX Lead revi
 
 | Component | Props (summary) | Used by |
 | --- | --- | --- |
-| `AppLayout` | `children` | all routes (navbar + outlet + footer) |
+| `AppLayout` | — | every traveller route: skip link, navbar, `main`, footer |
 | `Navbar` | — (reads auth context) | all |
 | `Footer` | — | all |
 | `Container` | `size`, `children` | all |
 | `PageHeader` | `title`, `subtitle`, `actions` | all |
-| `AdminLayout` | `children` | WBS-8.2 (sidebar variant) |
+| `AdminLayout` | — (reads auth context) | WBS-8.2; **replaces** the traveller frame, see below |
+| `AuthShell` | `title`, `subtitle`, `formTitle`, `other`, `children` | sign in and register (screen 01) |
+| `SearchLayout` | `filters`, `children` | the three search pages |
+| `SkipLink` | `targetId` | inside both layouts |
+| `ModulePlaceholder` | `wbs`, `owner`, `title`, `description`, `screen`, `nextSteps` | every route not implemented yet |
 | `Grid` | `columns`, `gap` | card grids |
+
+`AdminLayout` is not a variant of `AppLayout`. The design flow gives the admin its own screen
+(screens 18 to 25): a dark rail on the left carries the six sections, the signed-in admin and sign
+out, and the content fills the rest. So the admin branch of the route map sits **beside**
+`AppLayout`, not inside it, and `AdminLayout` brings its own skip link and `main`. The six sections
+are Overview, Bookings, Users, Packages, Offerings and Reviews; "Offerings" is what the flow calls
+the catalogue the agency keeps itself.
 
 ### 3.2 Form
 
 | Component | Props (summary) | Used by |
 | --- | --- | --- |
-| `Button` | `variant` (primary/secondary/ghost/danger), `size`, `loading`, `disabled` | all |
+| `Button` | `variant` (primary/secondary/ghost/danger/on-primary/accent), `size`, `loading`, `disabled`, `block` | all |
 | `FormField` | `label`, `htmlFor`, `error`, `hint`, `required` | all forms |
 | `Input` | native props + `invalid` | all forms |
 | `Textarea` | native props | review form |
@@ -146,7 +157,12 @@ changes to a shared component go through a pull request that the UI/UX Lead revi
 | `RadioGroup` | `options`, `value`, `onChange` | board type, sort |
 | `NumberStepper` | `min`, `max`, `value` | guests, rooms, travellers |
 | `RatingInput` | `value` 1–5, `onChange` | review form (WBS-12.2) |
-| `SearchBar` | `tabs`, `onSubmit` | home, search pages |
+| `SearchBar` | `tabs`, `activeTab`, `onSubmit`, `submitLabel`, `tone` (`panel` / `band`) | home, search pages |
+
+`tone` picks between the two shapes the flow uses: `panel` is the bordered box that sits on a page
+(screen 05), `band` is the yellow strip under the title on the home page (screen 02), where the
+three search types are underlined text rather than buttons. `accent` on `Button` is the coral
+action a screen is about, and it carries plum text, never white.
 
 ### 3.3 Data display
 
@@ -166,12 +182,19 @@ changes to a shared component go through a pull request that the UI/UX Lead revi
 | `Pagination` | `page`, `pageCount`, `onChange` | all lists |
 | `Tabs` | `items`, `active` | hotel / package detail |
 | `Steps` | `steps`, `current` | checkout |
+| `SegmentedTabs` | `options` (`label`, `count`), `value`, `onChange`, `label` | my bookings (15), review queue (23) |
+| `StatCard` | `label`, `value`, `note`, `tone` | admin overview (18) |
+| `SummaryRail` | `title`, `totalLabel`, `totalValue`, `note`, `action`, `children` | checkout (11), hotel detail (08), package detail (10) |
 | `Modal` | `open`, `title`, `onClose`, `footer` | confirmations |
 | `ConfirmDialog` | `message`, `confirmLabel`, `tone` | delete / cancel actions |
 | `Toast` + `useToast()` | `tone`, `message` | all mutations |
 | `Spinner`, `Skeleton` | `lines`, `height` | loading states |
 | `EmptyState` | `title`, `description`, `action` | empty lists |
 | `ErrorMessage` | `message`, `onRetry` | failed requests |
+
+`SegmentedTabs` is a group of buttons with `aria-pressed`, not a tab list, because it filters a list
+that is already on the page. `StatCard` states its trend as text ("+8% on previous 14 days") and
+never as a colour alone.
 
 ### 3.4 Routing and auth
 
@@ -244,6 +267,25 @@ numeric id, because a hotel row exists in our database only after its first loca
 (ER v1.3, decision 2). The stay travels in the query string, so the detail page prices the same
 nights the result list showed.
 
+The `/admin` branch is the one route group that does **not** render inside `AppLayout`: it renders
+inside `AdminLayout`, which brings its own frame (3.1).
+
+### 4.2 Navigation (fixed by the design flow)
+
+The bar carries four items in this order, and a round chip with the signed-in traveller's initials:
+
+| Item | Route | Shown to | Also marked current on |
+| --- | --- | --- | --- |
+| Search | `/` | everyone | `/flights*`, `/hotels*` |
+| Packages | `/packages` | everyone | `/packages/:id` |
+| My trips | `/trips` | signed in | `/trips/*` |
+| Bookings | `/bookings` | signed in | `/bookings/*`, `/checkout/*` |
+| Admin | `/admin` | ADMIN only | `/admin/*` |
+
+Flights and hotels are deliberately **not** separate items: in the flow they are tabs inside the
+search on the home page, so a flight or hotel route keeps **Search** marked. A guest sees the two
+public items plus "Log in" and "Create account".
+
 ## 5. Responsive rules
 
 | Screen | Mobile (< 768) | Desktop (≥ 1024) |
@@ -253,6 +295,8 @@ nights the result list showed.
 | Itinerary | one day per screen with a day switcher | days as columns side by side |
 | Admin tables | cards with label–value pairs | full table |
 | Navbar | hamburger menu | full horizontal nav |
+| Admin rail | rail above the content, sections wrap in a row | 220px rail left, sections in a column |
+| Home search band | fields stack, band keeps the full width of the window | fields in one row with the action |
 
 ## 6. Decisions this document settles
 
@@ -276,6 +320,7 @@ These two ER-diagram open items (ER v1.3 "Open items", both assigned to İnci) a
 | 2 | `HotelProvider` / `FlightProvider` interface and the normalized offer model (WBS-2.2, still open in travel-api-research §6) | Berkay + İnci | before WBS-3.1 |
 | 3 | Price display when flights are EUR and hotels are another currency: show each in its own currency (proposed) | team | WBS-14.4 |
 | 4 | Confirm `main_photo_url` / `thumbnail_url` / `cover_image_url` columns in the next ER revision | Deniz | with the hotels migration |
+| 5 | The home page needs a next-trip summary, a recommendation rail and a "leaving soon" package list; none of the three endpoints exists. The panels are in place and name their owner rather than showing invented rows | Cumali (trips, packages), Deniz (recommendations) | before integration week |
 
 ## 8. Review and approval
 
