@@ -51,6 +51,13 @@ export function HotelResultCard({
         <h3 className="hotel-row__name">
           <Link to={detailHref}>{hotel.name}</Link>{' '}
           {hotel.stars ? <Stars value={hotel.stars} label={`${hotel.stars} star hotel`} /> : null}
+          {/* UI-03 labels the provider score on the card; ours stays a separate line */}
+          {hotel.providerRating ? (
+            <Badge tone="info">
+              External rating {hotel.providerRating.toFixed(1)}
+              {hotel.providerReviewCount ? ` (${hotel.providerReviewCount})` : ''}
+            </Badge>
+          ) : null}
         </h3>
 
         <p className="hotel-row__meta">
@@ -64,12 +71,6 @@ export function HotelResultCard({
             count={hotel.ourRating?.count}
             source="ours"
           />
-          {hotel.providerRating ? (
-            <span className="hotel-row__provider">
-              provider score {hotel.providerRating.toFixed(1)}
-              {hotel.providerReviewCount ? ` (${hotel.providerReviewCount})` : ''}
-            </span>
-          ) : null}
         </p>
 
         {amenities.length > 0 ? (
@@ -103,7 +104,7 @@ export function HotelResultCard({
         ) : null}
         {/* a link, styled as the shared button: the target is a page, not an action */}
         <Link to={detailHref} className="btn btn--primary btn--sm">
-          View rooms
+          View
         </Link>
         <label className="choice hotel-row__compare">
           <input

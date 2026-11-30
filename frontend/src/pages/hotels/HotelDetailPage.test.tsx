@@ -1,5 +1,4 @@
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../../auth/AuthProvider'
@@ -82,30 +81,34 @@ describe('HotelDetailPage', () => {
     vi.unstubAllGlobals()
   })
 
-  it('shows the room options with board type, occupancy and both prices (FR-15)', async () => {
+  it('shows the room options as a table, cheapest first (UI-04)', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
 
     renderPage()
 
-    expect(await screen.findByRole('heading', { name: /Bosphorus Palace Hotel/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Bosphorus Palace Hotel \(Istanbul\)/ })).toBeInTheDocument()
 
-    const rooms = within(screen.getByRole('list', { name: 'Room options' }))
-    expect(rooms.getByText('Standard Double Room')).toBeInTheDocument()
-    expect(rooms.getByText('Family Room')).toBeInTheDocument()
-    expect(rooms.getByText('Breakfast included')).toBeInTheDocument()
-    expect(rooms.getByText('up to 4 guests')).toBeInTheDocument()
-    // the cheapest room is first: total for three nights and its nightly price
-    expect(rooms.getByText(/EUR\s*300\.00/)).toBeInTheDocument()
-    expect(rooms.getByText(/EUR\s*100\.00/)).toBeInTheDocument()
-    expect(rooms.getByText(/EUR\s*450\.00/)).toBeInTheDocument()
+    const table = within(screen.getByRole('table', { name: /Room options at/ }))
+    // the columns of UI-04
+    expect(table.getByRole('columnheader', { name: 'Room' })).toBeInTheDocument()
+    expect(table.getByRole('columnheader', { name: 'Board' })).toBeInTheDocument()
+    expect(table.getByRole('columnheader', { name: 'Cancellation' })).toBeInTheDocument()
+    expect(table.getByRole('columnheader', { name: 'Price' })).toBeInTheDocument()
+
+    expect(table.getByText('Standard Double Room')).toBeInTheDocument()
+    expect(table.getByText('Family Room')).toBeInTheDocument()
+    expect(table.getByText('Breakfast included')).toBeInTheDocument()
+    expect(table.getByText(/EUR\s*300\.00/)).toBeInTheDocument()
+    expect(table.getByText(/EUR\s*450\.00/)).toBeInTheDocument()
+    expect(table.getAllByRole('button', { name: 'Book' })).toHaveLength(2)
   })
 
-  it('marks a refundable room with its deadline and a non-refundable one as such', async () => {
+  it('states the cancellation policy per room', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
 
     renderPage()
 
-    expect(await screen.findByText(/Free cancellation until/)).toBeInTheDocument()
+    expect(await screen.findByText(/Refundable until/)).toBeInTheDocument()
     expect(screen.getByText('Non-refundable')).toBeInTheDocument()
   })
 
@@ -124,40 +127,43 @@ describe('HotelDetailPage', () => {
     expect(url.searchParams.get('currency')).toBe('USD')
   })
 
-  it('keeps our rating and the provider score apart', async () => {
+  it('keeps our average and the external rating apart in the reviews block', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
 
     renderPage()
 
-    expect(await screen.findByText('No ratings yet')).toBeInTheDocument()
-    expect(screen.getByText(/Provider score 9\.1 from 1204 reviews/)).toBeInTheDocument()
+    expect(await screen.findByText(/Our travelers: no reviews yet/)).toBeInTheDocument()
+    expect(screen.getByText('External: 9.1')).toBeInTheDocument()
   })
 
-  it('holds the review and recommendation slots of the other modules', async () => {
+  it('holds the review and the recommendation slots open for the other modules', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
-    const user = userEvent.setup()
 
     renderPage()
-    await screen.findByText('Standard Double Room')
 
-    await user.click(screen.getByRole('tab', { name: 'Reviews' }))
-    expect(screen.getByText('WBS-12.2')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('tab', { name: 'Recommended' }))
+    // both are visible on the page, as UI-04 shows them, not hidden behind tabs
+    expect(await screen.findByText('WBS-12.2')).toBeInTheDocument()
     expect(screen.getByText('WBS-9.1')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Recommended for you/ })).toBeInTheDocument()
   })
 
   it('shows only the amenity codes the provider could be mapped to', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail({ amenities: [] }))))
-    const user = userEvent.setup()
 
     renderPage()
-    await screen.findByText('Standard Double Room')
 
-    await user.click(screen.getByRole('tab', { name: 'Amenities' }))
     expect(
-      screen.getByText('The provider did not report amenities for this hotel'),
+      await screen.findByText(/did not report amenities we can map/),
     ).toBeInTheDocument()
+  })
+
+  it('lists the mapped amenities when the provider reported them', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
+
+    renderPage()
+
+    expect(await screen.findByText('Wi-Fi')).toBeInTheDocument()
+    expect(screen.getByText('Spa')).toBeInTheDocument()
   })
 
   it('warns when the offers came from seeded data', async () => {

@@ -90,8 +90,8 @@ export function HotelSearchPage() {
   return (
     <>
       <PageHeader
-        title="Hotels"
-        subtitle={`Search by city and dates, filter, compare and open a hotel for its room options.`}
+        title={query.city ? `Hotels in ${query.city}` : 'Hotels'}
+        subtitle="Search by city and dates, filter, compare prices and open a hotel for its room options."
       />
 
       <form className="search-bar" onSubmit={submitStay}>
@@ -220,7 +220,7 @@ export function HotelSearchPage() {
 
             {compared.length > 1 ? (
               <section style={{ marginTop: 'var(--space-5)' }}>
-                <h2>Comparison</h2>
+                <h2>Compare prices</h2>
                 <CompareTable
                   items={compared}
                   fields={[

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   Badge,
@@ -9,10 +8,9 @@ import {
   ModulePlaceholder,
   PageHeader,
   PriceTag,
-  RatingSummary,
   Skeleton,
   Stars,
-  Tabs,
+  Table,
   useToast,
 } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
@@ -20,61 +18,21 @@ import { AMENITY_LABELS } from '../../api/types'
 import { BOARD_TYPE_LABELS, getHotelOffers, type RoomOffer } from '../../api/hotels'
 import { defaultStay, nightsBetween } from './hotel-search-params'
 
-const TABS = [
-  { id: 'rooms', label: 'Rooms' },
-  { id: 'amenities', label: 'Amenities' },
-  { id: 'reviews', label: 'Reviews' },
-  { id: 'recommended', label: 'Recommended' },
-]
-
 function formatDeadline(value?: string | null): string | null {
   if (!value) return null
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-}
-
-function RoomRow({ room, nights }: { room: RoomOffer; nights: number }) {
-  const { showToast } = useToast()
-  const deadline = formatDeadline(room.freeCancellationUntil)
-
-  return (
-    <article className="room-row">
-      <div>
-        <h3 className="room-row__name">{room.roomName}</h3>
-        <p className="room-row__meta">
-          <Badge tone="neutral">{BOARD_TYPE_LABELS[room.boardType]}</Badge>
-          {room.maxOccupancy ? <span>up to {room.maxOccupancy} guests</span> : null}
-          {room.refundable ? (
-            <Badge tone="success">Free cancellation{deadline ? ` until ${deadline}` : ''}</Badge>
-          ) : (
-            <Badge tone="warning">Non-refundable</Badge>
-          )}
-        </p>
-      </div>
-      <div className="room-row__price">
-        <PriceTag amount={room.totalAmount} currency={room.currency} unit={`total, ${nights} night${nights === 1 ? '' : 's'}`} />
-        <span className="room-row__nightly">
-          <PriceTag amount={room.nightlyAmount} currency={room.currency} unit="per night" />
-        </span>
-        <Button
-          size="sm"
-          onClick={() =>
-            showToast(
-              'Booking arrives with the booking pages (WBS-6.2). The offer id is already passed through.',
-              'info',
-            )
-          }
-        >
-          Select room
-        </Button>
-      </div>
-    </article>
-  )
+  return date.toLocaleDateString(undefined, { dateStyle: 'medium' })
 }
 
 /**
- * Hotel detail with its room options (FR-15, UC-06 step 6, Figure 6).
+ * Hotel detail with its room options, reviews and recommendations
+ * (FR-15, UC-06; screen UI-04 of the Requirements Analysis Report).
+ *
+ * The layout follows UI-04: room options as a table, the reviews block under
+ * it and the recommendations as a side panel. Reviews (WBS-12.2) and
+ * recommendations (WBS-9.1) belong to other members, so their place is held
+ * open rather than filled with something that would have to be thrown away.
  *
  * The stay comes from the query string, because availability and prices only
  * mean something for specific dates; opening the page without dates falls back
@@ -83,7 +41,7 @@ function RoomRow({ room, nights }: { room: RoomOffer; nights: number }) {
 export function HotelDetailPage() {
   const { source = '', externalId = '' } = useParams()
   const [searchParams] = useSearchParams()
-  const [tab, setTab] = useState('rooms')
+  const { showToast } = useToast()
 
   const stay = defaultStay()
   const checkIn = searchParams.get('checkIn') || stay.checkIn
@@ -134,12 +92,18 @@ export function HotelDetailPage() {
     )
   }
 
+  const ourAverage = hotel.ourRating?.average ?? null
+
   return (
     <>
       <PageHeader
-        title={hotel.name}
-        subtitle={[hotel.address, hotel.city, hotel.countryCode].filter(Boolean).join(', ')}
-        actions={<Link to="/hotels" className="btn btn--secondary btn--sm">Back to search</Link>}
+        title={`${hotel.name}${hotel.city ? ` (${hotel.city})` : ''}`}
+        subtitle={[hotel.address, hotel.countryCode].filter(Boolean).join(', ')}
+        actions={
+          <Link to="/hotels" className="btn btn--secondary btn--sm">
+            Back to search
+          </Link>
+        }
       />
 
       {hotel.fallbackData ? (
@@ -152,114 +116,140 @@ export function HotelDetailPage() {
       ) : null}
 
       <div className="hotel-detail">
-        <div className="hotel-detail__media">
-          {hotel.mainPhotoUrl ? (
-            <img src={hotel.mainPhotoUrl} alt={`${hotel.name} photo`} />
-          ) : (
-            <span className="hotel-row__no-photo">No photo</span>
-          )}
+        <div className="hotel-detail__main">
+          <section aria-labelledby="room-options">
+            <h2 id="room-options">Room options</h2>
+            <p className="field__hint">
+              {checkIn} to {checkOut} · {nights} night{nights === 1 ? '' : 's'} · {adults} adult
+              {adults === 1 ? '' : 's'} · {rooms} room{rooms === 1 ? '' : 's'}
+              {hotel.stars ? (
+                <>
+                  {' · '}
+                  <Stars value={hotel.stars} label={`${hotel.stars} star hotel`} />
+                </>
+              ) : null}
+            </p>
+
+            <Table<RoomOffer>
+              caption={`Room options at ${hotel.name}`}
+              rows={hotel.rooms}
+              keyOf={(room) => room.offerId}
+              emptyTitle="No room option is available for these dates"
+              columns={[
+                { key: 'room', header: 'Room', render: (room) => room.roomName },
+                {
+                  key: 'board',
+                  header: 'Board',
+                  render: (room) => BOARD_TYPE_LABELS[room.boardType],
+                },
+                {
+                  key: 'cancellation',
+                  header: 'Cancellation',
+                  render: (room) => {
+                    const deadline = formatDeadline(room.freeCancellationUntil)
+                    return room.refundable ? (
+                      <Badge tone="success">
+                        Refundable{deadline ? ` until ${deadline}` : ''}
+                      </Badge>
+                    ) : (
+                      <Badge tone="warning">Non-refundable</Badge>
+                    )
+                  },
+                },
+                {
+                  key: 'price',
+                  header: 'Price',
+                  render: (room) => (
+                    <>
+                      <PriceTag
+                        amount={room.totalAmount}
+                        currency={room.currency}
+                        unit={`total, ${nights} night${nights === 1 ? '' : 's'}`}
+                      />
+                      <span className="room-row__nightly">
+                        <PriceTag
+                          amount={room.nightlyAmount}
+                          currency={room.currency}
+                          unit="per night"
+                        />
+                      </span>
+                    </>
+                  ),
+                },
+                {
+                  key: 'book',
+                  header: 'Book',
+                  render: (room) => (
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        showToast(
+                          `Booking starts with the booking pages (WBS-6.2). Offer ${room.offerId.slice(0, 12)}… is carried through.`,
+                          'info',
+                        )
+                      }
+                    >
+                      Book
+                    </Button>
+                  ),
+                },
+              ]}
+            />
+          </section>
+
+          <section aria-labelledby="hotel-amenities" style={{ marginTop: 'var(--space-5)' }}>
+            <h2 id="hotel-amenities">Amenities</h2>
+            {hotel.amenities.length === 0 ? (
+              <p className="field__hint">
+                The provider did not report amenities we can map. Codes without a match are ignored
+                rather than guessed.
+              </p>
+            ) : (
+              <p className="hotel-row__amenities">
+                {hotel.amenities.map((code) => (
+                  <Badge key={code} tone="muted">
+                    {AMENITY_LABELS[code as keyof typeof AMENITY_LABELS] ?? code}
+                  </Badge>
+                ))}
+              </p>
+            )}
+          </section>
+
+          <section aria-labelledby="hotel-reviews" style={{ marginTop: 'var(--space-5)' }}>
+            <h2 id="hotel-reviews">
+              Reviews{' '}
+              <Badge tone="success">
+                Our travelers:{' '}
+                {ourAverage === null ? 'no reviews yet' : `${ourAverage.toFixed(1)} / 5 (${hotel.ourRating.count})`}
+              </Badge>{' '}
+              {hotel.providerRating ? (
+                <Badge tone="info">External: {hotel.providerRating.toFixed(1)}</Badge>
+              ) : null}
+            </h2>
+            <ModulePlaceholder
+              wbs="WBS-12.2"
+              owner="Mehmet Berkay Balcı"
+              title="Review list and review form"
+              description="Screen UI-04 of the Requirements Analysis Report: the published reviews, our own average and the review form, which appears only for a traveller with a completed booking (FR-55 to FR-57)."
+              nextSteps={[
+                'The two rating chips above are already in place and stay separate',
+                'The hotel is addressed by source and externalId, as in the URL of this page',
+              ]}
+            />
+          </section>
         </div>
 
-        <Card
-          header={
-            <>
-              {hotel.stars ? <Stars value={hotel.stars} label={`${hotel.stars} star hotel`} /> : null}
-              <span className="hotel-detail__stay">
-                {checkIn} → {checkOut} · {nights} night{nights === 1 ? '' : 's'} · {adults} adult
-                {adults === 1 ? '' : 's'} · {rooms} room{rooms === 1 ? '' : 's'}
-              </span>
-            </>
-          }
-        >
-          <p>
-            <RatingSummary
-              average={hotel.ourRating?.average ?? null}
-              count={hotel.ourRating?.count}
-              source="ours"
+        <aside className="hotel-detail__rail" aria-labelledby="recommended">
+          <Card header={<h2 id="recommended">Recommended for you</h2>}>
+            <ModulePlaceholder
+              wbs="WBS-9.1"
+              owner="Deniz Sipahi"
+              title="Recommendations"
+              description="Screen UI-04: hotels and packages ranked for this traveller by cosine similarity, each with its match score (FR-45)."
             />
-          </p>
-          {hotel.providerRating ? (
-            <p className="field__hint">
-              Provider score {hotel.providerRating.toFixed(1)}
-              {hotel.providerReviewCount ? ` from ${hotel.providerReviewCount} reviews` : ''} — this is
-              the provider&apos;s own number, not ours.
-            </p>
-          ) : null}
-          {hotel.rooms.length > 0 ? (
-            <p style={{ marginTop: 'var(--space-3)' }}>
-              From{' '}
-              <PriceTag
-                amount={hotel.rooms[0].nightlyAmount}
-                currency={hotel.rooms[0].currency}
-                unit="per night"
-              />
-            </p>
-          ) : null}
-        </Card>
+          </Card>
+        </aside>
       </div>
-
-      <Tabs items={TABS} active={tab} onChange={setTab} label="Hotel sections" />
-
-      {tab === 'rooms' ? (
-        <section id="panel-rooms" role="tabpanel" aria-labelledby="tab-rooms">
-          {hotel.rooms.length === 0 ? (
-            <EmptyState title="No room option is available for these dates" />
-          ) : (
-            <ul className="room-list" aria-label="Room options">
-              {hotel.rooms.map((room) => (
-                <li key={room.offerId}>
-                  <RoomRow room={room} nights={nights} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : null}
-
-      {tab === 'amenities' ? (
-        <section id="panel-amenities" role="tabpanel" aria-labelledby="tab-amenities">
-          {hotel.amenities.length === 0 ? (
-            <EmptyState
-              title="The provider did not report amenities for this hotel"
-              description="Only amenity codes we can map are shown; the rest are ignored rather than guessed."
-            />
-          ) : (
-            <p className="hotel-row__amenities">
-              {hotel.amenities.map((code) => (
-                <Badge key={code} tone="muted">
-                  {AMENITY_LABELS[code as keyof typeof AMENITY_LABELS] ?? code}
-                </Badge>
-              ))}
-            </p>
-          )}
-        </section>
-      ) : null}
-
-      {tab === 'reviews' ? (
-        <section id="panel-reviews" role="tabpanel" aria-labelledby="tab-reviews">
-          <ModulePlaceholder
-            wbs="WBS-12.2"
-            owner="Mehmet Berkay Balcı"
-            title="Reviews and the average rating"
-            description="This slot holds the review list, the average of our own published reviews and the review form for a traveller with a completed booking (FR-55 to FR-57)."
-            nextSteps={[
-              'Our average is already rendered by RatingSummary with source="ours"',
-              'The provider score stays a separate, separately labelled number',
-            ]}
-          />
-        </section>
-      ) : null}
-
-      {tab === 'recommended' ? (
-        <section id="panel-recommended" role="tabpanel" aria-labelledby="tab-recommended">
-          <ModulePlaceholder
-            wbs="WBS-9.1"
-            owner="Deniz Sipahi"
-            title="Recommended for you"
-            description="This slot holds the recommended-for-you component on the hotel page (FR-45), ranked by cosine similarity between the hotel feature vector and the user's preferences."
-          />
-        </section>
-      ) : null}
     </>
   )
 }

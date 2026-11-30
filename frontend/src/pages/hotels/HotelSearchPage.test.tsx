@@ -98,13 +98,15 @@ describe('HotelSearchPage', () => {
     expect(card.getByText(/Standard Double Room · Breakfast included/)).toBeInTheDocument()
   })
 
-  it('labels our own rating separately from the provider score', async () => {
+  it('labels our own rating separately from the external one (UI-03)', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(result())))
 
     renderPage()
 
+    // ours: still unknown, because the reviews module does not exist yet
     expect(await screen.findByText('No ratings yet')).toBeInTheDocument()
-    expect(screen.getByText(/provider score 9\.1 \(1204\)/)).toBeInTheDocument()
+    // the provider score is a chip next to the name, labelled as external
+    expect(screen.getByText(/External rating 9\.1 \(1204\)/)).toBeInTheDocument()
   })
 
   it('sends the city, the stay and the filters from the url to the backend', async () => {
