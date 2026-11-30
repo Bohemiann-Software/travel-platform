@@ -7,6 +7,11 @@
 **Date:** 28 Nov 2026
 **Based on:** Project Plan v1.1, Requirements Specification v1.1, Glossary v1.2, ER diagram v1.3, Travel API Research v1.0
 
+> **Source of truth for the look.** The team design flow (`docs/ui/flow/`, 24 screens exported
+> from the flow document) fixes the colours, the wording and the order of the information. The
+> wireframes and the component list in this document fix the layout and the inventory. Where the
+> two disagree, the screens win, and this document is corrected.
+
 **Completion condition (from the plan):** wireframes for all main pages and a theme approved by the team.
 This document is the input for **WBS-13.6** (React app shell and shared components) and for the UI
 section of the **Software Design Report** (WBS-14.4).
@@ -37,24 +42,28 @@ section of the **Software Design Report** (WBS-14.4).
 Defined once as CSS custom properties in `frontend/src/styles/tokens.css` (shipped by WBS-13.6).
 Components never hard-code a hex value.
 
-| Token | Light | Purpose |
+| Token | Value | Purpose |
 | --- | --- | --- |
-| `--color-bg` | `#FBFCFD` | Page background |
-| `--color-surface` | `#FFFFFF` | Cards, inputs, tables |
-| `--color-surface-alt` | `#F2F5F7` | Filter panels, table headers, footer |
-| `--color-border` | `#DDE3E8` | Hairlines, card borders |
-| `--color-border-strong` | `#8E9CA6` | Input borders |
-| `--color-text` | `#11212B` | Body text (contrast 14.6:1 on surface) |
-| `--color-text-muted` | `#5A6B78` | Secondary text (contrast 5.3:1) |
-| `--color-primary` | `#0F6F8C` | Primary actions, navbar, links (4.8:1 with white text) |
-| `--color-primary-hover` | `#0B566E` | Hover / active |
-| `--color-primary-weak` | `#E6F1F5` | Selected rows, chips, focus background |
-| `--color-accent` | `#B45309` | Price emphasis, "deal" badges |
-| `--color-success` | `#15803D` | Confirmed, succeeded, refunded |
-| `--color-warning` | `#B45309` | Pending payment, offer expiring |
-| `--color-danger` | `#B91C1C` | Cancelled, failed, destructive actions |
-| `--color-info` | `#1D4ED8` | Completed, informational notes |
-| `--color-focus` | `#0F6F8C` | 2px focus ring, 2px offset |
+| `--color-bg` | `#fff7ec` | Page background, warm cream |
+| `--color-surface` | `#ffffff` | Cards, tables, inputs |
+| `--color-surface-alt` | `#fdf2e2` | Table heads and rails (tint of the page) |
+| `--color-border` | `#e6d9d0` | Hairlines |
+| `--color-border-strong` | `#cdb9d0` | Input borders |
+| `--color-text` | `#2a0f2e` | Body and headings, plum (15.1:1 on the page) |
+| `--color-text-strong` | `#17081b` | Display headings |
+| `--color-text-muted` | `#5c4a60` | Secondary text (7.4:1 on the page) |
+| `--color-primary` | `#2a0f2e` | Navbar, primary buttons |
+| `--color-primary-hover` | `#3a2340` | Hover |
+| `--color-primary-weak` | `#e4d3e6` | Selected rows, chips |
+| `--color-accent` | `#ffdd23` | Search band and emphasis; text on it is always plum |
+| `--color-highlight` | `#fdf0ae` | Highlighted table cells and chosen rows |
+| `--color-coral` | `#ff7a74` | The one action a screen is about |
+| `--color-coral-strong` | `#c8352f` | Hover and destructive |
+| `--color-purple` | `#6e1a72` | Links and focus ring |
+
+All values except `--color-surface-alt` and `--color-highlight` are taken from the design flow
+itself; those two are tints of a colour that is. White text is never placed on coral or on yellow:
+both carry plum text, which keeps the contrast above 4.5:1.
 
 Dark mode is **not** in scope for v1.0 (not a requirement). The tokens are defined so that a
 `@media (prefers-color-scheme: dark)` block can be added later without touching components.
@@ -204,6 +213,14 @@ Figures are in `docs/ui/figures/` (SVG, low fidelity: layout and content only, n
 
 Reviews (WBS-12.2) and recommendations (WBS-9.1) are **slots inside** Figures 6 and 8, not separate
 pages, which matches FR-45 and FR-57.
+
+### 4.0 The design flow
+
+`docs/ui/flow/` holds the 24 screens of the team design flow with an index that maps each screen to
+its WBS activity and owner, the three paths the flow describes (find and choose, pay and manage,
+agency admin), and the list of fields the screens need that the API does not return yet. The hotel
+screens (`04-hotel-results`, `08-hotel-detail`, `09-compare-hotels`) are implemented in the hotel
+pages; the other screens are the brief for the member who owns them.
 
 ### 4.1 Route map (owned by WBS-13.6)
 
