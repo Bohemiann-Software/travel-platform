@@ -1,4 +1,5 @@
 -- Hotels, amenities and their join table (WBS-3.1).
+-- Named after the team rule V<yyyyMMddHHmm>__<module>_<description> (ER v1.3, glossary v1.2).
 --
 -- A hotel row is written only when the hotel is first needed locally: on a
 -- booking, a review or a package that uses it (ER v1.3, decision 2). Search
