@@ -27,6 +27,7 @@
 | :-- | :-- | :-- |
 | 0.9 | 2026-11-29 | First complete draft: architecture, class, data, API, sequence, deployment and traceability sections. |
 | 0.9.1 | 2026-11-30 | Migration section updated to the team naming rule and to the migrations that exist on the branches today; the missing `activities` table recorded as an integration risk. |
+| 0.9.2 | 2026-11-30 | Requirements Analysis Report added as a reference; the hotel screens of this design now follow its UI-03 and UI-04; the requirement numbering conflict between the two requirement documents recorded as an open item. |
 
 ## References
 
@@ -40,6 +41,7 @@
 | R6 | Travel API Research (`docs/WBS-2.1-Travel_API Research/travel-api-research_v1.0.md`) | v1.0 |
 | R7 | UI Design (`docs/ui/ui-design_v1.0.md`) | v1.0 |
 | R8 | Backend architecture rules (`.agents/rules/backend_architecture.md`) | — |
+| R9 | Requirements Analysis Report (`docs/RequirementsAnalysis.md`, PR #24): ten UI screens and the data flow diagrams | draft |
 
 ---
 
@@ -960,6 +962,11 @@ start-up. Backups are a scheduled `pg_dump` with one tested restore (WBS-10.4).
 | FR-51…FR-54 | 11.1 | email | `NotificationService`, templates, email notification records | — |
 | FR-55…FR-57 | 12.1, 12.2 | reviews | `ReviewService`, `/reviews/**` | Fig 6, Fig 8, Fig 13 |
 
+> **Numbering note.** The table uses the numbering of the Requirements Specification v1.1, which is
+> the version merged into `main`. The Requirements Analysis Report (PR #24) renumbers several
+> requirements, so these ids have to be re-mapped once the team decides which list is the single
+> one (open item 8).
+
 Non-functional requirements of R3 section 2.2 are addressed in sections 7 (security, validation,
 logging, time and currency), 8 (deployment, backups) and 2.6 (architectural decisions).
 
@@ -988,6 +995,7 @@ logging, time and currency), 8 (deployment, backups) and 2.6 (architectural deci
 | 5 | `GET /auth/me` and the password reset classes | Murat | 2026-12-05 |
 | 6 | Tightening `GET /api/v1/users` to admin only (FR-37) | Murat | before integration |
 | 7 | Currency display rule when flights are EUR and hotels another currency | team decision | 2026-12-02 |
+| 8 | **Requirement numbers differ between `requirements-spec-v1.1.md` (on `main`) and the Requirements Analysis Report (PR #24)**: FR-12, FR-13, FR-41 and FR-51 each mean a different requirement in the two documents. Section 9 of this report maps every requirement using the v1.1 numbering, so one list has to win before this report reaches v1.0 | Cumali | 2026-12-02 |
 
 ## 12. Inputs needed per member
 
