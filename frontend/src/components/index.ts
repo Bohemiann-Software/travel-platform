@@ -13,6 +13,7 @@ export { Grid } from './layout/Grid'
 export { ModulePlaceholder } from './layout/ModulePlaceholder'
 export { Navbar } from './layout/Navbar'
 export { PageHeader } from './layout/PageHeader'
+export { SkipLink } from './layout/SkipLink'
 
 // form
 export { Button } from './form/Button'

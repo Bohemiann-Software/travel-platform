@@ -7,7 +7,15 @@ export interface TableColumn<T> {
   render: (row: T) => ReactNode
 }
 
-/** Admin data table (users, bookings, reviews). Scrolls sideways on mobile. */
+/**
+ * Admin data table (users, bookings, reviews).
+ *
+ * Below 768px each row becomes a card of label and value pairs (UI design
+ * v1.0, section 5): a six column table on a phone is unreadable either way,
+ * and a horizontal scrollbar hides half the data. The labels come from
+ * `data-label`, which the stylesheet shows only on small screens, so there is
+ * one markup and no duplicated content for screen readers.
+ */
 export function Table<T>({
   columns,
   rows,
@@ -42,7 +50,9 @@ export function Table<T>({
           {rows.map((row) => (
             <tr key={keyOf(row)}>
               {columns.map((column) => (
-                <td key={column.key}>{column.render(row)}</td>
+                <td key={column.key} data-label={column.header}>
+                  {column.render(row)}
+                </td>
               ))}
             </tr>
           ))}

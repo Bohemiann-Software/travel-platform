@@ -854,3 +854,176 @@ img {
     background: #fff;
   }
 }
+
+/* ---------------------------------------------------------------- skip link */
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: -3rem;
+  z-index: 300;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  transition: top 0.15s ease-in-out;
+}
+
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link {
+    transition: none;
+  }
+}
+
+.app-shell__main:focus {
+  outline: none;
+}
+
+/* ---------------------------------------------------------------- navbar menu */
+.navbar__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  margin-left: auto;
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  color: var(--color-text-inverse);
+  border: 1px solid var(--color-text-inverse);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.navbar__menu {
+  display: none;
+  width: 100%;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-2);
+}
+
+.navbar__menu--open {
+  display: flex;
+}
+
+@media (min-width: 768px) {
+  .navbar__toggle {
+    display: none;
+  }
+
+  .navbar__menu {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-4);
+    width: auto;
+    flex: 1;
+    padding: 0;
+  }
+
+  .navbar__auth {
+    margin-left: auto;
+  }
+}
+
+/* ---------------------------------------------------------------- search layout */
+.search-layout__bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.search-layout__filters {
+  display: none;
+}
+
+.search-layout__filters--open {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  overflow-y: auto;
+  background: var(--color-bg);
+  padding: var(--space-4);
+}
+
+.search-layout__drawer-actions {
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .search-layout__bar,
+  .search-layout__drawer-actions {
+    display: none;
+  }
+
+  .search-layout__filters,
+  .search-layout__filters--open {
+    display: block;
+    position: static;
+    inset: auto;
+    overflow: visible;
+    background: none;
+    padding: 0;
+    z-index: auto;
+  }
+}
+
+/* ------------------------------------------------- admin tables become cards */
+@media (max-width: 767px) {
+  .table-wrap {
+    border: 0;
+    background: none;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table tr {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .table td {
+    border-bottom: 1px solid var(--color-border);
+    white-space: normal;
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+  }
+
+  .table td:last-child {
+    border-bottom: 0;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-muted);
+    flex: 0 0 40%;
+  }
+}
