@@ -962,6 +962,11 @@ start-up. Backups are a scheduled `pg_dump` with one tested restore (WBS-10.4).
 | FR-42…FR-46 | 10.1–10.4 | platform | OpenAPI docs, docker compose, CI/CD workflows, pg_dump backups | — |
 | FR-47…FR-50 | 11.1 | email | `NotificationService`, templates, email notification records | — |
 | FR-51…FR-53 | 12.1, 12.2 | reviews | `ReviewService`, `/reviews/**` | Fig 6, Fig 8, Fig 13 |
+| FR-54 | 13.5, 13.6 | frontend shell | `AppLayout`, `api/client.ts`, `AuthProvider`, the shared component library | Fig 1, all figures |
+| FR-55 | 13.2, 13.3 | database schema | Flyway migrations with `ddl-auto: validate` | — |
+| FR-56 | 13.4 | API conventions | `ApiResponse` envelope, `GlobalExceptionHandler`, `openapi.yaml` | — |
+| FR-57 | 14.1–14.4 | documentation | this report, glossary, ER diagram, UI design, decision log | — |
+| FR-58 | 15.1, 15.2 | end to end | every module on the cloud deployment, integration tests | — |
 
 > **Numbering note.** The ids are those of the **Requirements Analysis Report**, which the team chose
 > as the single list: the specification was shortened into it because of the word limit, so the
