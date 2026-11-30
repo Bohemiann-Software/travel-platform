@@ -29,6 +29,7 @@
 | 0.9.1 | 2026-11-30 | Migration section updated to the team naming rule and to the migrations that exist on the branches today; the missing `activities` table recorded as an integration risk. |
 | 0.9.2 | 2026-11-30 | Requirements Analysis Report added as a reference; the requirement numbering conflict between the two requirement documents recorded as an open item. |
 | 0.9.3 | 2026-12-01 | Numbering conflict decided: the Requirements Analysis Report is the single list, so every requirement id in this report was re-mapped to it (49 ids across the traceability table and the module sections). The hotel screens follow the team design flow, which is now in `docs/ui/flow`. |
+| 0.9.4 | 2026-12-01 | Section 3.5 split into one empty subsection per module, each with the six headings its owner has to fill and the UI screen it has to serve, so the inputs due on 2026-12-02 arrive in the same shape and no two people edit the same lines. |
 
 ## References
 
@@ -514,19 +515,173 @@ Design notes:
 
 ### 3.5 Other modules
 
-| Module | WBS | Owner | Main classes planned | Status |
-| :-- | :-- | :-- | :-- | :-- |
-| Flights | 2.2–2.4 | Berkay | `FlightProvider` (Duffel / Mock), `FlightService`, `FlightController`, shared offer model | **[input: Berkay]** |
-| Packages | 4.1–4.2 | Cumali | `Package`, `PackageHotel`, `PackageActivity`, `PackageService`, admin endpoints | **[input: Cumali]** |
-| Itinerary | 5.1–5.2 | Cumali | `Trip`, `TripDay`, `ItineraryItem`, `ItineraryService` | **[input: Cumali]** |
-| Administration and statistics | 8.1–8.2 | Deniz | `AdminController`, `StatisticsService` | **[input: Deniz]** |
-| Recommendation | 9.1 | Deniz | `RecommendationService`, feature vectors, cosine similarity | **[input: Deniz]** |
-| Email notifications | 11.1 | Deniz | `NotificationService`, templates, `EmailLog` | **[input: Deniz]** |
-| Reviews and ratings | 12.1–12.2 | Berkay | `Review`, `ReviewService`, average rating projection | **[input: Berkay]** |
+| Module | WBS | Owner | Main classes planned | Subsection | Status |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| Flights | 2.2–2.4 | Berkay | `FlightProvider` (Duffel / Mock), `FlightService`, `FlightController`, shared offer model | 3.5.1 | **[input: Berkay]** |
+| Packages | 4.1–4.2 | Cumali | `Package`, `PackageHotel`, `PackageActivity`, `PackageService`, admin endpoints | 3.5.2 | **[input: Cumali]** |
+| Itinerary | 5.1–5.2 | Cumali | `Trip`, `TripDay`, `ItineraryItem`, `ItineraryService` | 3.5.3 | **[input: Cumali]** |
+| Administration and statistics | 8.1–8.2 | Deniz | `AdminController`, `StatisticsService` | 3.5.4 | **[input: Deniz]** |
+| Recommendation | 9.1 | Deniz | `RecommendationService`, feature vectors, cosine similarity | 3.5.5 | **[input: Deniz]** |
+| Email notifications | 11.1 | Deniz | `NotificationService`, templates, `EmailLog` | 3.5.6 | **[input: Deniz]** |
+| Reviews and ratings | 12.1–12.2 | Berkay | `Review`, `ReviewService`, average rating projection | 3.5.7 | **[input: Berkay]** |
 
-Template each owner fills in (one page per module): class diagram, service responsibilities, request
-and response DTOs, validation rules, error cases with HTTP status, and the test cases that prove the
-rules.
+#### How to fill your subsection
+
+Each module below is already split into the six headings the report needs, so filling one in means
+writing text under headings that exist rather than inventing a shape. Sections 3.2 (accounts),
+3.3 (hotels) and 3.4 (booking and payment) are worked examples of the same six headings; copy their
+level of detail, not their length.
+
+1. **Classes** — a Mermaid `classDiagram` with the entities, the service and the controller, and the
+   relations between them. The fields and the methods that matter, not every getter.
+2. **Responsibilities** — one line per class saying what it decides. If two classes could own a
+   rule, say which one does.
+3. **DTOs** — the request and response records with their field types. No entity is ever returned
+   directly (section 5.1).
+4. **Validation rules** — per field: the rule, and where it is enforced (bean validation, service,
+   or database constraint).
+5. **Error cases** — the domain exception, the HTTP status it maps to, and the message the user
+   sees. Use the statuses in section 5.1; if your module needs one that is not there, say so.
+6. **Test cases** — the cases that prove the rules above, named as they will be in the test class.
+
+Two rules keep the merge painless: **edit only your own subsection**, and open the pull request
+against the branch `docs/wbs-14.4-software-design`, not against `main`.
+
+The **UI screens** line under each module names the screens in `docs/ui/flow/` that the module has
+to serve. If a screen shows a field your design does not produce, that is a gap to raise now rather
+than during integration week; `docs/ui/flow/README.md` lists the ones already known.
+
+#### 3.5.1 Flights (WBS-2.2–2.4, Berkay)
+
+UI screens: `03-flight-results.jpeg`, `07-compare-flights.jpeg`.
+Related open item: 2, the shared provider interface and the normalized offer model.
+
+**Classes** — *[input: Berkay]*
+
+**Responsibilities** — *[input: Berkay]*
+
+**DTOs** — *[input: Berkay]*
+
+**Validation rules** — *[input: Berkay]*
+
+**Error cases** — *[input: Berkay]*
+
+**Test cases** — *[input: Berkay]*
+
+> From the hotels module: `HotelProvider` / `LiteApiHotelProvider` / `MockHotelProvider` and
+> `ProviderUnavailableException` (section 3.3) already have the shape open item 2 asks for. If the
+> flights module takes the same shape, the two can be lifted into one shared interface later without
+> either service changing.
+
+#### 3.5.2 Packages (WBS-4.1–4.2, Cumali)
+
+UI screens: `05-packages-list.jpeg`, `10-package-detail.jpeg`, `22-packages.jpeg`,
+`25-package-edit.jpeg`.
+Known integration risk: the packages migration references an `activities` table that no migration
+creates (section 4.2).
+
+**Classes** — *[input: Cumali]*
+
+**Responsibilities** — *[input: Cumali]*
+
+**DTOs** — *[input: Cumali]*
+
+**Validation rules** — *[input: Cumali]*
+
+**Error cases** — *[input: Cumali]*
+
+**Test cases** — *[input: Cumali]*
+
+#### 3.5.3 Itinerary (WBS-5.1–5.2, Cumali)
+
+UI screen: `06-itinerary-planner.jpeg`. The screen puts a status on every item (confirmed, planned,
+pending payment) and a trip cost on the day strip, so both have to come from somewhere.
+
+**Classes** — *[input: Cumali]*
+
+**Responsibilities** — *[input: Cumali]*
+
+**DTOs** — *[input: Cumali]*
+
+**Validation rules** — *[input: Cumali]*
+
+**Error cases** — *[input: Cumali]*
+
+**Test cases** — *[input: Cumali]*
+
+#### 3.5.4 Administration and statistics (WBS-8.1–8.2, Deniz)
+
+UI screens: `18-admin-overview.jpeg`, `19-bookings.jpeg`, `20-users.jpeg`, `21-offerings.jpeg`,
+`24-booking-detail.jpeg`. The overview shows five figures and a fourteen-day bar chart, so the
+statistics endpoint has to return the totals and the daily series.
+
+**Classes** — *[input: Deniz]*
+
+**Responsibilities** — *[input: Deniz]*
+
+**DTOs** — *[input: Deniz]*
+
+**Validation rules** — *[input: Deniz]*
+
+**Error cases** — *[input: Deniz]*
+
+**Test cases** — *[input: Deniz]*
+
+#### 3.5.5 Recommendation (WBS-9.1, Deniz)
+
+UI screens: the "Picked for you" rail of `02-home-and-search.jpeg`, and the recommendation slot on
+hotel and package detail. The flow says that until a traveller has booked anything the rail shows
+the most popular stays instead, so the design needs that fallback.
+
+**Classes** — *[input: Deniz]*
+
+**Responsibilities** — *[input: Deniz]*
+
+**DTOs** — *[input: Deniz]*
+
+**Validation rules** — *[input: Deniz]*
+
+**Error cases** — *[input: Deniz]*
+
+**Test cases** — *[input: Deniz]*
+
+#### 3.5.6 Email notifications (WBS-11.1, Deniz)
+
+UI screen: `14-confirmation-email.jpeg`. Sequence diagrams 6.4 and 6.5 already show when the
+confirmation and the refund emails are sent; this subsection says what the classes are.
+
+**Classes** — *[input: Deniz]*
+
+**Responsibilities** — *[input: Deniz]*
+
+**DTOs** — *[input: Deniz]*
+
+**Validation rules** — *[input: Deniz]*
+
+**Error cases** — *[input: Deniz]*
+
+**Test cases** — *[input: Deniz]*
+
+#### 3.5.7 Reviews and ratings (WBS-12.1–12.2, Berkay)
+
+UI screens: `17-write-a-review.jpeg`, `23-reviews.jpeg`, and the review block of
+`08-hotel-detail.jpeg`. Sequence diagram 6.6 shows the rule that a review needs a completed booking.
+
+**Classes** — *[input: Berkay]*
+
+**Responsibilities** — *[input: Berkay]*
+
+**DTOs** — *[input: Berkay]*
+
+**Validation rules** — *[input: Berkay]*
+
+**Error cases** — *[input: Berkay]*
+
+**Test cases** — *[input: Berkay]*
+
+> From the hotels module: a hotel carries **two** ratings that must stay separate, our own average
+> from these reviews and the provider rating (section 3.3). Whatever shape the average rating
+> projection takes, the API has to keep them in two fields.
 
 ### 3.6 Frontend component design
 
@@ -1006,9 +1161,10 @@ logging, time and currency), 8 (deployment, backups) and 2.6 (architectural deci
 
 ## 12. Inputs needed per member
 
-Each owner adds one page to section 3.5 (class diagram, service responsibilities, DTOs, validation
-rules, error cases with HTTP status, test cases) and one row per endpoint to section 5.2, as a
-pull request against this document by **2026-12-02**.
+Each owner fills **their own subsection of 3.5** — the six headings are already there — and adds one
+row per endpoint to section 5.2, as a pull request against the branch
+`docs/wbs-14.4-software-design` by **2026-12-02**. Because each person edits only their own
+subsection, seven people can work on this file without a single conflict.
 
 | Member | Sections to fill |
 | :-- | :-- |
