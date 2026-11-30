@@ -30,6 +30,7 @@
 | 0.9.2 | 2026-11-30 | Requirements Analysis Report added as a reference; the requirement numbering conflict between the two requirement documents recorded as an open item. |
 | 0.9.3 | 2026-12-01 | Numbering conflict decided: the Requirements Analysis Report is the single list, so every requirement id in this report was re-mapped to it (49 ids across the traceability table and the module sections). The hotel screens follow the team design flow, which is now in `docs/ui/flow`. |
 | 0.9.4 | 2026-12-01 | Section 3.5 split into one empty subsection per module, each with the six headings its owner has to fill and the UI screen it has to serve, so the inputs due on 2026-12-02 arrive in the same shape and no two people edit the same lines. |
+| 0.9.5 | 2026-12-01 | Sections 2.4 and 3.6 brought in step with the shell built to the design flow: two frames rather than one (the admin branch renders in AdminLayout, beside AppLayout), the four components the flow added, and the rule that a page with no endpoint yet names its owner instead of showing invented rows. |
 
 ## References
 
@@ -198,8 +199,11 @@ flowchart TB
     app --> auth["AuthProvider<br/>token + user + roles"]
     app --> toast[ToastProvider]
     app --> router["router.tsx<br/>route map"]
-    router --> layout["AppLayout / AdminLayout"]
+    router --> layout["AppLayout<br/>skip link, navbar, main, footer"]
+    router --> admin["AdminLayout<br/>dark rail, own skip link and main"]
     layout --> pages["module pages"]
+    admin --> adminPages["admin pages"]
+    adminPages --> comps
     pages --> comps["shared component library<br/>layout / form / data"]
     pages --> hook["useAsync<br/>loading, error, data"]
     hook --> client["api/client.ts"]
@@ -219,7 +223,15 @@ Rules that keep eight frontend activities consistent (R7 section 3, `frontend/RE
   (currency is never converted), `RatingSummary` (our average versus the provider rating),
   `ResultList` (loading / error / empty / data), `ConfirmDialog` (no `window.confirm`).
 - Every route exists in `router.tsx` from the start; an unimplemented page renders a
-  `ModulePlaceholder` naming its WBS activity and owner.
+  `ModulePlaceholder` naming its WBS activity, its owner and the screen in `docs/ui/flow/` it has
+  to look like, so the brief for a page is one file name long.
+- **Two frames, not one.** The team design flow gives the admin its own screen rather than a page
+  inside the traveller site, so the `/admin` branch renders inside `AdminLayout`, which sits beside
+  `AppLayout` in the route map and brings its own skip link and `main`. Everything below the frame
+  — the component library, the client, the tokens — is shared by both.
+- **No invented data.** Where a screen of the flow needs an endpoint that does not exist yet, the
+  page renders the panel in its right place and names the activity and the owner that will fill it,
+  rather than showing sample rows. A gap stays visible instead of looking finished.
 
 ### 2.5 Technology stack
 
@@ -687,10 +699,23 @@ UI screens: `17-write-a-review.jpeg`, `23-reviews.jpeg`, and the review block of
 
 | Group | Components | Design rule |
 | :-- | :-- | :-- |
-| Layout | `AppLayout`, `AdminLayout`, `SearchLayout`, `Container`, `Navbar`, `Footer`, `PageHeader`, `Grid` | Pages never set page-level margins themselves |
+| Layout | `AppLayout`, `AdminLayout`, `AuthShell`, `SearchLayout`, `Container`, `Navbar`, `Footer`, `PageHeader`, `SkipLink`, `ModulePlaceholder`, `Grid` | Pages never set page-level margins themselves |
 | Form | `Button`, `FormField`, `Input`, `Textarea`, `Select`, `DateInput`, `CheckboxGroup`, `RadioGroup`, `NumberStepper`, `RatingInput`, `SearchBar` | Every input is wrapped in `FormField`, so a label and an error slot always exist |
-| Data | `Card`, `ResultList`, `FilterPanel`, `SortSelect`, `CompareTable`, `Table`, `Pagination`, `Tabs`, `Steps`, `Modal`, `ConfirmDialog`, `Toast`, `Spinner`, `Skeleton`, `EmptyState`, `ErrorMessage`, `PriceTag`, `Stars`, `RatingSummary`, `StatusBadge`, `Badge` | Cross-module decisions are owned by one component each (section 2.4) |
+| Data | `Card`, `ResultList`, `FilterPanel`, `SortSelect`, `CompareTable`, `Table`, `Pagination`, `Tabs`, `SegmentedTabs`, `Steps`, `StatCard`, `SummaryRail`, `Modal`, `ConfirmDialog`, `Toast`, `Spinner`, `Skeleton`, `EmptyState`, `ErrorMessage`, `PriceTag`, `Stars`, `RatingSummary`, `StatusBadge`, `Badge` | Cross-module decisions are owned by one component each (section 2.4) |
 | Auth | `AuthProvider`, `useAuth`, `ProtectedRoute`, `RoleRoute` | Authorization is also enforced server-side; the guards only improve the user experience |
+
+Four of these exist because the design flow asks for the same thing on several screens, and a
+shared component is how five people avoid building five versions of it:
+
+| Component | The screens it serves | What it decides |
+| :-- | :-- | :-- |
+| `AuthShell` | 01 | one title over two cards; only the card for the current route carries a form, so a browser never sees two password fields on one screen |
+| `SegmentedTabs` | 15, 23 | the chip row with counts; buttons with `aria-pressed`, not a tab list, because it filters a list already on the page |
+| `StatCard` | 18 | one figure with its label and comparison; the trend is text, never a colour alone |
+| `SummaryRail` | 08, 10, 11 | what is being booked, the price lines, the total, the note and the single action |
+
+The navigation itself is a design decision and is fixed in R7 section 4.2: four items, with flights
+and hotels deliberately not among them because the flow makes them tabs inside the search.
 
 ---
 
