@@ -26,6 +26,7 @@
 | Version | Date | Change |
 | :-- | :-- | :-- |
 | 0.9 | 2026-11-29 | First complete draft: architecture, class, data, API, sequence, deployment and traceability sections. |
+| 0.9.1 | 2026-11-30 | Migration section updated to the team naming rule and to the migrations that exist on the branches today; the missing `activities` table recorded as an integration risk. |
 
 ## References
 
@@ -559,12 +560,23 @@ from this report.
 | Version | Content | Status |
 | :-- | :-- | :-- |
 | `V1__init_auth_schema.sql` | `roles`, `users`, `user_roles`, seeded role rows | merged |
-| `V2__create_bookings.sql` | `bookings` with status check, exclusive arc and indexes | open PR (Anıl) |
-| `V3__create_hotels.sql` | `hotels`, `amenities`, `hotel_amenities`, seeded amenity codes | next (İnci) |
-| `V4+` | packages, activities, itinerary, payments, reviews, preferences | per module |
+| `V2__create_bookings.sql` | `bookings` with status check, exclusive arc and indexes | open branch (Anıl); still on the old numeric name |
+| `V202611201003__email_create_email_notifications.sql` | email notifications | open PR #25 (Deniz) |
+| `V202611290030__hotels_create_hotels.sql` | `hotels`, `amenities`, `hotel_amenities`, seeded amenity codes | open PR #23 (İnci) |
+| `V202611301449__package_create_schema.sql` | `packages`, `package_hotels`, `package_activities` | open branch (Cumali); needs `hotels` and `activities` to exist first |
+| later | itinerary, payments, reviews, preferences, activities | per module |
 
-Because `V2` is still on a branch, every module owner takes the next free number **after checking
-the open pull requests**, and a migration is never renumbered after it has been merged.
+Names follow the team rule `V<yyyyMMddHHmm>__<module>_<description>.sql` (ER v1.3, glossary v1.2);
+only the first auth migration keeps `V1__`. The timestamp removes the need to coordinate numbers
+between open branches, which is why the hotels migration was renamed from `V3__create_hotels.sql`
+before review. A migration may still change while its pull request is open; once merged it is never
+edited and a new migration is added instead.
+
+Two ordering facts follow from the table and matter for integration: the packages schema has a
+foreign key to `hotels`, so the hotels migration must merge first (the timestamps already order them
+that way), and the packages schema also references `activities`, which no migration on any branch
+creates yet — that table has to arrive with the admin or packages module before a clean database can
+be built end to end.
 
 ### 4.3 Additions this report requests on the ER diagram
 
