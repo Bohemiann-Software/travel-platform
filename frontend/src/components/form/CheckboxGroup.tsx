@@ -2,7 +2,7 @@ import type { SelectOption } from './Select'
 
 /**
  * Multi-select filter used for amenities and star ratings on the hotel search
- * page (FR-13) and for airlines on the flight search page (FR-08).
+ * page (FR-11) and for airlines on the flight search page (FR-08).
  */
 export function CheckboxGroup({
   legend,

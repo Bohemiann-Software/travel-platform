@@ -1,5 +1,5 @@
 /**
- * 1-5 whole-number rating used by the review form (FR-55). Keyboard users can
+ * 1-5 whole-number rating used by the review form (FR-51). Keyboard users can
  * tab to each star; the current value is announced through aria-pressed.
  */
 export function RatingInput({

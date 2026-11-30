@@ -1,46 +1,64 @@
 /*
  * Design tokens — WBS-13.5 / WBS-13.6
- * Source of truth: docs/ui/ui-design_v1.0.md section 2.
+ *
+ * The palette comes from the team's design flow ("Bohemia Travel Flow"): plum
+ * for chrome and headings, warm cream for the page, brand yellow for the search
+ * band and highlighted values, coral for the one action that must stand out on
+ * a screen. Values marked "sampled" are taken from the flow itself; the few
+ * derived ones are tints of a sampled colour and are marked as such.
+ *
  * Components must never hard-code a colour, size or spacing value.
  */
 :root {
-  /* colour */
-  --color-bg: #fbfcfd;
-  --color-surface: #ffffff;
-  --color-surface-alt: #f2f5f7;
-  --color-border: #dde3e8;
-  --color-border-strong: #8e9ca6;
-  --color-text: #11212b;
-  --color-text-muted: #5a6b78;
+  /* colour — brand */
+  --color-bg: #fff7ec;                /* sampled: page background */
+  --color-surface: #ffffff;           /* sampled: cards, tables, inputs */
+  --color-surface-alt: #fdf2e2;       /* derived: warm tint for table heads and rails */
+  --color-border: #e6d9d0;            /* sampled: hairlines */
+  --color-border-strong: #cdb9d0;     /* sampled: input borders */
+  --color-text: #2a0f2e;              /* sampled: body and headings (15.1:1 on the page) */
+  --color-text-strong: #17081b;       /* sampled: display headings */
+  --color-text-muted: #5c4a60;        /* sampled: secondary text (7.4:1 on the page) */
   --color-text-inverse: #ffffff;
-  --color-primary: #0f6f8c;
-  --color-primary-hover: #0b566e;
-  --color-primary-weak: #e6f1f5;
-  --color-accent: #b45309;
-  --color-success: #15803d;
-  --color-success-weak: #e8f5ec;
-  --color-warning: #b45309;
-  --color-warning-weak: #fdf3e7;
-  --color-danger: #b91c1c;
-  --color-danger-weak: #fdeceb;
-  --color-info: #1d4ed8;
-  --color-info-weak: #eaeffd;
-  --color-muted-weak: #eef1f3;
-  --color-focus: #0f6f8c;
+
+  --color-primary: #2a0f2e;           /* sampled: navbar, primary buttons */
+  --color-primary-hover: #3a2340;     /* sampled */
+  --color-primary-weak: #e4d3e6;      /* sampled: selected rows, chips */
+
+  --color-accent: #ffdd23;            /* sampled: search band, emphasis */
+  --color-accent-text: #2a0f2e;       /* plum on yellow, never white */
+  --color-highlight: #fdf0ae;         /* derived from the accent: highlighted table cells */
+  --color-coral: #ff7a74;             /* sampled: the single stand-out action */
+  --color-coral-strong: #c8352f;      /* sampled: hover and destructive */
+  --color-purple: #6e1a72;            /* sampled: links and accents */
+
+  /* colour — semantic (kept, so StatusBadge and the forms stay unchanged) */
+  --color-success: #1c6b3a;
+  --color-success-weak: #e3f1e7;
+  --color-warning: #8a5a00;
+  --color-warning-weak: #fdf0ae;
+  --color-danger: #c8352f;
+  --color-danger-weak: #fde6e4;
+  --color-info: #6e1a72;
+  --color-info-weak: #e7b8ea;
+  --color-muted-weak: #f1e7e0;
+  --color-focus: #6e1a72;
 
   /* typography */
-  --font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-family: "Segoe UI", -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
   --font-size-lg: 1.125rem;
   --font-size-xl: 1.5rem;
-  --font-size-2xl: 1.875rem;
-  --line-height-tight: 1.25;
+  --font-size-2xl: 2rem;
+  --font-size-display: 2.75rem;       /* the flow sets page titles noticeably larger */
+  --line-height-tight: 1.1;
   --line-height-base: 1.5;
   --font-weight-regular: 400;
   --font-weight-medium: 600;
   --font-weight-bold: 700;
+  --font-weight-display: 800;
 
   /* spacing (4px base) */
   --space-1: 0.25rem;
@@ -52,16 +70,16 @@
   --space-7: 3rem;
   --space-8: 4rem;
 
-  /* radius and shadow */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* radius and shadow — the flow uses small radii and almost no shadow */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgba(17, 33, 43, 0.08);
-  --shadow-md: 0 6px 18px rgba(17, 33, 43, 0.14);
+  --shadow-sm: 0 1px 2px rgba(42, 15, 46, 0.06);
+  --shadow-md: 0 8px 24px rgba(42, 15, 46, 0.18);
 
   /* layout */
-  --container-max: 1200px;
+  --container-max: 1120px;
   --container-gutter: var(--space-4);
   --navbar-height: 56px;
   --touch-target: 40px;

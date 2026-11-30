@@ -5,7 +5,7 @@ import { useAuth } from './auth-context'
 import { Spinner } from '../components/data/Spinner'
 
 /**
- * Route guard for pages that need a role (admin pages, FR-36).
+ * Route guard for pages that need a role (admin pages, FR-32).
  * A logged-in user without the role gets the 403 page, a guest gets /login.
  */
 export function RoleRoute({ role }: { role: RoleType }) {

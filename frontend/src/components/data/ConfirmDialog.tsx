@@ -3,7 +3,7 @@ import { Modal } from './Modal'
 
 /**
  * Confirmation for destructive or irreversible actions: cancel a booking
- * (FR-29), delete a review (FR-40), delete a package (FR-18).
+ * (FR-25), delete a review (FR-36), delete a package (FR-15).
  */
 export function ConfirmDialog({
   open,

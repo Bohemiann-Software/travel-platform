@@ -15,7 +15,7 @@ export function NotFoundPage() {
   )
 }
 
-/** 403 for a logged-in user without the required role (FR-36). */
+/** 403 for a logged-in user without the required role (FR-32). */
 export function ForbiddenPage() {
   return (
     <>

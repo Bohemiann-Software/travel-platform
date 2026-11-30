@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /**
- * Side-by-side comparison of the selected offers (FR-09 flights, FR-14 hotels).
+ * Side-by-side comparison of the selected offers (FR-09 flights, FR-12 hotels).
  */
 export function CompareTable<T>({
   items,
