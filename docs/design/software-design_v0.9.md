@@ -31,6 +31,7 @@
 | 0.9.3 | 2026-12-01 | Numbering conflict decided: the Requirements Analysis Report is the single list, so every requirement id in this report was re-mapped to it (49 ids across the traceability table and the module sections). The hotel screens follow the team design flow, which is now in `docs/ui/flow`. |
 | 0.9.4 | 2026-12-01 | Section 3.5 split into one empty subsection per module, each with the six headings its owner has to fill and the UI screen it has to serve, so the inputs due on 2026-12-02 arrive in the same shape and no two people edit the same lines. |
 | 0.9.5 | 2026-12-01 | Sections 2.4 and 3.6 brought in step with the shell built to the design flow: two frames rather than one (the admin branch renders in AdminLayout, beside AppLayout), the four components the flow added, and the rule that a page with no endpoint yet names its owner instead of showing invented rows. |
+| 0.9.6 | 2026-12-01 | New section 3.7 writes down the shared provider abstraction asked for by open item 2, as the five rules the hotels module already runs on, with what is generic and what stays per module. The open item now waits only on the flights module adopting it. |
 
 ## References
 
@@ -717,6 +718,79 @@ shared component is how five people avoid building five versions of it:
 The navigation itself is a design decision and is fixed in R7 section 4.2: four items, with flights
 and hotels deliberately not among them because the flow makes them tabs inside the search.
 
+### 3.7 Shared provider abstraction (open item 2)
+
+Two modules buy from an outside travel API: flights from Duffel (WBS-2.2) and hotels from LiteAPI
+(WBS-3.1). Open item 2 asks for one shape for both. The hotels module already runs on that shape,
+so this section writes it down as a proposal rather than leaving two people to design it together:
+the flights module adopts it, or says which part does not fit.
+
+#### What the shape is
+
+```mermaid
+classDiagram
+    class XProvider {
+        <<interface>>
+        +source() String
+        +search(XSearchQuery) List~XOffer~
+        +detail(externalId, XSearchQuery) List~XOffer~
+    }
+    class LiveXProvider {
+        -RestClient restClient
+        -retry and timeout
+    }
+    class MockXProvider {
+        -seeded JSON resource
+    }
+    class ProviderUnavailableException
+    XProvider <|.. LiveXProvider
+    XProvider <|.. MockXProvider
+    LiveXProvider ..> ProviderUnavailableException : throws
+    XService --> XProvider : chosen by app.x.provider
+```
+
+Five rules make it an abstraction rather than two similar classes:
+
+1. **The service never knows which provider it has.** One configuration property
+   (`app.hotels.provider`, `app.flights.provider`) picks the bean. No `if liteapi` anywhere above
+   the gateway package.
+2. **Every provider has a mock twin backed by a seeded JSON resource.** Tests and CI always run on
+   the mock, so the pipeline never depends on a sandbox key or on the sandbox being up. This is
+   what lets the hotels module have 67 tests that run offline.
+3. **One failure type crosses the boundary.** `ProviderUnavailableException` covers unreachable,
+   rate limited and provider error alike. The service decides what a failure means for the user;
+   the provider does not. In hotels that decision is the FR-13 fallback: serve the last stored
+   data and mark the response `fallbackData: true`.
+4. **The provider returns a normalized model, never the provider's own JSON.** `HotelOffer` and
+   `RoomOffer` are ours; the provider's field names stop at the gateway. Mapping provider
+   vocabulary onto ours also stops there — the 118 LiteAPI facility ids map onto our ten amenity
+   codes inside `LiteApiHotelProvider`, not in the service.
+5. **Optional capability is a default method, not a second interface.** `amenityCodesFor` returns
+   an empty map by default, so a provider that cannot supply amenities is still a valid provider
+   and nothing above has to check.
+
+#### What is generic and what is not
+
+| Generic across both modules | Stays per module |
+| :-- | :-- |
+| `source()`, the configuration switch, the mock twin | the search query record (city and stay vs. route and date) |
+| `ProviderUnavailableException` and the retry and timeout policy | the offer record (`HotelOffer` vs. a flight offer) |
+| the rule that the gateway returns our model | provider vocabulary mapping (facilities vs. fare brands) |
+| the rule that only the service interprets a failure | what a failure means (hotels fall back; a flight offer that expired cannot be served stale) |
+
+That last row is why this is **one shape, not one interface**. A generic
+`Provider<Q, O>` would force both modules through the same query and offer types, and the two
+differ in every field. The value is in the five rules, which a reviewer can check on either module
+in a minute.
+
+#### Where it already exists
+
+`HotelProvider`, `LiteApiHotelProvider`, `MockHotelProvider`, `ProviderUnavailableException` and
+`HotelProviderConfig` (section 3.3) implement all five rules today, with the mock seeded from
+`resources/mock/mock-hotels.json`. The flights module can copy the package layout name for name.
+
+**[input: Berkay — adopt this shape for `FlightProvider`, or name the rule that does not fit]**
+
 ---
 
 ## 4. Data design
@@ -1176,7 +1250,7 @@ logging, time and currency), 8 (deployment, backups) and 2.6 (architectural deci
 | # | Item | Owner | Needed by |
 | :-- | :-- | :-- | :-- |
 | 1 | `openapi.yaml` (WBS-13.4) is not in the repository | Murat | 2026-12-02 |
-| 2 | Shared provider interface and normalized offer model (WBS-2.2) | Berkay + İnci | 2026-12-02 |
+| 2 | Shared provider interface and normalized offer model (WBS-2.2). **Proposal written in section 3.7 on 2026-12-01**, from the shape the hotels module already runs on; what is left is for the flights module to adopt it or name the rule that does not fit | Berkay | 2026-12-02 |
 | 3 | Webhook idempotency key (R5 open item) | Anıl | 2026-12-02 |
 | 4 | ER v1.4 with the three image URL columns (section 4.3) | Deniz | 2026-12-02 |
 | 5 | `GET /auth/me` and the password reset classes | Murat | 2026-12-05 |
