@@ -1,0 +1,68 @@
+package com.travelplatform.repository;
+
+import com.travelplatform.entity.EmailNotification;
+import com.travelplatform.entity.EmailStatus;
+import com.travelplatform.entity.EmailType;
+import com.travelplatform.support.PostgresTestBase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.time.Instant;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ActiveProfiles("test")
+class EmailNotificationRepositoryTest extends PostgresTestBase {
+
+    @Autowired
+    private EmailNotificationRepository emailNotificationRepository;
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private long userId;
+
+    @BeforeEach
+    void createUser() {
+        userId = jdbc.queryForObject(
+                "INSERT INTO users (email, password_hash, first_name, last_name) "
+                        + "VALUES ('repo-test@example.com', 'x', 'Ada', 'Test') RETURNING id",
+                Long.class);
+    }
+
+    @Test
+    @DisplayName("email notifications are saved with their type and status as text and listed newest first")
+    void savesEmailNotifications() {
+        Instant sentAt = Instant.parse("2026-11-20T10:00:00Z");
+        emailNotificationRepository.saveAndFlush(EmailNotification.builder()
+                .userId(userId).type(EmailType.REGISTRATION).recipient("ada@example.com")
+                .status(EmailStatus.SENT).sentAt(sentAt).build());
+        emailNotificationRepository.saveAndFlush(EmailNotification.builder()
+                .userId(userId).bookingId(42L).type(EmailType.BOOKING_CONFIRMATION).recipient("ada@example.com")
+                .status(EmailStatus.FAILED).errorMessage("Connection refused").build());
+        entityManager.clear();
+
+        List<EmailNotification> list = emailNotificationRepository.findByUserIdOrderByCreatedAtDescIdDesc(userId);
+        assertThat(list).extracting(EmailNotification::getType)
+                .containsExactly(EmailType.BOOKING_CONFIRMATION, EmailType.REGISTRATION);
+        assertThat(list.get(0).getBookingId()).isEqualTo(42L);
+        assertThat(list.get(0).getErrorMessage()).isEqualTo("Connection refused");
+        assertThat(list.get(1).getSentAt()).isEqualTo(sentAt);
+        assertThat(list.get(1).getCreatedAt()).isNotNull();
+        assertThat(jdbc.queryForList("SELECT status FROM email_notifications WHERE user_id = ? ORDER BY id",
+                String.class, userId)).containsExactly("SENT", "FAILED");
+    }
+}
