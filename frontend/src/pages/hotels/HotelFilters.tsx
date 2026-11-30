@@ -34,7 +34,7 @@ function countRefundable(hotels: HotelSummary[]): number {
 }
 
 /**
- * Filters of the hotel search (FR-13), grouped as in the design flow: stars,
+ * Filters of the hotel search (FR-11), grouped as in the design flow: stars,
  * what the stay includes, then price and rating.
  *
  * Every change is reported upwards immediately; the page owns the query and

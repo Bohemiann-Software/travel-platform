@@ -11,7 +11,7 @@ function cheapest(hotel: HotelDetail) {
 }
 
 /**
- * Side-by-side comparison of the chosen stays (FR-14, screen "Compare hotels"
+ * Side-by-side comparison of the chosen stays (FR-12, screen "Compare hotels"
  * of the design flow).
  *
  * The chosen stays and the dates travel in the URL, so the comparison can be

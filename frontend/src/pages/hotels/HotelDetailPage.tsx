@@ -31,7 +31,7 @@ function formatDeadline(value?: string | null): string | null {
 }
 
 /**
- * Hotel detail with its room options (FR-15, UC-06).
+ * Hotel detail with its room options (FR-12, UC-06).
  *
  * The layout follows the design flow: photos, what the stay includes, the
  * rooms table for the chosen dates, the booking rail on the right that adds up
@@ -255,7 +255,7 @@ export function HotelDetailPage() {
               wbs="WBS-12.2"
               owner="Mehmet Berkay Balcı"
               title="Review list, rating breakdown and review form"
-              description="The design flow shows the average, the 5 to 1 breakdown and the reviews with the room and the stay date, plus the form for a traveller with a completed booking (FR-55 to FR-57)."
+              description="The design flow shows the average, the 5 to 1 breakdown and the reviews with the room and the stay date, plus the form for a traveller with a completed booking (FR-51 to FR-53)."
               nextSteps={[
                 'The average above is ours; the provider score stays separate',
                 'The rating breakdown needs counts per star from the reviews endpoint',
@@ -312,7 +312,7 @@ export function HotelDetailPage() {
               wbs="WBS-9.1"
               owner="Deniz Sipahi"
               title="Recommendations"
-              description="The design flow shows similar stays with their nightly price next to the booking box, ranked for this traveller (FR-45)."
+              description="The design flow shows similar stays with their nightly price next to the booking box, ranked for this traveller (FR-41)."
             />
           </div>
         </aside>

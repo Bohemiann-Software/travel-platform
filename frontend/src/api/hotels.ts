@@ -1,5 +1,5 @@
 /**
- * Hotels module endpoints (WBS-3.1 / WBS-3.2, FR-12 to FR-15).
+ * Hotels module endpoints (WBS-3.1 / WBS-3.2, FR-10 to FR-12).
  *
  * The types mirror the contract in the Software Design Report section 5.3.
  * Two rules from that contract show up here and must not be smoothed over in
@@ -90,7 +90,7 @@ export interface HotelSearchResult {
   totalPages: number
   /** Nights the prices were calculated for. */
   nights: number
-  /** True when the provider failed and seeded data was served (FR-11). */
+  /** True when the provider failed and seeded data was served (FR-13). */
   fallbackData: boolean
 }
 

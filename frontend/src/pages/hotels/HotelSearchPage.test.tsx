@@ -218,7 +218,7 @@ describe('HotelSearchPage', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('collects the stays to compare and opens the comparison (FR-14)', async () => {
+  it('collects the stays to compare and opens the comparison (FR-12)', async () => {
     const two = result({
       content: [
         hotel(),

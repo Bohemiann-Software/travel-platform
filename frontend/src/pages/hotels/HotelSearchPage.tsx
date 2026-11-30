@@ -41,7 +41,7 @@ const SORT_TABS: { value: HotelSortOption; label: string }[] = [
 ]
 
 /**
- * Hotel search, filtering and comparison (FR-12 to FR-14, UC-06).
+ * Hotel search, filtering and comparison (FR-10 to FR-12, UC-06).
  *
  * The layout follows the team design flow: the stay collapses into the yellow
  * summary bar with a "Change search" button, sorting sits above the list as
