@@ -27,7 +27,8 @@
 | :-- | :-- | :-- |
 | 0.9 | 2026-11-29 | First complete draft: architecture, class, data, API, sequence, deployment and traceability sections. |
 | 0.9.1 | 2026-11-30 | Migration section updated to the team naming rule and to the migrations that exist on the branches today; the missing `activities` table recorded as an integration risk. |
-| 0.9.2 | 2026-11-30 | Requirements Analysis Report added as a reference; the hotel screens of this design now follow its UI-03 and UI-04; the requirement numbering conflict between the two requirement documents recorded as an open item. |
+| 0.9.2 | 2026-11-30 | Requirements Analysis Report added as a reference; the requirement numbering conflict between the two requirement documents recorded as an open item. |
+| 0.9.3 | 2026-12-01 | Numbering conflict decided: the Requirements Analysis Report is the single list, so every requirement id in this report was re-mapped to it (49 ids across the traceability table and the module sections). The hotel screens follow the team design flow, which is now in `docs/ui/flow`. |
 
 ## References
 
@@ -35,13 +36,13 @@
 | :-- | :-- | :-- |
 | R1 | Project Plan | v1.1 |
 | R2 | Project Charter | v1.1 |
-| R3 | Requirements Specification (`docs/requirements-spec-v1.1.md`) | v1.1 |
+| R3 | Requirements Specification (`docs/requirements-spec-v1.1.md`) — superseded by R9 for requirement ids | v1.1 |
 | R4 | Glossary (`docs/glossary_v1.2.md`) | v1.2 |
 | R5 | ER Diagram (`docs/er/er-diagram_v1.3.md`) | v1.3 |
 | R6 | Travel API Research (`docs/WBS-2.1-Travel_API Research/travel-api-research_v1.0.md`) | v1.0 |
 | R7 | UI Design (`docs/ui/ui-design_v1.0.md`) | v1.0 |
 | R8 | Backend architecture rules (`.agents/rules/backend_architecture.md`) | — |
-| R9 | Requirements Analysis Report (`docs/RequirementsAnalysis.md`, PR #24): ten UI screens and the data flow diagrams | draft |
+| R9 | **Requirements Analysis Report** (`docs/RequirementsAnalysis.md`, PR #24): the single requirement list (58 requirements), the use cases, the data flow diagrams and illustrative UI sketches | draft |
 
 ---
 
@@ -416,7 +417,7 @@ Design notes:
    The normalized model is agreed with the flights module so that both share `Money`, `OfferId` and
    cancellation types. **[input: Berkay — WBS-2.2 shared client]**
 3. Filtering, sorting and comparison happen in the service, not in the provider and not in the
-   controller: price range, our own rating, star rating, amenity codes and board type (FR-13).
+   controller: price range, our own rating, star rating, amenity codes and board type (FR-11).
 4. `priceLevel` follows ER decision 20 applied to the nightly price: with *n* hotels in the result
    set and *c* hotels cheaper per night, the level is `1 + floor(5 × c / n)`, so hotel and package
    price levels mean the same thing to the user.
@@ -425,7 +426,7 @@ Design notes:
    (R7 section 6).
 6. LiteAPI allows 5 requests per second in the sandbox: identical city-and-date searches are cached
    for 5 minutes and a 429 is retried with exponential backoff. A provider failure returns a clear
-   error plus the seeded fallback data (FR-11), it never crashes the request.
+   error plus the seeded fallback data (FR-13), it never crashes the request.
 
 ### 3.4 Booking and payment (WBS-6.1 implemented on `feat/backend/d-06-booking-api`, WBS-7.2 planned)
 
@@ -500,7 +501,7 @@ Design notes:
 - The allowed transitions of R4 section 4.1 live in one place (`BookingTransitioner`); an illegal
   transition throws `InvalidBookingStateException`, which the global handler maps to **409**.
 - `expiresAt` is `created + paymentWindowMinutes` (default 30). `BookingScheduler` expires unpaid
-  bookings and completes confirmed ones whose service end date has passed (FR-27), using an
+  bookings and completes confirmed ones whose service end date has passed (FR-23), using an
   injected `Clock` so the behaviour is testable without waiting.
 - Optimistic locking (`version`, JPA `@Version`) prevents two concurrent cancellations or a
   cancellation racing the webhook.
@@ -509,7 +510,7 @@ Design notes:
 - Exactly one of `hotelId` / `packageId` is set, matching `itemType`; a flight booking has neither
   and keeps only `externalOfferId` plus the snapshot.
 - **[input: Anıl]** payment classes (`PaymentService`, `Payment`, `WebhookEvent`, `IyzicoGateway`),
-  refund flow (FR-34, FR-35) and the webhook idempotency key decision left open in R5.
+  refund flow (FR-30, FR-31) and the webhook idempotency key decision left open in R5.
 
 ### 3.5 Other modules
 
@@ -615,7 +616,7 @@ section 3.3. **[input: Deniz — confirm these three columns in ER v1.4]**
 | `POST /api/v1/auth/register` | accounts | public | implemented |
 | `POST /api/v1/auth/login` | accounts | public | implemented |
 | `GET /api/v1/users/{id}` | accounts | token | implemented |
-| `GET /api/v1/users` | accounts | token (admin in FR-37) | implemented, authorization to tighten |
+| `GET /api/v1/users` | accounts | token (admin in FR-33) | implemented, authorization to tighten |
 | `GET /api/v1/health` | platform | public | implemented |
 | `POST /api/v1/bookings` | booking | token | open PR |
 | `GET /api/v1/bookings` | booking | token | open PR |
@@ -685,7 +686,7 @@ GET /api/v1/hotels/search
 ```
 
 `fallbackData: true` marks a response served from seeded data because the provider was unavailable
-(FR-11), so the UI can show the agreed warning. `offerId` is passed back when a booking is created
+(FR-13), so the UI can show the agreed warning. `offerId` is passed back when a booking is created
 and is never stored for later reuse.
 
 ---
@@ -721,7 +722,7 @@ sequenceDiagram
     end
 ```
 
-### 6.2 Hotel search with provider, cache and fallback (FR-12, FR-13, FR-11)
+### 6.2 Hotel search with provider, cache and fallback (FR-10, FR-11, FR-13)
 
 ```mermaid
 sequenceDiagram
@@ -758,7 +759,7 @@ sequenceDiagram
     SPA-->>U: result list, our rating and provider rating labelled separately
 ```
 
-### 6.3 Booking creation (FR-24)
+### 6.3 Booking creation (FR-20)
 
 ```mermaid
 sequenceDiagram
@@ -781,7 +782,7 @@ sequenceDiagram
     SPA-->>U: checkout step 1 with the snapshot price
 ```
 
-### 6.4 Payment and confirmation (FR-30, FR-31)
+### 6.4 Payment and confirmation (FR-26, FR-27)
 
 ```mermaid
 sequenceDiagram
@@ -815,7 +816,7 @@ sequenceDiagram
     SPA-->>U: receipt or retry message
 ```
 
-### 6.5 Cancellation and refund (FR-29, FR-34)
+### 6.5 Cancellation and refund (FR-25, FR-30)
 
 ```mermaid
 sequenceDiagram
@@ -848,7 +849,7 @@ sequenceDiagram
     end
 ```
 
-### 6.6 Review after a completed booking (FR-55, FR-56)
+### 6.6 Review after a completed booking (FR-51, FR-52)
 
 ```mermaid
 sequenceDiagram
@@ -875,7 +876,7 @@ sequenceDiagram
     end
 ```
 
-### 6.7 Scheduled state transitions (FR-27)
+### 6.7 Scheduled state transitions (FR-23)
 
 ```mermaid
 sequenceDiagram
@@ -949,23 +950,24 @@ start-up. Backups are a scheduled `pg_dump` with one tested restore (WBS-10.4).
 | FR | WBS | Module | Main classes or endpoints | UI figure (R7) |
 | :-- | :-- | :-- | :-- | :-- |
 | FR-01…FR-06 | 1.1, 1.2 | accounts | `AuthService`, `JwtAuthenticationFilter`, `/auth/**` | Fig 3, Fig 14 |
-| FR-07…FR-10 | 2.2–2.4 | flights | `FlightProvider`, `FlightService`, `/flights/**` | Fig 4 |
-| FR-11 | 2.2, 3.1 | shared client | mock providers, `fallbackData` flag | Fig 4, Fig 5 |
-| FR-12…FR-15 | 3.1, 3.2 | hotels | `HotelProvider`, `HotelService`, `/hotels/**` | Fig 5, Fig 6 |
-| FR-16…FR-18 | 4.1, 4.2 | packages | `PackageService`, `/packages/**` | Fig 7, Fig 8 |
-| FR-19…FR-23 | 5.1, 5.2 | itinerary | `ItineraryService`, `/trips/**` | Fig 9 |
-| FR-24…FR-29 | 6.1, 6.2 | booking | `BookingService`, `BookingTransitioner`, `BookingScheduler` | Fig 10, Fig 11 |
-| FR-30…FR-35 | 7.1, 7.2 | payment | `PaymentService`, `/payments/**` | Fig 10 |
-| FR-36…FR-41 | 8.1, 8.2 | administration | `AdminController`, `StatisticsService` | Fig 12, Fig 13 |
-| FR-42…FR-45 | 9.1 | recommendation | `RecommendationService`, preferences | Fig 6, Fig 8, Fig 14 |
-| FR-46…FR-50 | 10.1–10.4 | platform | OpenAPI docs, docker compose, CI/CD workflows, pg_dump backups | — |
-| FR-51…FR-54 | 11.1 | email | `NotificationService`, templates, email notification records | — |
-| FR-55…FR-57 | 12.1, 12.2 | reviews | `ReviewService`, `/reviews/**` | Fig 6, Fig 8, Fig 13 |
+| FR-07…FR-09 | 2.2–2.4 | flights | `FlightProvider`, `FlightService`, `/flights/**` | Fig 4 |
+| FR-13 | 2.2, 3.1 | shared client | mock providers, `fallbackData` flag | Fig 4, Fig 5 |
+| FR-10…FR-12 | 3.1, 3.2 | hotels | `HotelProvider`, `HotelService`, `/hotels/**` | Fig 5, Fig 6 |
+| FR-14…FR-15 | 4.1, 4.2 | packages | `PackageService`, `/packages/**` | Fig 7, Fig 8 |
+| FR-16…FR-19 | 5.1, 5.2 | itinerary | `ItineraryService`, `/trips/**` | Fig 9 |
+| FR-20…FR-25 | 6.1, 6.2 | booking | `BookingService`, `BookingTransitioner`, `BookingScheduler` | Fig 10, Fig 11 |
+| FR-26…FR-31 | 7.1, 7.2 | payment | `PaymentService`, `/payments/**` | Fig 10 |
+| FR-32…FR-37 | 8.1, 8.2 | administration | `AdminController`, `StatisticsService` | Fig 12, Fig 13 |
+| FR-38…FR-41 | 9.1 | recommendation | `RecommendationService`, preferences | Fig 6, Fig 8, Fig 14 |
+| FR-42…FR-46 | 10.1–10.4 | platform | OpenAPI docs, docker compose, CI/CD workflows, pg_dump backups | — |
+| FR-47…FR-50 | 11.1 | email | `NotificationService`, templates, email notification records | — |
+| FR-51…FR-53 | 12.1, 12.2 | reviews | `ReviewService`, `/reviews/**` | Fig 6, Fig 8, Fig 13 |
 
-> **Numbering note.** The table uses the numbering of the Requirements Specification v1.1, which is
-> the version merged into `main`. The Requirements Analysis Report (PR #24) renumbers several
-> requirements, so these ids have to be re-mapped once the team decides which list is the single
-> one (open item 8).
+> **Numbering note.** The ids are those of the **Requirements Analysis Report**, which the team chose
+> as the single list: the specification was shortened into it because of the word limit, so the
+> analysis report carries the current numbering. Two pairs were merged there — flight comparison with
+> flight detail, and hotel comparison with hotel detail — which is why this table has 58 requirements
+> where the older specification had 62.
 
 Non-functional requirements of R3 section 2.2 are addressed in sections 7 (security, validation,
 logging, time and currency), 8 (deployment, backups) and 2.6 (architectural decisions).
@@ -993,9 +995,9 @@ logging, time and currency), 8 (deployment, backups) and 2.6 (architectural deci
 | 3 | Webhook idempotency key (R5 open item) | Anıl | 2026-12-02 |
 | 4 | ER v1.4 with the three image URL columns (section 4.3) | Deniz | 2026-12-02 |
 | 5 | `GET /auth/me` and the password reset classes | Murat | 2026-12-05 |
-| 6 | Tightening `GET /api/v1/users` to admin only (FR-37) | Murat | before integration |
+| 6 | Tightening `GET /api/v1/users` to admin only (FR-33) | Murat | before integration |
 | 7 | Currency display rule when flights are EUR and hotels another currency | team decision | 2026-12-02 |
-| 8 | **Requirement numbers differ between `requirements-spec-v1.1.md` (on `main`) and the Requirements Analysis Report (PR #24)**: FR-12, FR-13, FR-41 and FR-51 each mean a different requirement in the two documents. Section 9 of this report maps every requirement using the v1.1 numbering, so one list has to win before this report reaches v1.0 | Cumali | 2026-12-02 |
+| 8 | ~~Requirement numbers differ between the two requirement documents~~ **Decided on 2026-11-30**: the Requirements Analysis Report is the single list, and this report now uses its numbering throughout. What remains is housekeeping on the documents themselves: the specification should say in its changelog that it is superseded, and `docs/RequirementsSpec.md` (the oldest copy) should be deleted so nobody reads the wrong list | Cumali | 2026-12-02 |
 
 ## 12. Inputs needed per member
 
