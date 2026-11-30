@@ -156,7 +156,7 @@ changes to a shared component go through a pull request that the UI/UX Lead revi
 | `ResultList` | `items`, `renderItem`, `loading`, `error`, `empty` | all three search pages |
 | `FilterPanel` | `children`, `onClear` | flight / hotel / package search |
 | `SortSelect` | `options`, `value` | search pages |
-| `CompareTable` | `items`, `fields` | FR-10 flights, FR-14 hotels |
+| `CompareTable` | `items`, `fields` | FR-09 flights, FR-12 hotels |
 | `PriceTag` | `amount`, `currency`, `unit` | everywhere a price appears |
 | `Stars` | `value`, `max`, `label` | hotel stars, ratings |
 | `RatingSummary` | `average`, `count`, `source` (`ours` / `provider`) | hotel + package detail |
@@ -189,30 +189,26 @@ Figures are in `docs/ui/figures/` (SVG, low fidelity: layout and content only, n
 | Figure | Screen(s) | WBS | FR / UC |
 | --- | --- | --- | --- |
 | [Fig 1](figures/ui-fig01-app-shell.svg) | App shell, layout slots | 13.6 | — |
-| [Fig 2](figures/ui-fig02-home.svg) | Home / landing, search entry | 13.6 | FR-07, FR-12, FR-16 |
+| [Fig 2](figures/ui-fig02-home.svg) | Home / landing, search entry | 13.6 | FR-07, FR-10, FR-14 |
 | [Fig 3](figures/ui-fig03-auth.svg) | Login, register, password reset | 1.2 | FR-01–FR-04 / UC-01–UC-03 |
-| [Fig 4](figures/ui-fig04-flight-search.svg) | Flight search, filter, compare, detail | 2.4 | FR-07–FR-10 / UC-05 |
-| [Fig 5](figures/ui-fig05-hotel-search.svg) | Hotel search, filter, compare | 3.2 | FR-12–FR-14 / UC-06 |
-| [Fig 6](figures/ui-fig06-hotel-detail.svg) | Hotel detail, room options | 3.2 | FR-15 / UC-06 |
+| [Fig 4](figures/ui-fig04-flight-search.svg) | Flight search, filter, compare, detail | 2.4 | FR-07–FR-09 / UC-05 |
+| [Fig 5](figures/ui-fig05-hotel-search.svg) | Hotel search, filter, compare | 3.2 | FR-10–FR-12 / UC-06 |
+| [Fig 6](figures/ui-fig06-hotel-detail.svg) | Hotel detail, room options | 3.2 | FR-12 / UC-06 |
 
-> **Superseded in part.** The Requirements Analysis Report (PR #24) carries its own screens, and two
-> of them cover this module: UI-03 (hotel search results) and UI-04 (hotel detail, reviews and
-> recommendations). Where the two disagree, the analysis report wins, because it is the team-wide
-> requirements artefact: the hotel detail page shows the room options as a table and keeps the
-> reviews block and the recommendation panel visible instead of hiding them behind tabs, and the
-> result card carries the external rating as a labelled chip. The implementation in the hotel pages
-> follows UI-03 and UI-04; Figures 5 and 6 here stay as the layout and component reference.
-| [Fig 7](figures/ui-fig07-package-list.svg) | Package browse and search | 4.2 | FR-16 / UC-07 |
-| [Fig 8](figures/ui-fig08-package-detail.svg) | Package detail | 4.2 | FR-17 / UC-07 |
-| [Fig 9](figures/ui-fig09-itinerary-planner.svg) | Trip list, day planner, print view | 5.2 | FR-20–FR-23 / UC-09 |
-| [Fig 10](figures/ui-fig10-booking-checkout.svg) | Booking summary, traveller details, payment result | 6.2, 7.2 | FR-24–FR-26 / UC-10, UC-11 |
-| [Fig 11](figures/ui-fig11-my-bookings.svg) | My bookings, booking detail, cancel | 6.2 | FR-27–FR-29 / UC-12, UC-13 |
-| [Fig 12](figures/ui-fig12-admin-dashboard.svg) | Admin dashboard and charts | 8.2 | FR-38, FR-41 / UC-15 |
-| [Fig 13](figures/ui-fig13-admin-moderation.svg) | Admin users, bookings, review moderation | 8.2 | FR-36, FR-37, FR-40 / UC-16 |
-| [Fig 14](figures/ui-fig14-profile-preferences.svg) | Profile, travel preferences, protected routes | 1.2, 9.1 | FR-05, FR-42 |
-
-Reviews (WBS-12.2) and recommendations (WBS-9.1) are **slots inside** Figures 6 and 8, not separate
-pages, which matches FR-45 and FR-57.
+> **Which UI document wins.** Three sets of screens exist, and they do not compete:
+>
+> 1. **The design flow** (`docs/ui/flow/`) is the look: colours, wording, the order of the
+>    information. The hotel screens are built to it.
+> 2. **This document** is the layout and the component inventory: which component exists, what it
+>    is called, which page uses it, and the rules that hold across pages (status colours, currency,
+>    the two ratings, accessibility).
+> 3. **The UI sketches in the Requirements Analysis Report** are illustrative, as its author put
+>    it: they exist so that the requirements can be pictured. They are a useful check that a page
+>    carries the right information, not a specification of how it looks.
+>
+> So a disagreement about appearance is settled by the flow, a disagreement about which component
+> to use is settled here, and a disagreement about what a page must contain is settled by the
+> requirements. The team can of course change the flow; this note records the order, not a veto.
 
 ### 4.0 The design flow
 
