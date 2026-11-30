@@ -1,18 +1,26 @@
 import { useEffect, useId, useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/auth-context'
 import { Button } from '../form/Button'
 
-const PUBLIC_LINKS = [
-  { to: '/flights', label: 'Flights' },
-  { to: '/hotels', label: 'Hotels' },
-  { to: '/packages', label: 'Packages' },
+/**
+ * The four places the design flow puts in the bar, in its order: the search
+ * itself, the packages, the trips being planned and the bookings already made.
+ * Flights and hotels are not separate items there — they are tabs inside the
+ * search — so following a flight or a hotel route keeps "Search" marked.
+ */
+const LINKS = [
+  { to: '/', label: 'Search', owns: ['/flights', '/hotels'], member: false },
+  { to: '/packages', label: 'Packages', owns: [], member: false },
+  { to: '/trips', label: 'My trips', owns: [], member: true },
+  { to: '/bookings', label: 'Bookings', owns: ['/checkout'], member: true },
 ]
 
-const MEMBER_LINKS = [
-  { to: '/trips', label: 'My Trips' },
-  { to: '/bookings', label: 'My Bookings' },
-]
+/** First letters of the name, for the round chip the flow puts beside it. */
+function initials(first?: string, last?: string) {
+  const letters = `${first?.[0] ?? ''}${last?.[0] ?? ''}`.trim()
+  return letters === '' ? '?' : letters.toUpperCase()
+}
 
 /**
  * Main navigation. Member and admin links appear only when allowed.
@@ -25,6 +33,7 @@ const MEMBER_LINKS = [
 export function Navbar() {
   const { isAuthenticated, isAdmin, user, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const menuId = useId()
   const [open, setOpen] = useState(false)
 
@@ -51,10 +60,20 @@ export function Navbar() {
     navigate('/')
   }
 
+  const path = location.pathname
+  const isCurrent = (link: (typeof LINKS)[number]) =>
+    link.to === '/'
+      ? path === '/' || link.owns.some((prefix) => path.startsWith(prefix))
+      : path === link.to || path.startsWith(`${link.to}/`) ||
+        link.owns.some((prefix) => path.startsWith(prefix))
+
   return (
     <nav className="navbar" aria-label="Main">
       <div className="navbar__inner">
         <Link className="navbar__brand" to="/" onClick={close}>
+          <span className="navbar__mark" aria-hidden="true">
+            T
+          </span>
           TravelPlatform
         </Link>
 
@@ -72,27 +91,28 @@ export function Navbar() {
 
         <div className={`navbar__menu${open ? ' navbar__menu--open' : ''}`} id={menuId}>
           <ul className="navbar__links">
-            {PUBLIC_LINKS.map((link) => (
+            {LINKS.filter((link) => !link.member || isAuthenticated).map((link) => (
               <li key={link.to}>
-                <NavLink className="navbar__link" to={link.to} onClick={close}>
+                <Link
+                  className="navbar__link"
+                  to={link.to}
+                  aria-current={isCurrent(link) ? 'page' : undefined}
+                  onClick={close}
+                >
                   {link.label}
-                </NavLink>
+                </Link>
               </li>
             ))}
-            {isAuthenticated
-              ? MEMBER_LINKS.map((link) => (
-                  <li key={link.to}>
-                    <NavLink className="navbar__link" to={link.to} onClick={close}>
-                      {link.label}
-                    </NavLink>
-                  </li>
-                ))
-              : null}
             {isAdmin ? (
               <li>
-                <NavLink className="navbar__link" to="/admin" onClick={close}>
+                <Link
+                  className="navbar__link"
+                  to="/admin"
+                  aria-current={path.startsWith('/admin') ? 'page' : undefined}
+                  onClick={close}
+                >
                   Admin
-                </NavLink>
+                </Link>
               </li>
             ) : null}
           </ul>
@@ -100,9 +120,12 @@ export function Navbar() {
           <div className="navbar__auth">
             {isAuthenticated ? (
               <>
-                <NavLink className="navbar__link navbar__user" to="/profile" onClick={close}>
+                <Link className="navbar__user" to="/profile" onClick={close}>
+                  <span className="navbar__avatar" aria-hidden="true">
+                    {initials(user?.firstName, user?.lastName)}
+                  </span>
                   {user?.firstName ?? 'My profile'}
-                </NavLink>
+                </Link>
                 <Button variant="on-primary" size="sm" onClick={handleLogout}>
                   Log out
                 </Button>
@@ -112,8 +135,8 @@ export function Navbar() {
                 <Button variant="on-primary" size="sm" onClick={() => go('/login')}>
                   Log in
                 </Button>
-                <Button variant="on-primary" size="sm" onClick={() => go('/register')}>
-                  Register
+                <Button variant="accent" size="sm" onClick={() => go('/register')}>
+                  Create account
                 </Button>
               </>
             )}

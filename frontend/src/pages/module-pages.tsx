@@ -5,7 +5,9 @@
  * to invent a path or touch the router: replace the body of your page here
  * (or move it into its own file) when you implement your module activity.
  * The WBS id and owner of each page come from the project plan section 4.2 and
- * from docs/ui/ui-design_v1.0.md section 4.
+ * from docs/ui/ui-design_v1.0.md section 4. `screen` names the picture in
+ * docs/ui/flow that the page has to look like, so the brief for a page is one
+ * file name long.
  */
 import { ModulePlaceholder, PageHeader } from '../components'
 
@@ -17,7 +19,8 @@ export function FlightSearchPage() {
         wbs="WBS-2.4"
         owner="Mehmet Berkay Balcı"
         title="Flight search and detail pages"
-        description="Figure 4 of the UI design: search bar, filter rail, result rows with price, stops and duration, compare bar and offer expiry warning."
+        description="Design flow screen 03: the yellow route band, the filter rail, result rows with departure, route, arrival, carrier and fare, and the compare bar that follows the page."
+        screen="03-flight-results.jpeg"
         nextSteps={[
           'Use SearchLayout + FilterPanel + ResultList + Card + PriceTag',
           'Duffel returns local airport times without an offset: show them as local times',
@@ -36,7 +39,8 @@ export function FlightDetailPage() {
         wbs="WBS-2.4"
         owner="Mehmet Berkay Balcı"
         title="Flight detail page"
-        description="Shows airline, segments, times, baggage and the price of one offer (FR-10)."
+        description="Shows airline, segments, times, baggage and the price of one offer, and compares two of them side by side with the better value in each row highlighted (FR-09)."
+        screen="07-compare-flights.jpeg"
       />
     </>
   )
@@ -50,7 +54,8 @@ export function HotelSearchPage() {
         wbs="WBS-3.2"
         owner="İnci Ganbarlı"
         title="Hotel search page"
-        description="Figure 5 of the UI design: city and date search, filters for price, rating, stars, amenities and board type, sorting, comparison and paged results."
+        description="Design flow screen 04: the stay band, filters for price, rating, stars, amenities and board type, sort tabs, comparison and paged results."
+        screen="04-hotel-results.jpeg"
         nextSteps={[
           'Backend: GET /api/v1/hotels/search (WBS-3.1)',
           'Our average rating and the provider rating are labelled separately',
@@ -69,7 +74,8 @@ export function HotelDetailPage() {
         wbs="WBS-3.2"
         owner="İnci Ganbarlı"
         title="Hotel detail page"
-        description="Figure 6 of the UI design: gallery, summary card, room options with board type and cancellation policy, plus the review slot (WBS-12.2) and the recommendation slot (WBS-9.1)."
+        description="Design flow screen 08: gallery, amenities, room options with board type and cancellation policy, the booking rail, plus the review slot (WBS-12.2) and the recommendation slot (WBS-9.1)."
+        screen="08-hotel-detail.jpeg"
       />
     </>
   )
@@ -83,7 +89,8 @@ export function PackageListPage() {
         wbs="WBS-4.2"
         owner="Cumali Sarı"
         title="Package browse and search"
-        description="Figure 7 of the UI design: search by destination or keyword, card grid, pagination, and the admin actions for ROLE_ADMIN (FR-18)."
+        description="Design flow screen 05: the filter row, then one table of packages with what each includes, its nights, next departure, rating and price from (FR-14, FR-15)."
+        screen="05-packages-list.jpeg"
       />
     </>
   )
@@ -97,7 +104,8 @@ export function PackageDetailPage() {
         wbs="WBS-4.2"
         owner="Cumali Sarı"
         title="Package detail page"
-        description="Figure 8 of the UI design: included flight text, hotels, activities, price per person, average rating, review slot and recommendation slot (FR-17)."
+        description="Design flow screen 10: what is included day by day, what is not, the reviews, and the booking rail with the departure, the travellers and the total (FR-14)."
+        screen="10-package-detail.jpeg"
       />
     </>
   )
@@ -111,7 +119,8 @@ export function TripsPage() {
         wbs="WBS-5.2"
         owner="Cumali Sarı"
         title="Trip list"
-        description="Create, open and delete trips; a trip is visible only to its owner (FR-19, FR-22)."
+        description="Create, open and delete trips; a trip is visible only to its owner (FR-16, FR-18)."
+        screen="06-itinerary-planner.jpeg"
       />
     </>
   )
@@ -125,7 +134,8 @@ export function TripPlannerPage() {
         wbs="WBS-5.2"
         owner="Cumali Sarı"
         title="Day-by-day planner"
-        description="Figure 9 of the UI design: one column per day, typed items (FLIGHT, HOTEL, ACTIVITY) plus free text, reorder and remove (FR-20, FR-21)."
+        description="Design flow screen 06: the day strip, a timeline with the time gutter and typed items (FLIGHT, HOTEL, ACTIVITY) each carrying a status, the trip cost card and the suggestion rail (FR-16, FR-17)."
+        screen="06-itinerary-planner.jpeg"
       />
     </>
   )
@@ -139,7 +149,7 @@ export function TripPrintPage() {
         wbs="WBS-5.2"
         owner="Cumali Sarı"
         title="Print view"
-        description="Printable plan without navigation (FR-23). The navbar and footer are already hidden by the print styles in global.css."
+        description="Printable plan without navigation (FR-19). The navbar and footer are already hidden by the print styles in global.css."
       />
     </>
   )
@@ -153,7 +163,8 @@ export function CheckoutPage() {
         wbs="WBS-6.2 / WBS-7.2"
         owner="Anıl Tevek"
         title="Booking summary and payment"
-        description="Figure 10 of the UI design: snapshot price summary, traveller details, hosted checkout redirect, and the return page that waits for the webhook to confirm the booking."
+        description="Design flow screen 11: the four steps, who is staying, how payment works, and the booking rail with the held price and the one dark action. The receipt that follows is screen 13."
+        screen="11-checkout.jpeg"
         nextSteps={[
           'Use Steps for the four checkout stages',
           'Card data never reaches our servers (hosted checkout)',
@@ -172,7 +183,8 @@ export function BookingsPage() {
         wbs="WBS-6.2"
         owner="Anıl Tevek"
         title="Booking list"
-        description="Figure 11 of the UI design: status filter tabs, booking rows with StatusBadge, and the cancel action behind a ConfirmDialog (FR-28, FR-29)."
+        description="Design flow screen 15: the filter chips with their counts, one table of bookings with reference, status and amount, and the actions each status allows (FR-24, FR-25). Cancelling is screen 16, reviewing is screen 17."
+        screen="15-my-bookings.jpeg"
       />
     </>
   )
@@ -187,6 +199,7 @@ export function BookingDetailPage() {
         owner="Anıl Tevek"
         title="Booking detail page"
         description="Shows the booking number, the price snapshot, the payment status and the allowed actions for the current status."
+        screen="13-receipt.jpeg"
       />
     </>
   )
@@ -200,7 +213,7 @@ export function ProfilePage() {
         wbs="WBS-1.2 / WBS-9.1"
         owner="Murat Toprak / Deniz Sipahi"
         title="Profile and preferences"
-        description="Figure 14 of the UI design: profile form (FR-05), change password, and the travel preferences that feed the recommender (FR-42)."
+        description="Figure 14 of the UI design: profile form (FR-05), change password, and the travel preferences that feed the recommender (FR-38)."
       />
     </>
   )
@@ -214,7 +227,8 @@ export function ForgotPasswordPage() {
         wbs="WBS-1.2"
         owner="Murat Toprak"
         title="Password reset request"
-        description="Figure 3 of the UI design: email field, confirmation message, then the second step where the user sets a new password through the link (FR-04)."
+        description="The same two-card frame as signing in: email field, confirmation message, then the second step where the user sets a new password through the link (FR-04)."
+        screen="01-login-register.jpeg"
       />
     </>
   )

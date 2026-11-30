@@ -33,8 +33,16 @@ h4 {
 }
 
 h1 {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-display);
+  letter-spacing: -0.02em;
+  color: var(--color-text-strong);
+}
+
+@media (min-width: 768px) {
+  h1 {
+    font-size: var(--font-size-display);
+  }
 }
 
 h2 {
@@ -83,6 +91,9 @@ img {
 .app-shell__main {
   flex: 1;
   padding: var(--space-5) 0 var(--space-7);
+  /* the search band reaches past the container; clip rather than scroll
+     sideways. `clip` is not a scroll container, so sticky bars still work. */
+  overflow-x: clip;
 }
 
 .container {
@@ -114,10 +125,29 @@ img {
 }
 
 .navbar__brand {
-  font-weight: var(--font-weight-bold);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-display);
+  font-size: var(--font-size-lg);
+  letter-spacing: -0.01em;
   color: var(--color-text-inverse);
   text-decoration: none;
   margin-right: var(--space-4);
+}
+
+/* the square brand mark of the flow: coral tile with the initial on it */
+.navbar__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background: var(--color-coral);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-display);
 }
 
 .navbar__links {
@@ -138,7 +168,7 @@ img {
 }
 
 .navbar__link[aria-current='page'] {
-  border-bottom: 2px solid var(--color-text-inverse);
+  border-bottom: 3px solid var(--color-coral);
 }
 
 .navbar__spacer {
@@ -151,8 +181,31 @@ img {
   gap: var(--space-2);
 }
 
+/* the user chip of the flow: round initials, then the first name */
 .navbar__user {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--font-size-sm);
+  color: var(--color-text-inverse);
+  text-decoration: none;
+}
+
+.navbar__user:hover {
+  text-decoration: underline;
+}
+
+.navbar__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-weak);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .footer {
@@ -190,39 +243,104 @@ img {
   grid-template-columns: 1fr;
 }
 
-.admin-layout {
+/* the admin area of the flow: a dark rail beside the content, screens 18-25 */
+.admin-shell {
   display: grid;
-  gap: var(--space-5);
   grid-template-columns: 1fr;
+  min-height: 100vh;
 }
 
-.admin-layout__nav {
-  background: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-3);
+.admin-shell__main {
+  padding: var(--space-6) var(--container-gutter) var(--space-8);
+  min-width: 0;
 }
 
-.admin-layout__nav ul {
+.admin-rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  padding: var(--space-5) var(--space-4);
+}
+
+.admin-rail__brand {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-text-inverse);
+  text-decoration: none;
+  font-weight: var(--font-weight-display);
+  line-height: var(--line-height-tight);
+}
+
+.admin-rail__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-sm);
+  background: var(--color-coral);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-sm);
+}
+
+.admin-rail__role {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-primary-weak);
+}
+
+.admin-rail__nav ul {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
-.admin-layout__nav a {
+.admin-rail__nav a {
   display: block;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   text-decoration: none;
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-inverse);
 }
 
-.admin-layout__nav a[aria-current='page'] {
-  background: var(--color-primary-weak);
-  font-weight: var(--font-weight-medium);
+.admin-rail__nav a:hover {
+  background: var(--color-primary-hover);
+}
+
+/* the section being looked at is the one coral block in the rail */
+.admin-rail__nav a[aria-current='page'] {
+  background: var(--color-coral);
+  color: var(--color-text-strong);
+}
+
+.admin-rail__foot {
+  margin-top: auto;
+  font-size: var(--font-size-xs);
+}
+
+.admin-rail__who {
+  margin: 0 0 var(--space-1);
+  color: var(--color-primary-weak);
+}
+
+.admin-rail__signout {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 @media (min-width: 1024px) {
@@ -230,13 +348,216 @@ img {
     grid-template-columns: 256px minmax(0, 1fr);
   }
 
-  .admin-layout {
+  .admin-shell {
     grid-template-columns: 220px minmax(0, 1fr);
-    align-items: start;
   }
 
-  .admin-layout__nav ul {
+  .admin-rail__nav ul {
     flex-direction: column;
+  }
+}
+
+/* ------------------------------------------------- home page (screen 02) */
+/*
+ * The yellow band runs to both edges of the window while its content stays on
+ * the container grid. The negative margin takes it out of the container and
+ * the padding puts the content back where the rest of the page is.
+ */
+.hero {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  margin: calc(var(--space-5) * -1) calc(50% - 50vw) var(--space-6);
+  padding: var(--space-6) max(var(--container-gutter), calc(50vw - var(--container-max) / 2))
+    var(--space-5);
+}
+
+.hero__title {
+  margin: 0 0 var(--space-4);
+}
+
+.home-grid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: 1fr;
+}
+
+.home-grid__main {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+}
+
+.home-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.home-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.home-panel__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.home-panel__body {
+  margin: var(--space-3) 0 0;
+}
+
+.home-panel__owner {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.home-health {
+  margin-top: var(--space-6);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.home-health h2 {
+  font-size: var(--font-size-base);
+}
+
+/* ------------------------------------------------- sign in (screen 01) */
+.auth {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.auth__title {
+  margin: 0 0 var(--space-2);
+}
+
+.auth__subtitle {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.auth__cards {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+.auth__card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+}
+
+/* the card that only invites: the flow marks it with the coral edge */
+.auth__card--other {
+  border-top-color: var(--color-coral);
+}
+
+.auth__card-title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-lg);
+}
+
+.auth__aside {
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* ------------------------------------------- filter chips (screens 15, 23) */
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.segmented__item {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: var(--space-2) var(--space-4);
+  min-height: var(--touch-target);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.segmented__item:hover {
+  border-color: var(--color-primary);
+}
+
+.segmented__item[aria-pressed='true'] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-inverse);
+  font-weight: var(--font-weight-medium);
+}
+
+.segmented__count {
+  opacity: 0.8;
+}
+
+/* ------------------------------------------ admin figures (screen 18) */
+.stat-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.stat-card__label {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
+.stat-card__value {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-display);
+  line-height: var(--line-height-tight);
+  color: var(--color-text-strong);
+}
+
+.stat-card__note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.stat-card__note--up {
+  color: var(--color-success);
+}
+
+.stat-card__note--down {
+  color: var(--color-danger);
+}
+
+.placeholder__screen {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 900px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .auth__cards {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -264,6 +585,18 @@ img {
 
 .btn--primary {
   background: var(--color-primary);
+  color: var(--color-text-inverse);
+}
+
+/* the one action a screen is about: coral with plum text, never white on coral */
+.btn--accent {
+  background: var(--color-coral);
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-bold);
+}
+
+.btn--accent:hover:not(:disabled) {
+  background: var(--color-coral-strong);
   color: var(--color-text-inverse);
 }
 
@@ -425,11 +758,41 @@ img {
   color: var(--color-accent);
 }
 
-.search-bar {
+.search-bar--panel {
   background: var(--color-surface-alt);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
+}
+
+/* on the home page the search is the yellow band itself, with no box round it */
+.search-bar--band .search-bar__tabs {
+  gap: var(--space-5);
+  border-bottom: 1px solid rgba(42, 15, 46, 0.2);
+  margin-bottom: var(--space-4);
+}
+
+.search-bar__tab {
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  padding: var(--space-2) 0;
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.search-bar__tab[aria-selected='true'] {
+  border-bottom-color: var(--color-coral);
+  font-weight: var(--font-weight-bold);
+}
+
+.search-bar--band .input,
+.search-bar--band .select {
+  background: var(--color-surface);
+  border-color: var(--color-surface);
 }
 
 .search-bar__tabs {

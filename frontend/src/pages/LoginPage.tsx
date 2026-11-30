@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/auth-context'
-import { Button, ErrorMessage, FormField, Input, PageHeader } from '../components'
+import { AuthShell, Button, ErrorMessage, FormField, Input } from '../components'
 
 /**
- * Log in (Figure 3, UC-02). Field errors come from the backend validation map,
- * the 401 message comes from the backend envelope.
+ * Log in (design flow screen 01, UC-02). Field errors come from the backend
+ * validation map, the 401 message comes from the backend envelope.
  */
 export function LoginPage() {
   const { login } = useAuth()
@@ -41,8 +41,18 @@ export function LoginPage() {
   }
 
   return (
-    <div className="container--narrow">
-      <PageHeader title="Log in" subtitle="Use your account to book, plan trips and write reviews." />
+    <AuthShell
+      title="Sign in to plan and book"
+      subtitle="Your trips, bookings and saved searches stay with your account."
+      formTitle="I have an account"
+      other={{
+        title: 'Create an account',
+        body: 'It takes a minute. You need one to book, to plan a trip and to leave a review.',
+        to: '/register',
+        label: 'Create an account',
+        accent: true,
+      }}
+    >
       <form onSubmit={onSubmit} noValidate>
         {formError ? <ErrorMessage message={formError} /> : null}
         <FormField id="login-email" label="Email" required error={fieldErrors.email}>
@@ -68,13 +78,12 @@ export function LoginPage() {
           />
         </FormField>
         <Button type="submit" loading={submitting} block>
-          Log in
+          Sign in
         </Button>
       </form>
-      <p style={{ marginTop: 'var(--space-4)' }}>
-        <Link to="/forgot-password">Forgot your password?</Link> ·{' '}
-        <Link to="/register">Create an account</Link>
+      <p className="auth__aside">
+        <Link to="/forgot-password">Forgot your password?</Link>
       </p>
-    </div>
+    </AuthShell>
   )
 }

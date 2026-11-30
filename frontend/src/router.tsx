@@ -35,7 +35,7 @@ import {
 /**
  * Route map of the whole application (docs/ui/ui-design_v1.0.md section 4.1).
  * Public routes are open to guests, ProtectedRoute needs a token and
- * RoleRoute needs the ADMIN role (FR-06, FR-36).
+ * RoleRoute needs the ADMIN role (FR-06, FR-32).
  */
 export function AppRoutes() {
   return (
@@ -66,19 +66,23 @@ export function AppRoutes() {
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
 
-        {/* admin only */}
-        <Route element={<RoleRoute role="ADMIN" />}>
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<AdminDashboardPage />} />
-            <Route path="users" element={<AdminUsersPage />} />
-            <Route path="bookings" element={<AdminBookingsPage />} />
-            <Route path="packages" element={<AdminPackagesPage />} />
-            <Route path="activities" element={<AdminActivitiesPage />} />
-            <Route path="reviews" element={<AdminReviewsPage />} />
-          </Route>
-        </Route>
-
         <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      {/*
+        Admin only. The design flow gives the admin its own screen with a dark
+        rail instead of the traveller navbar, so this branch sits beside
+        AppLayout rather than inside it (AdminLayout brings its own main).
+      */}
+      <Route element={<RoleRoute role="ADMIN" />}>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="bookings" element={<AdminBookingsPage />} />
+          <Route path="packages" element={<AdminPackagesPage />} />
+          <Route path="activities" element={<AdminActivitiesPage />} />
+          <Route path="reviews" element={<AdminReviewsPage />} />
+        </Route>
       </Route>
     </Routes>
   )

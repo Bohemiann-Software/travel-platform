@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/auth-context'
-import { Button, ErrorMessage, FormField, Input, PageHeader, useToast } from '../components'
+import { AuthShell, Button, ErrorMessage, FormField, Input, useToast } from '../components'
 
-/** Register (Figure 3, UC-01). Password rule comes from RegisterRequest. */
+/**
+ * Register (design flow screen 01, UC-01). The password rule comes from
+ * RegisterRequest on the backend.
+ */
 export function RegisterPage() {
   const { register } = useAuth()
   const navigate = useNavigate()
@@ -46,8 +49,17 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="container--narrow">
-      <PageHeader title="Create an account" subtitle="You need an account to book and to review." />
+    <AuthShell
+      title="Sign in to plan and book"
+      subtitle="Your trips, bookings and saved searches stay with your account."
+      formTitle="Create an account"
+      other={{
+        title: 'I have an account',
+        body: 'Sign in and carry on where you left off.',
+        to: '/login',
+        label: 'Sign in',
+      }}
+    >
       <form onSubmit={onSubmit} noValidate>
         {formError ? <ErrorMessage message={formError} /> : null}
         <FormField id="reg-first" label="First name" required error={fieldErrors.firstName}>
@@ -108,13 +120,13 @@ export function RegisterPage() {
             autoComplete="tel"
           />
         </FormField>
-        <Button type="submit" loading={submitting} block>
+        <Button type="submit" variant="accent" loading={submitting} block>
           Create account
         </Button>
       </form>
-      <p style={{ marginTop: 'var(--space-4)' }}>
-        Already registered? <Link to="/login">Log in</Link>
+      <p className="auth__aside">
+        We only use your phone number for booking changes.
       </p>
-    </div>
+    </AuthShell>
   )
 }
