@@ -48,7 +48,7 @@ import java.util.function.Supplier;
  *
  * Any failure, including an exhausted retry, becomes a
  * {@link ProviderUnavailableException}; the service then answers with seeded
- * fallback data (FR-11) instead of failing the request.
+ * fallback data (FR-13) instead of failing the request.
  *
  * Amenities come from a different endpoint than availability: the rates response
  * carries no facilities, so amenityCodesFor reads the provider's static hotel

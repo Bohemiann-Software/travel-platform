@@ -22,7 +22,7 @@ import java.time.Duration;
  * application start with a provider that cannot answer.
  *
  * The mock bean always exists, because the service uses it as the fallback when
- * the real provider fails (FR-11).
+ * the real provider fails (FR-13).
  */
 @Slf4j
 @Configuration

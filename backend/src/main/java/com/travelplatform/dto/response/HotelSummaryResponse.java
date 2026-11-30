@@ -5,7 +5,7 @@ import lombok.Getter;
 
 import java.util.List;
 
-/** One row of the hotel search result (FR-12, FR-14). */
+/** One row of the hotel search result (FR-10, FR-12). */
 @Getter
 @Builder
 public class HotelSummaryResponse {

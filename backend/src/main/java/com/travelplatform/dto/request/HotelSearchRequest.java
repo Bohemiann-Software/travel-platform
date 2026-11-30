@@ -19,7 +19,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Query parameters of {@code GET /api/v1/hotels/search} (FR-12, FR-13).
+ * Query parameters of {@code GET /api/v1/hotels/search} (FR-10, FR-11).
  *
  * Setters are needed because Spring binds query parameters onto this object.
  * The city and the dates go to the provider; everything else is applied by the

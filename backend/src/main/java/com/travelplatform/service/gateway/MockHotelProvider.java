@@ -33,7 +33,7 @@ import java.util.Set;
  * tests and CI must never call a sandbox, the demo must survive a provider
  * outage or a rate limit, and development must be possible without an API key.
  * It is also the fallback the service falls back to when the real provider
- * fails, in which case the response is flagged as fallback data (FR-11).
+ * fails, in which case the response is flagged as fallback data (FR-13).
  *
  * The seeded prices are nightly, so a longer stay costs proportionally more and
  * the totals in the response stay consistent with the dates that were searched.

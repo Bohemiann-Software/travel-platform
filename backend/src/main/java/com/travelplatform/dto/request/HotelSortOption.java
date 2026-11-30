@@ -1,7 +1,7 @@
 package com.travelplatform.dto.request;
 
 /**
- * Sort orders the hotel search supports (FR-13). Price is the nightly price, so
+ * Sort orders the hotel search supports (FR-11). Price is the nightly price, so
  * stays of different lengths are comparable; rating is the average of our own
  * reviews, which is the only rating we own.
  */

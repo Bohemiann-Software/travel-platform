@@ -44,7 +44,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * Hotel search, filtering, comparison and detail (FR-12 to FR-15, UC-06).
+ * Hotel search, filtering, comparison and detail (FR-10 to FR-12, UC-06).
  *
  * The provider only answers "which hotels are available in this city for these
  * dates". Everything the user can change afterwards — filters, sorting, paging,
@@ -55,7 +55,7 @@ import java.util.stream.Collectors;
  * identical searches are served from a short-lived in-memory cache, which also
  * protects the sandbox quota (5 requests per second); a provider failure falls
  * back to the seeded data with {@code fallbackData} set instead of failing the
- * request (FR-11); and amenities are looked up only when they are needed,
+ * request (FR-13); and amenities are looked up only when they are needed,
  * because some providers serve them from a second endpoint — for a page without
  * an amenity filter that is one extra call for the twenty hotels on the page,
  * and for a filtered search it is one call per batch of hotels.

@@ -5,7 +5,7 @@ import lombok.Getter;
 
 import java.util.List;
 
-/** A hotel with every room option available for the requested stay (FR-15). */
+/** A hotel with every room option available for the requested stay (FR-12). */
 @Getter
 @Builder
 public class HotelDetailResponse {

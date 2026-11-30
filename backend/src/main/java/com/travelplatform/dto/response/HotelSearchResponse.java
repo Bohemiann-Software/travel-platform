@@ -9,7 +9,7 @@ import java.util.List;
  * A page of hotel search results.
  *
  * {@code fallbackData} is true when the external provider could not answer and
- * the page was served from seeded data (FR-11), so the user interface can say
+ * the page was served from seeded data (FR-13), so the user interface can say
  * so instead of presenting it as live availability.
  */
 @Getter

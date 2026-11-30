@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 /**
- * Hotel search and detail (FR-12 to FR-15, UC-06).
+ * Hotel search and detail (FR-10 to FR-12, UC-06).
  *
  * Public endpoints: a guest may search and open a hotel; only booking needs an
  * account (requirements v1.1, UT-01).
