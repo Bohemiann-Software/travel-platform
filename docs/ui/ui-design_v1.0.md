@@ -185,6 +185,14 @@ Figures are in `docs/ui/figures/` (SVG, low fidelity: layout and content only, n
 | [Fig 4](figures/ui-fig04-flight-search.svg) | Flight search, filter, compare, detail | 2.4 | FR-07–FR-10 / UC-05 |
 | [Fig 5](figures/ui-fig05-hotel-search.svg) | Hotel search, filter, compare | 3.2 | FR-12–FR-14 / UC-06 |
 | [Fig 6](figures/ui-fig06-hotel-detail.svg) | Hotel detail, room options | 3.2 | FR-15 / UC-06 |
+
+> **Superseded in part.** The Requirements Analysis Report (PR #24) carries its own screens, and two
+> of them cover this module: UI-03 (hotel search results) and UI-04 (hotel detail, reviews and
+> recommendations). Where the two disagree, the analysis report wins, because it is the team-wide
+> requirements artefact: the hotel detail page shows the room options as a table and keeps the
+> reviews block and the recommendation panel visible instead of hiding them behind tabs, and the
+> result card carries the external rating as a labelled chip. The implementation in the hotel pages
+> follows UI-03 and UI-04; Figures 5 and 6 here stay as the layout and component reference.
 | [Fig 7](figures/ui-fig07-package-list.svg) | Package browse and search | 4.2 | FR-16 / UC-07 |
 | [Fig 8](figures/ui-fig08-package-detail.svg) | Package detail | 4.2 | FR-17 / UC-07 |
 | [Fig 9](figures/ui-fig09-itinerary-planner.svg) | Trip list, day planner, print view | 5.2 | FR-20–FR-23 / UC-09 |
