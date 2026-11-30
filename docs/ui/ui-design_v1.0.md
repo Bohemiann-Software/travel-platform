@@ -204,7 +204,7 @@ pages, which matches FR-45 and FR-57.
 /flights                  flight search             public
 /flights/:offerId         flight detail             public
 /hotels                   hotel search              public
-/hotels/:id               hotel detail              public
+/hotels/:source/:externalId  hotel detail           public
 /packages                 package list              public
 /packages/:id             package detail            public
 /login /register          auth                      public
@@ -217,6 +217,11 @@ pages, which matches FR-45 and FR-57.
 /admin/packages  /admin/activities  /admin/reviews   ADMIN only
 *                         404                        public
 ```
+
+A provider hotel is addressed by its source and the provider's own identifier rather than by a
+numeric id, because a hotel row exists in our database only after its first local use
+(ER v1.3, decision 2). The stay travels in the query string, so the detail page prices the same
+nights the result list showed.
 
 ## 5. Responsive rules
 
