@@ -150,3 +150,49 @@ export function detailHref(hotel: HotelSummary, query: HotelSearchQuery): string
     hotel.externalId,
   )}?${params.toString()}`
 }
+
+/** "Sun 16 - Wed 19 Mar 2027 - 3 nights - 1 adult", as the stay bar shows it. */
+export function stayLabel(query: HotelSearchQuery, nights: number): string {
+  const format = (iso: string) => {
+    const date = new Date(iso)
+    return Number.isNaN(date.getTime())
+      ? iso
+      : date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+  }
+  const guests = `${query.adults} adult${query.adults === 1 ? '' : 's'}`
+  const rooms = query.rooms > 1 ? ` · ${query.rooms} rooms` : ''
+  return `${format(query.checkIn)} – ${format(query.checkOut)} · ${nights} night${
+    nights === 1 ? '' : 's'
+  } · ${guests}${rooms}`
+}
+
+/**
+ * Link to the side-by-side comparison. The chosen stays travel in the URL as
+ * `source:externalId` pairs together with the stay, so the comparison is
+ * shareable and survives a reload, exactly like the result page.
+ */
+export function compareHref(hotels: HotelSummary[], query: HotelSearchQuery): string {
+  const params = new URLSearchParams({
+    ids: hotels.map((hotel) => `${hotel.source}:${hotel.externalId}`).join(','),
+    checkIn: query.checkIn,
+    checkOut: query.checkOut,
+    adults: String(query.adults),
+    rooms: String(query.rooms),
+  })
+  if (query.currency) params.set('currency', query.currency)
+  if (query.city) params.set('city', query.city)
+  return `/hotels/compare?${params.toString()}`
+}
+
+/** Reads the `ids` parameter of the comparison page back into provider pairs. */
+export function parseCompareIds(params: URLSearchParams): { source: string; externalId: string }[] {
+  return (params.get('ids') ?? '')
+    .split(',')
+    .map((pair) => pair.trim())
+    .filter(Boolean)
+    .map((pair) => {
+      const [source, ...rest] = pair.split(':')
+      return { source, externalId: rest.join(':') }
+    })
+    .filter((pair) => pair.source && pair.externalId)
+}

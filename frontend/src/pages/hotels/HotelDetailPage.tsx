@@ -1,16 +1,14 @@
+import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   Badge,
   Button,
-  Card,
   EmptyState,
   ErrorMessage,
   ModulePlaceholder,
   PageHeader,
   PriceTag,
   Skeleton,
-  Stars,
-  Table,
   useToast,
 } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
@@ -18,30 +16,39 @@ import { AMENITY_LABELS } from '../../api/types'
 import { BOARD_TYPE_LABELS, getHotelOffers, type RoomOffer } from '../../api/hotels'
 import { defaultStay, nightsBetween } from './hotel-search-params'
 
+function formatDate(iso: string): string {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime())
+    ? iso
+    : date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
 function formatDeadline(value?: string | null): string | null {
   if (!value) return null
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleDateString(undefined, { dateStyle: 'medium' })
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 }
 
 /**
- * Hotel detail with its room options, reviews and recommendations
- * (FR-15, UC-06; screen UI-04 of the Requirements Analysis Report).
+ * Hotel detail with its room options (FR-15, UC-06).
  *
- * The layout follows UI-04: room options as a table, the reviews block under
- * it and the recommendations as a side panel. Reviews (WBS-12.2) and
+ * The layout follows the design flow: photos, what the stay includes, the
+ * rooms table for the chosen dates, the booking rail on the right that adds up
+ * the stay, then reviews and similar stays. Reviews (WBS-12.2) and
  * recommendations (WBS-9.1) belong to other members, so their place is held
- * open rather than filled with something that would have to be thrown away.
+ * open instead of being filled with something that would be thrown away.
  *
  * The stay comes from the query string, because availability and prices only
- * mean something for specific dates; opening the page without dates falls back
- * to the same default stay the search page uses.
+ * mean something for specific dates.
  */
 export function HotelDetailPage() {
   const { source = '', externalId = '' } = useParams()
   const [searchParams] = useSearchParams()
   const { showToast } = useToast()
+  // null means "nothing picked yet", and then the cheapest room is the chosen
+  // one, which is what the design flow shows when the page opens
+  const [chosenOfferId, setChosenOfferId] = useState<string | null>(null)
 
   const stay = defaultStay()
   const checkIn = searchParams.get('checkIn') || stay.checkIn
@@ -55,13 +62,13 @@ export function HotelDetailPage() {
     [source, externalId, checkIn, checkOut, adults, rooms, currency],
   )
 
-  const nights = detail.data?.nights ?? nightsBetween(checkIn, checkOut)
   const hotel = detail.data
+  const nights = hotel?.nights ?? nightsBetween(checkIn, checkOut)
 
   if (detail.loading) {
     return (
       <>
-        <PageHeader title="Hotel" subtitle="Loading room options…" />
+        <PageHeader title="Stay" subtitle="Loading room options…" />
         <Skeleton lines={6} height={18} />
       </>
     )
@@ -70,10 +77,10 @@ export function HotelDetailPage() {
   if (detail.error) {
     return (
       <>
-        <PageHeader title="Hotel" />
+        <PageHeader title="Stay" />
         <ErrorMessage message={detail.error} onRetry={detail.reload} />
         <p style={{ marginTop: 'var(--space-4)' }}>
-          <Link to="/hotels">Back to hotel search</Link>
+          <Link to="/hotels">Back to hotel results</Link>
         </p>
       </>
     )
@@ -82,29 +89,40 @@ export function HotelDetailPage() {
   if (!hotel) {
     return (
       <>
-        <PageHeader title="Hotel" />
+        <PageHeader title="Stay" />
         <EmptyState
-          title="This hotel has no availability for the selected dates"
+          title="This stay has no availability for the selected dates"
           description="Try a different stay."
-          action={<Link to="/hotels">Back to hotel search</Link>}
+          action={<Link to="/hotels">Back to hotel results</Link>}
         />
       </>
     )
   }
 
+  const chosen: RoomOffer | undefined =
+    hotel.rooms.find((room) => room.offerId === chosenOfferId) ?? hotel.rooms[0]
   const ourAverage = hotel.ourRating?.average ?? null
+  const searchBack = `/hotels?city=${encodeURIComponent(hotel.city ?? '')}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${adults}&rooms=${rooms}&currency=${currency}`
 
   return (
     <>
-      <PageHeader
-        title={`${hotel.name}${hotel.city ? ` (${hotel.city})` : ''}`}
-        subtitle={[hotel.address, hotel.countryCode].filter(Boolean).join(', ')}
-        actions={
-          <Link to="/hotels" className="btn btn--secondary btn--sm">
-            Back to search
-          </Link>
-        }
-      />
+      <p className="breadcrumb">
+        <Link to={searchBack}>Hotels in {hotel.city ?? 'this city'}</Link> / {hotel.name}
+      </p>
+
+      <h1>{hotel.name}</h1>
+      <p className="hotel-head__meta">
+        {hotel.address ? <span>{hotel.address}</span> : null}
+        {hotel.stars ? <span>{hotel.stars} stars</span> : null}
+        <span>
+          {ourAverage === null
+            ? 'No reviews from completed bookings yet'
+            : `${ourAverage.toFixed(1)} from ${hotel.ourRating.count} reviews of completed bookings`}
+        </span>
+        {hotel.providerRating ? (
+          <Badge tone="info">External score {hotel.providerRating.toFixed(1)}</Badge>
+        ) : null}
+      </p>
 
       {hotel.fallbackData ? (
         <div className="error-message" role="status" style={{ marginBottom: 'var(--space-4)' }}>
@@ -115,139 +133,188 @@ export function HotelDetailPage() {
         </div>
       ) : null}
 
+      <div className="gallery">
+        <div className="gallery__item gallery__item--main">
+          {hotel.mainPhotoUrl ? (
+            <img src={hotel.mainPhotoUrl} alt={`${hotel.name}, main photo from the provider`} />
+          ) : (
+            <span>No photo from the provider</span>
+          )}
+        </div>
+        <div className="gallery__item">
+          {hotel.thumbnailUrl ? (
+            <img src={hotel.thumbnailUrl} alt="" />
+          ) : (
+            <span>Room photo</span>
+          )}
+        </div>
+        <div className="gallery__item">
+          <span>More photos are not in the provider response we store</span>
+        </div>
+      </div>
+
+      <section aria-labelledby="includes">
+        <h2 id="includes">What this stay includes</h2>
+        {hotel.amenities.length === 0 ? (
+          <p className="field__hint">
+            The provider did not report facilities we can map. Codes without a match are ignored
+            rather than guessed.
+          </p>
+        ) : (
+          <ul className="amenity-row">
+            {hotel.amenities.map((code) => (
+              <li key={code}>{AMENITY_LABELS[code as keyof typeof AMENITY_LABELS] ?? code}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <div className="hotel-detail">
         <div className="hotel-detail__main">
-          <section aria-labelledby="room-options">
-            <h2 id="room-options">Room options</h2>
-            <p className="field__hint">
-              {checkIn} to {checkOut} · {nights} night{nights === 1 ? '' : 's'} · {adults} adult
-              {adults === 1 ? '' : 's'} · {rooms} room{rooms === 1 ? '' : 's'}
-              {hotel.stars ? (
-                <>
-                  {' · '}
-                  <Stars value={hotel.stars} label={`${hotel.stars} star hotel`} />
-                </>
-              ) : null}
-            </p>
+          <section aria-labelledby="rooms">
+            <h2 id="rooms">
+              Rooms for {formatDate(checkIn)} – {formatDate(checkOut)} · {nights} night
+              {nights === 1 ? '' : 's'}
+            </h2>
 
-            <Table<RoomOffer>
-              caption={`Room options at ${hotel.name}`}
-              rows={hotel.rooms}
-              keyOf={(room) => room.offerId}
-              emptyTitle="No room option is available for these dates"
-              columns={[
-                { key: 'room', header: 'Room', render: (room) => room.roomName },
-                {
-                  key: 'board',
-                  header: 'Board',
-                  render: (room) => BOARD_TYPE_LABELS[room.boardType],
-                },
-                {
-                  key: 'cancellation',
-                  header: 'Cancellation',
-                  render: (room) => {
-                    const deadline = formatDeadline(room.freeCancellationUntil)
-                    return room.refundable ? (
-                      <Badge tone="success">
-                        Refundable{deadline ? ` until ${deadline}` : ''}
-                      </Badge>
-                    ) : (
-                      <Badge tone="warning">Non-refundable</Badge>
-                    )
-                  },
-                },
-                {
-                  key: 'price',
-                  header: 'Price',
-                  render: (room) => (
-                    <>
-                      <PriceTag
-                        amount={room.totalAmount}
-                        currency={room.currency}
-                        unit={`total, ${nights} night${nights === 1 ? '' : 's'}`}
-                      />
-                      <span className="room-row__nightly">
-                        <PriceTag
-                          amount={room.nightlyAmount}
-                          currency={room.currency}
-                          unit="per night"
-                        />
-                      </span>
-                    </>
-                  ),
-                },
-                {
-                  key: 'book',
-                  header: 'Book',
-                  render: (room) => (
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        showToast(
-                          `Booking starts with the booking pages (WBS-6.2). Offer ${room.offerId.slice(0, 12)}… is carried through.`,
-                          'info',
-                        )
-                      }
-                    >
-                      Book
-                    </Button>
-                  ),
-                },
-              ]}
-            />
-          </section>
-
-          <section aria-labelledby="hotel-amenities" style={{ marginTop: 'var(--space-5)' }}>
-            <h2 id="hotel-amenities">Amenities</h2>
-            {hotel.amenities.length === 0 ? (
-              <p className="field__hint">
-                The provider did not report amenities we can map. Codes without a match are ignored
-                rather than guessed.
-              </p>
+            {hotel.rooms.length === 0 ? (
+              <EmptyState title="No room option is available for these dates" />
             ) : (
-              <p className="hotel-row__amenities">
-                {hotel.amenities.map((code) => (
-                  <Badge key={code} tone="muted">
-                    {AMENITY_LABELS[code as keyof typeof AMENITY_LABELS] ?? code}
-                  </Badge>
-                ))}
-              </p>
+              <div className="table-wrap">
+                <table className="table">
+                  <caption className="visually-hidden">Room options at {hotel.name}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Room</th>
+                      <th scope="col">Sleeps</th>
+                      <th scope="col">Conditions</th>
+                      <th scope="col">Per night</th>
+                      <th scope="col">
+                        {nights} night{nights === 1 ? '' : 's'}
+                      </th>
+                      <th scope="col">Choose</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {hotel.rooms.map((room) => {
+                      const deadline = formatDeadline(room.freeCancellationUntil)
+                      const isChosen = room.offerId === chosen?.offerId
+                      return (
+                        <tr key={room.offerId} className={isChosen ? 'is-chosen' : undefined}>
+                          <td data-label="Room">
+                            {room.roomName}
+                            <span className="stay-row__per">
+                              {BOARD_TYPE_LABELS[room.boardType]}
+                            </span>
+                          </td>
+                          <td data-label="Sleeps">{room.maxOccupancy ?? '—'}</td>
+                          <td data-label="Conditions">
+                            {room.refundable
+                              ? `Free cancellation${deadline ? ` until ${deadline}` : ''}`
+                              : 'Non-refundable'}
+                          </td>
+                          <td data-label="Per night">
+                            <PriceTag amount={room.nightlyAmount} currency={room.currency} />
+                          </td>
+                          <td data-label={`${nights} nights`}>
+                            <PriceTag amount={room.totalAmount} currency={room.currency} />
+                          </td>
+                          <td data-label="Choose">
+                            <label className="choice">
+                              <input
+                                type="radio"
+                                name="room"
+                                value={room.offerId}
+                                checked={isChosen}
+                                onChange={() => setChosenOfferId(room.offerId)}
+                              />
+                              <span>{isChosen ? 'Chosen' : 'Choose'}</span>
+                            </label>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
 
-          <section aria-labelledby="hotel-reviews" style={{ marginTop: 'var(--space-5)' }}>
-            <h2 id="hotel-reviews">
-              Reviews{' '}
-              <Badge tone="success">
-                Our travelers:{' '}
-                {ourAverage === null ? 'no reviews yet' : `${ourAverage.toFixed(1)} / 5 (${hotel.ourRating.count})`}
-              </Badge>{' '}
-              {hotel.providerRating ? (
-                <Badge tone="info">External: {hotel.providerRating.toFixed(1)}</Badge>
-              ) : null}
-            </h2>
+          <section aria-labelledby="reviews" style={{ marginTop: 'var(--space-6)' }}>
+            <h2 id="reviews">Reviews</h2>
+            <p className="rating-big">{ourAverage === null ? '—' : ourAverage.toFixed(1)}</p>
+            <p className="field__hint">
+              {ourAverage === null
+                ? 'Our own reviews start once travellers with a completed booking write them.'
+                : `of 5 · ${hotel.ourRating.count} reviews from completed bookings`}
+              {hotel.providerRating
+                ? ` · the provider's own score is ${hotel.providerRating.toFixed(1)} and is a different number`
+                : ''}
+            </p>
             <ModulePlaceholder
               wbs="WBS-12.2"
               owner="Mehmet Berkay Balcı"
-              title="Review list and review form"
-              description="Screen UI-04 of the Requirements Analysis Report: the published reviews, our own average and the review form, which appears only for a traveller with a completed booking (FR-55 to FR-57)."
+              title="Review list, rating breakdown and review form"
+              description="The design flow shows the average, the 5 to 1 breakdown and the reviews with the room and the stay date, plus the form for a traveller with a completed booking (FR-55 to FR-57)."
               nextSteps={[
-                'The two rating chips above are already in place and stay separate',
-                'The hotel is addressed by source and externalId, as in the URL of this page',
+                'The average above is ours; the provider score stays separate',
+                'The rating breakdown needs counts per star from the reviews endpoint',
               ]}
             />
           </section>
         </div>
 
-        <aside className="hotel-detail__rail" aria-labelledby="recommended">
-          <Card header={<h2 id="recommended">Recommended for you</h2>}>
+        <aside className="hotel-detail__rail">
+          <div className="booking-rail">
+            <h2 style={{ fontSize: 'var(--font-size-lg)' }}>Your stay</h2>
+            <p className="booking-rail__chosen">
+              {formatDate(checkIn)} → {formatDate(checkOut)} · {adults} adult
+              {adults === 1 ? '' : 's'} · {rooms} room{rooms === 1 ? '' : 's'}
+            </p>
+
+            {chosen ? (
+              <>
+                <p className="booking-rail__chosen" style={{ marginTop: 'var(--space-3)' }}>
+                  <b>{chosen.roomName}</b>
+                  <br />
+                  {nights} × <PriceTag amount={chosen.nightlyAmount} currency={chosen.currency} />
+                </p>
+                <p className="booking-rail__total">
+                  <span>Total</span>
+                  <PriceTag amount={chosen.totalAmount} currency={chosen.currency} />
+                </p>
+                <p className="booking-rail__note">
+                  {chosen.refundable
+                    ? 'Free cancellation applies to this room; the exact deadline is in the table.'
+                    : 'This room is non-refundable.'}{' '}
+                  Provider offers are short-lived, so the price is confirmed again when the booking
+                  starts.
+                </p>
+                <Button
+                  variant="accent"
+                  block
+                  onClick={() =>
+                    showToast(
+                      `Booking starts with the booking pages (WBS-6.2). Offer ${chosen.offerId.slice(0, 12)}… is carried through.`,
+                      'info',
+                    )
+                  }
+                >
+                  Book this room
+                </Button>
+              </>
+            ) : null}
+          </div>
+
+          <div style={{ marginTop: 'var(--space-4)' }}>
+            <h2 style={{ fontSize: 'var(--font-size-lg)' }}>Similar stays you may like</h2>
             <ModulePlaceholder
               wbs="WBS-9.1"
               owner="Deniz Sipahi"
               title="Recommendations"
-              description="Screen UI-04: hotels and packages ranked for this traveller by cosine similarity, each with its match score (FR-45)."
+              description="The design flow shows similar stays with their nightly price next to the booking box, ranked for this traveller (FR-45)."
             />
-          </Card>
+          </div>
         </aside>
       </div>
     </>

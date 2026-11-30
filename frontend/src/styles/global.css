@@ -1593,3 +1593,341 @@ img {
     align-items: start;
   }
 }
+
+/* ======================================================================
+   Patterns taken from the team design flow (Bohemia Travel Flow):
+   hotel results, hotel detail and compare hotels.
+   ====================================================================== */
+
+/* stay summary band: the search collapses into one yellow line */
+.stay-bar {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-5);
+}
+
+.stay-bar__city {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-display);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.stay-bar__detail {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.stay-bar__actions {
+  margin-left: auto;
+}
+
+.stay-bar .btn--secondary {
+  background: transparent;
+  border-color: var(--color-accent-text);
+  color: var(--color-accent-text);
+}
+
+/* sort as tabs above the list */
+.sort-tabs {
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-3);
+  overflow-x: auto;
+}
+
+.sort-tabs__tab {
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: var(--space-2) 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sort-tabs__tab[aria-pressed='true'] {
+  color: var(--color-text-strong);
+  border-bottom-color: var(--color-coral);
+}
+
+.result-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-3);
+}
+
+/* one stay row: initials tile, name, rating, board, price, compare */
+.stay-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.stay-row--selected {
+  background: var(--color-highlight);
+  border-color: var(--color-accent);
+}
+
+.stay-row__tile {
+  width: 64px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-weight-display);
+  letter-spacing: 0.04em;
+  overflow: hidden;
+}
+
+.stay-row__tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stay-row__name {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.stay-row__name a {
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.stay-row__name a:hover {
+  text-decoration: underline;
+}
+
+.stay-row__where,
+.stay-row__board {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.stay-row__price {
+  font-weight: var(--font-weight-display);
+  font-size: var(--font-size-lg);
+  white-space: nowrap;
+}
+
+.stay-row__per {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 768px) {
+  .stay-row {
+    grid-template-columns: 64px minmax(0, 1fr) 120px 150px 130px 110px;
+  }
+
+  .stay-row__price {
+    text-align: right;
+  }
+}
+
+/* the compare bar that follows the page */
+.compare-bar {
+  position: sticky;
+  bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-4);
+  box-shadow: var(--shadow-md);
+}
+
+.compare-bar__count {
+  font-weight: var(--font-weight-bold);
+}
+
+.compare-bar__names {
+  font-size: var(--font-size-sm);
+  color: var(--color-primary-weak);
+}
+
+.compare-bar__actions {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* detail page */
+.breadcrumb {
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.breadcrumb a {
+  color: var(--color-purple);
+}
+
+.hotel-head__meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  margin: 0 0 var(--space-4);
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 110px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.gallery__item {
+  background: var(--color-muted-weak);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  overflow: hidden;
+}
+
+.gallery__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gallery__item--main {
+  grid-row: span 2;
+}
+
+.gallery__item--more {
+  background: var(--color-primary);
+  color: var(--color-accent);
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-weight-bold);
+}
+
+@media (min-width: 768px) {
+  .gallery {
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-auto-rows: 120px;
+  }
+}
+
+.amenity-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.amenity-row li {
+  margin: 0;
+}
+
+.amenity-row__missing {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+/* booking rail */
+.booking-rail {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.booking-rail__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-top: 1px solid var(--color-border);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-display);
+}
+
+.booking-rail__note {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.booking-rail__chosen {
+  font-size: var(--font-size-sm);
+}
+
+/* rating distribution */
+.rating-distribution {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  font-size: var(--font-size-xs);
+  margin: 0 0 var(--space-4);
+}
+
+.rating-distribution__bar {
+  background: var(--color-muted-weak);
+  border-radius: var(--radius-pill);
+  height: 8px;
+  overflow: hidden;
+}
+
+.rating-distribution__fill {
+  background: var(--color-primary);
+  height: 100%;
+}
+
+.rating-big {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-display);
+  line-height: 1;
+}
+
+/* compare page: the better value in a row is highlighted */
+.table td.is-better {
+  background: var(--color-highlight);
+  font-weight: var(--font-weight-bold);
+}

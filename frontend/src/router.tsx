@@ -5,6 +5,7 @@ import { RoleRoute } from './auth/RoleRoute'
 import { HomePage } from './pages/HomePage'
 import { HotelSearchPage } from './pages/hotels/HotelSearchPage'
 import { HotelDetailPage } from './pages/hotels/HotelDetailPage'
+import { HotelComparePage } from './pages/hotels/HotelComparePage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ForbiddenPage, NotFoundPage } from './pages/StatusPages'
@@ -46,6 +47,7 @@ export function AppRoutes() {
         <Route path="/flights" element={<FlightSearchPage />} />
         <Route path="/flights/:offerId" element={<FlightDetailPage />} />
         <Route path="/hotels" element={<HotelSearchPage />} />
+        <Route path="/hotels/compare" element={<HotelComparePage />} />
         {/* a provider hotel is identified by source + the provider's own id;
             the local numeric id only exists once the hotel is stored */}
         <Route path="/hotels/:source/:externalId" element={<HotelDetailPage />} />
