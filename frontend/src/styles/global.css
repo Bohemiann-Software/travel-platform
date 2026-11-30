@@ -1390,3 +1390,220 @@ img {
     flex: 0 0 40%;
   }
 }
+
+/* ---------------------------------------------------------------- hotels (WBS-3.2) */
+.hotel-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-3);
+}
+
+.hotel-row__media {
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hotel-row__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hotel-row__no-photo {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.hotel-row__name {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.hotel-row__name a {
+  text-decoration: none;
+}
+
+.hotel-row__name a:hover {
+  text-decoration: underline;
+}
+
+.hotel-row__meta,
+.hotel-row__room {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.hotel-row__ratings {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-2);
+}
+
+.hotel-row__provider {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.hotel-row__amenities {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-2);
+  align-items: center;
+}
+
+.hotel-row__more {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.hotel-row__price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
+.hotel-row__total {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.hotel-row__level {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 1px;
+}
+
+.hotel-row__compare {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.hotel-detail {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.hotel-detail__media {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hotel-detail__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hotel-detail__stay {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+  margin-top: var(--space-1);
+}
+
+.room-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.room-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.room-row__name {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-base);
+}
+
+.room-row__meta {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.room-row__price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.room-row__nightly {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 768px) {
+  .hotel-row {
+    grid-template-columns: 180px minmax(0, 1fr) 200px;
+    align-items: start;
+  }
+
+  .hotel-row__price {
+    align-items: flex-end;
+    text-align: right;
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .room-row {
+    grid-template-columns: minmax(0, 1fr) 220px;
+    align-items: center;
+  }
+
+  .room-row__price {
+    align-items: flex-end;
+    text-align: right;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hotel-detail {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}

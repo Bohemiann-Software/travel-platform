@@ -3,6 +3,8 @@ import { AdminLayout, AppLayout } from './components'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { RoleRoute } from './auth/RoleRoute'
 import { HomePage } from './pages/HomePage'
+import { HotelSearchPage } from './pages/hotels/HotelSearchPage'
+import { HotelDetailPage } from './pages/hotels/HotelDetailPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ForbiddenPage, NotFoundPage } from './pages/StatusPages'
@@ -13,8 +15,6 @@ import {
   FlightDetailPage,
   FlightSearchPage,
   ForgotPasswordPage,
-  HotelDetailPage,
-  HotelSearchPage,
   PackageDetailPage,
   PackageListPage,
   ProfilePage,
@@ -46,7 +46,9 @@ export function AppRoutes() {
         <Route path="/flights" element={<FlightSearchPage />} />
         <Route path="/flights/:offerId" element={<FlightDetailPage />} />
         <Route path="/hotels" element={<HotelSearchPage />} />
-        <Route path="/hotels/:hotelId" element={<HotelDetailPage />} />
+        {/* a provider hotel is identified by source + the provider's own id;
+            the local numeric id only exists once the hotel is stored */}
+        <Route path="/hotels/:source/:externalId" element={<HotelDetailPage />} />
         <Route path="/packages" element={<PackageListPage />} />
         <Route path="/packages/:packageId" element={<PackageDetailPage />} />
         <Route path="/login" element={<LoginPage />} />
