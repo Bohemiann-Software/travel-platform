@@ -33,6 +33,7 @@
 | 0.9.5 | 2026-12-01 | Sections 2.4 and 3.6 brought in step with the shell built to the design flow: two frames rather than one (the admin branch renders in AdminLayout, beside AppLayout), the four components the flow added, and the rule that a page with no endpoint yet names its owner instead of showing invented rows. |
 | 0.9.6 | 2026-12-01 | New section 3.7 writes down the shared provider abstraction asked for by open item 2, as the five rules the hotels module already runs on, with what is generic and what stays per module. The open item now waits only on the flights module adopting it. |
 | 0.9.7 | 2026-12-01 | Section 4.2 records what a sweep of all eighteen branches found: the five migrations that exist, and the three merge-order facts that follow from them, including that a later-arriving V2 fails Flyway validation on a database that already ran a timestamped migration. |
+| 0.9.8 | 2026-12-01 | Section 3.3 records the descriptive-content capability added to the hotels module, which closes three of the gaps the design flow screens recorded: why it is a separate call, why it is cached on its own key, why its failure never fails the page, and why the provider HTML is stripped at the gateway. |
 
 ## References
 
@@ -380,7 +381,14 @@ classDiagram
     class HotelProvider {
         <<interface>>
         +List~HotelOffer~ searchByCity(HotelSearchQuery)
-        +HotelOffer findOffer(String externalId, HotelSearchQuery)
+        +List~HotelOffer~ findRoomOffers(String externalId, HotelSearchQuery)
+        +Map~String,Set~ amenityCodesFor(Collection~String~)
+        +Optional~HotelContent~ contentFor(String externalId)
+    }
+    class HotelContent {
+        +String description
+        +List~HotelImage~ images
+        +List~Landmark~ landmarks
     }
     class LiteApiHotelProvider {
         -RestClient client
@@ -433,6 +441,21 @@ Design notes:
    cancellation types. **[input: Berkay — WBS-2.2 shared client]**
 3. Filtering, sorting and comparison happen in the service, not in the provider and not in the
    controller: price range, our own rating, star rating, amenity codes and board type (FR-11).
+3a. **Descriptive content is a second optional capability.** `contentFor` returns the hotel's
+   description, its photographs and the landmarks near it, from a third provider endpoint
+   (`GET /data/hotel`) that is static: it does not depend on the stay. Three consequences follow,
+   and they are the reason it is not simply more fields on `HotelOffer`:
+   - it is called only on the detail path, so a search stays two calls;
+   - it is cached under the hotel id rather than the search key, so changing the dates on the
+     detail page does not fetch it again;
+   - a failure is treated as "no content", not as a failed request. The rooms are the page and the
+     gallery is decoration, so the detail is still served one section lighter. This is the same
+     default-method shape as `amenityCodesFor` (section 3.7, rule 5): a provider without
+     descriptive content is still a valid provider.
+
+   The provider writes its description as HTML. It is third-party text, so it is reduced to plain
+   paragraphs at the gateway: the frontend never renders someone else's markup, and a page cannot
+   be changed by whatever a hotel puts into its own profile.
 4. `priceLevel` follows ER decision 20 applied to the nightly price: with *n* hotels in the result
    set and *c* hotels cheaper per night, the level is `1 + floor(5 × c / n)`, so hotel and package
    price levels mean the same thing to the user.
