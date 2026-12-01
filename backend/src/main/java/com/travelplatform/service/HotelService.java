@@ -1,5 +1,6 @@
 package com.travelplatform.service;
 
+import com.travelplatform.service.gateway.model.HotelContent;
 import com.travelplatform.config.HotelProperties;
 import com.travelplatform.dto.request.HotelSearchRequest;
 import com.travelplatform.dto.request.HotelSortOption;
@@ -73,6 +74,12 @@ public class HotelService {
     private final HotelProperties properties;
     private final Clock clock;
     private final Map<String, CachedOffers> cache = new ConcurrentHashMap<>();
+
+    /**
+     * Descriptive content does not depend on the stay, so it is cached on its
+     * own key and survives a change of dates on the detail page.
+     */
+    private final Map<String, CachedContent> contentCache = new ConcurrentHashMap<>();
 
     @Autowired
     public HotelService(HotelProvider provider,
@@ -227,6 +234,7 @@ public class HotelService {
                 ratingFor(stored.orElse(null)),
                 amenitiesFor(List.of(first)).getOrDefault(first.externalId(), Set.of()),
                 roomResponses,
+                contentFor(externalId),
                 nights,
                 fallbackData);
     }
@@ -493,7 +501,41 @@ public class HotelService {
         };
     }
 
+    /**
+     * The description, photographs and landmarks of a hotel, or nothing.
+     *
+     * The page is built to work without any of it, so a provider that does not
+     * supply content and a provider that cannot be reached are treated the
+     * same way here: the detail is still served, one section lighter. Failing
+     * the whole page because a photograph gallery could not be fetched would
+     * be the wrong trade.
+     */
+    private HotelContent contentFor(String externalId) {
+        Instant now = clock.instant();
+        CachedContent cached = contentCache.get(externalId);
+        if (cached != null && cached.expiresAt().isAfter(now)) {
+            return cached.content();
+        }
+        HotelContent content;
+        try {
+            content = provider.contentFor(externalId).orElse(HotelContent.empty());
+        } catch (ProviderUnavailableException unavailable) {
+            log.warn("Hotel provider {} returned no content for hotel {}: {}",
+                    provider.source(), externalId, unavailable.getMessage());
+            return HotelContent.empty();
+        }
+        long ttlMinutes = properties.getCacheTtlMinutes();
+        if (ttlMinutes > 0) {
+            contentCache.put(externalId,
+                    new CachedContent(content, now.plusSeconds(ttlMinutes * 60)));
+        }
+        return content;
+    }
+
     private record ProviderResult(List<HotelOffer> offers, boolean fallbackData) {
+    }
+
+    private record CachedContent(HotelContent content, Instant expiresAt) {
     }
 
     private record CachedOffers(List<HotelOffer> offers, Instant expiresAt, boolean fallbackData) {

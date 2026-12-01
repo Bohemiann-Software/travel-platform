@@ -1,0 +1,125 @@
+{
+  "data": {
+    "id": "lp2b66a",
+    "name": "Ramada by Wyndham Istanbul Old City",
+    "hotelDescription": "<p><strong>Convenient Location:</strong> Located just next to Fındıkzade Tram Stop, Ramada Istanbul offers easy access to transportation for guests to explore the city.</p><p><strong>Comfortable Rooms:</strong> The air-conditioned rooms at Ramada by Wyndham Istanbul Old City are elegantly decorated, equipped with modern amenities, and some even feature a spacious seating area for relaxation.</p><p><strong>Dining and Services:</strong> Guests can enjoy a daily buffet breakfast at The Marmara Restaurant and unwind with a variety of local and international drinks. The hotel also provides 24-hour front desk, car rental, and tour desk services for a hassle-free stay.</p><p>Ready to experience comfort and convenience at Ramada by Wyndham Istanbul Old City? Book your stay now for a memorable trip to Istanbul!</p>",
+    "hotelImages": [
+      {
+        "url": "https://static.cupid.travel/hotels/585044076.jpg",
+        "urlHd": "https://static.cupid.travel/hotels/585044076.jpg",
+        "caption": "building",
+        "order": 0,
+        "defaultImage": true
+      },
+      {
+        "url": "https://static.cupid.travel/hotels/151519142.jpg",
+        "urlHd": "https://static.cupid.travel/hotels/151519142.jpg",
+        "caption": "",
+        "order": 0,
+        "defaultImage": false
+      },
+      {
+        "url": "https://static.cupid.travel/hotels/576339250.jpg",
+        "urlHd": "https://static.cupid.travel/hotels/576339250.jpg",
+        "caption": "",
+        "order": 0,
+        "defaultImage": false
+      },
+      {
+        "url": "https://static.cupid.travel/hotels/576339243.jpg",
+        "urlHd": "https://static.cupid.travel/hotels/576339243.jpg",
+        "caption": "",
+        "order": 0,
+        "defaultImage": false
+      },
+      {
+        "url": "https://static.cupid.travel/hotels/264460057.jpg",
+        "urlHd": "https://static.cupid.travel/hotels/264460057.jpg",
+        "caption": "",
+        "order": 0,
+        "defaultImage": false
+      },
+      {
+        "url": "https://static.cupid.travel/hotels/576337068.jpg",
+        "urlHd": "https://static.cupid.travel/hotels/576337068.jpg",
+        "caption": "",
+        "order": 0,
+        "defaultImage": false
+      }
+    ],
+    "main_photo": "https://static.cupid.travel/hotels/585044076.jpg",
+    "thumbnail": "https://static.cupid.travel/hotels/thumbnail/585044076.jpg",
+    "city": "Istanbul",
+    "country": "tr",
+    "address": "Turgut Özal Millet Caddesi 82, Fındıkzade",
+    "starRating": 4,
+    "location": {
+      "latitude": 41.011973,
+      "longitude": 28.940587
+    },
+    "rating": 9.1,
+    "reviewCount": 3554,
+    "poi": [
+      {
+        "name": "Hagia Sophia (Ayasofya)",
+        "category": "landmark",
+        "distanceKm": 3.2,
+        "importance": "iconic"
+      },
+      {
+        "name": "Blue Mosque (Sultanahmet Camii)",
+        "category": "religious",
+        "distanceKm": 3.2,
+        "importance": "iconic"
+      },
+      {
+        "name": "Topkapı Palace",
+        "category": "museum",
+        "distanceKm": 3.3,
+        "importance": "iconic"
+      },
+      {
+        "name": "Süleymaniye Mosque",
+        "category": "religious",
+        "distanceKm": 0.9,
+        "importance": "major"
+      },
+      {
+        "name": "Grand Bazaar (Kapalıçarşı)",
+        "category": "shopping",
+        "distanceKm": 2,
+        "importance": "major"
+      },
+      {
+        "name": "Taksim Square & İstiklal Street",
+        "category": "district",
+        "distanceKm": 4,
+        "importance": "major"
+      },
+      {
+        "name": "Galata Tower",
+        "category": "landmark",
+        "distanceKm": 4.2,
+        "importance": "major"
+      },
+      {
+        "name": "Istanbul Airport (IST)",
+        "category": "airport",
+        "distanceKm": 40,
+        "importance": "major"
+      },
+      {
+        "name": "Vezneciler Metro Station (M2)",
+        "category": "transit",
+        "distanceKm": 0.7,
+        "importance": "notable"
+      },
+      {
+        "name": "Spice Bazaar (Mısır Çarşısı) / Eminönü",
+        "category": "shopping",
+        "distanceKm": 3.1,
+        "importance": "notable"
+      }
+    ]
+  }
+}

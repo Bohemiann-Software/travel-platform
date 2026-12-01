@@ -18,6 +18,7 @@ import com.travelplatform.service.gateway.HotelProvider;
 import com.travelplatform.service.gateway.MockHotelProvider;
 import com.travelplatform.service.gateway.ProviderUnavailableException;
 import com.travelplatform.service.gateway.model.BoardType;
+import com.travelplatform.service.gateway.model.HotelContent;
 import com.travelplatform.service.gateway.model.HotelOffer;
 import com.travelplatform.service.gateway.model.HotelSearchQuery;
 import org.junit.jupiter.api.BeforeEach;
@@ -479,5 +480,100 @@ class HotelServiceTest {
                 .thenReturn(Optional.of(existing));
 
         assertThat(service().ensureStored(offer, (short) 3)).isSameAs(existing);
+    }
+    @Test
+    @DisplayName("detail carries the description, the gallery and the nearest landmarks")
+    void detailCarriesTheDescriptiveContent() {
+        HotelProvider described = new ContentProvider(seeded, new HotelContent(
+                "A small hotel beside the tram stop.",
+                List.of(new HotelContent.HotelImage("https://img.example/1.jpg", "building"),
+                        new HotelContent.HotelImage("https://img.example/2.jpg", null)),
+                List.of(new HotelContent.Landmark("Hagia Sophia", "landmark", 3.2))));
+        HotelService service = serviceWith(described);
+        String externalId = service.search(request().city("Bodrum").build())
+                .getContent().get(0).getExternalId();
+
+        HotelDetailResponse detail =
+                service.getDetail("MOCK", externalId, CHECK_IN, CHECK_OUT, 2, 1, "EUR");
+
+        assertThat(detail.getDescription()).isEqualTo("A small hotel beside the tram stop.");
+        assertThat(detail.getImages()).hasSize(2);
+        assertThat(detail.getImages().get(0).getCaption()).isEqualTo("building");
+        assertThat(detail.getLandmarks()).singleElement()
+                .satisfies(landmark -> assertThat(landmark.getName()).isEqualTo("Hagia Sophia"));
+    }
+
+    @Test
+    @DisplayName("a provider that cannot supply content still gets a detail page")
+    void contentFailureDoesNotFailTheDetailPage() {
+        ContentProvider unavailable = new ContentProvider(seeded, null);
+        unavailable.failContent = true;
+        HotelService service = serviceWith(unavailable);
+        String externalId = service.search(request().city("Bodrum").build())
+                .getContent().get(0).getExternalId();
+
+        HotelDetailResponse detail =
+                service.getDetail("MOCK", externalId, CHECK_IN, CHECK_OUT, 2, 1, "EUR");
+
+        // the rooms are the page; the gallery is decoration, and it is the only thing missing
+        assertThat(detail.getRooms()).isNotEmpty();
+        assertThat(detail.getDescription()).isNull();
+        assertThat(detail.getImages()).isEmpty();
+        assertThat(detail.getLandmarks()).isEmpty();
+        assertThat(detail.isFallbackData()).isFalse();
+    }
+
+    @Test
+    @DisplayName("content does not depend on the stay, so changing the dates does not refetch it")
+    void cachesContentAcrossStays() {
+        ContentProvider counting = new ContentProvider(seeded,
+                new HotelContent("text", List.of(), List.of()));
+        properties.setCacheTtlMinutes(5);
+        HotelService service = serviceWith(counting);
+        String externalId = service.search(request().city("Bodrum").build())
+                .getContent().get(0).getExternalId();
+
+        service.getDetail("MOCK", externalId, CHECK_IN, CHECK_OUT, 2, 1, "EUR");
+        service.getDetail("MOCK", externalId, CHECK_IN.plusDays(7), CHECK_OUT.plusDays(7), 2, 1, "EUR");
+
+        assertThat(counting.contentCalls.get()).isEqualTo(1);
+    }
+
+    /** A provider with descriptive content, which can also be made to fail on it. */
+    private static final class ContentProvider implements HotelProvider {
+
+        private final MockHotelProvider seeded;
+        private final HotelContent content;
+        private final AtomicInteger contentCalls = new AtomicInteger();
+        private boolean failContent;
+
+        private ContentProvider(MockHotelProvider seeded, HotelContent content) {
+            this.seeded = seeded;
+            this.content = content;
+        }
+
+        @Override
+        public String source() {
+            return "MOCK";
+        }
+
+        @Override
+        public List<HotelOffer> searchByCity(HotelSearchQuery query) {
+            return seeded.searchByCity(query);
+        }
+
+        @Override
+        public List<HotelOffer> findRoomOffers(String externalId, HotelSearchQuery query) {
+            return seeded.findRoomOffers(externalId, query);
+        }
+
+        @Override
+        public Optional<HotelContent> contentFor(String externalId) {
+            contentCalls.incrementAndGet();
+            if (failContent) {
+                throw new ProviderUnavailableException("503 Service Unavailable");
+            }
+            return Optional.ofNullable(content);
+        }
     }
 }

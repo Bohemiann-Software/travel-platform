@@ -3,6 +3,7 @@ package com.travelplatform.service.gateway;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.config.HotelProperties;
 import com.travelplatform.service.gateway.model.BoardType;
+import com.travelplatform.service.gateway.model.HotelContent;
 import com.travelplatform.service.gateway.model.HotelOffer;
 import com.travelplatform.service.gateway.model.HotelSearchQuery;
 import org.junit.jupiter.api.DisplayName;
@@ -12,6 +13,7 @@ import org.springframework.core.io.ClassPathResource;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -152,5 +154,74 @@ class LiteApiHotelProviderTest {
         assertThat(BoardType.fromProviderCode("AI")).isEqualTo(BoardType.ALL_INCLUSIVE);
         assertThat(BoardType.fromProviderCode("something-new")).isEqualTo(BoardType.UNKNOWN);
         assertThat(BoardType.fromProviderCode(null)).isEqualTo(BoardType.UNKNOWN);
+    }
+    // ------------------------------------------------- descriptive content
+
+    private LiteApiHotelProvider.StaticContent content() throws Exception {
+        try (InputStream stream = new ClassPathResource(
+                "fixtures/liteapi_hotel_content_sample.json").getInputStream()) {
+            return objectMapper.readValue(stream,
+                    LiteApiHotelProvider.StaticContentResponse.class).data();
+        }
+    }
+
+    @Test
+    @DisplayName("the captured content response maps onto description, gallery and landmarks")
+    void mapsTheCapturedContent() throws Exception {
+        HotelContent mapped = provider.toContent(content());
+
+        assertThat(mapped.description()).isNotBlank();
+        assertThat(mapped.images()).isNotEmpty();
+        assertThat(mapped.images()).allSatisfy(image ->
+                assertThat(image.url()).startsWith("http"));
+        assertThat(mapped.landmarks()).isNotEmpty();
+    }
+
+    @Test
+    @DisplayName("the provider HTML never reaches the response")
+    void stripsTheProviderMarkup() throws Exception {
+        String raw = content().hotelDescription();
+        assertThat(raw).contains("<p>");
+
+        String text = provider.toContent(content()).description();
+
+        assertThat(text).doesNotContain("<").doesNotContain(">").doesNotContain("&nbsp;");
+        assertThat(text).contains("Convenient Location");
+    }
+
+    @Test
+    @DisplayName("landmarks come back nearest first, so the page can show the closest one")
+    void sortsLandmarksByDistance() throws Exception {
+        List<HotelContent.Landmark> landmarks = provider.toContent(content()).landmarks();
+
+        assertThat(landmarks).isSortedAccordingTo(
+                Comparator.comparing(HotelContent.Landmark::distanceKm));
+        assertThat(landmarks.get(0).distanceKm())
+                .isLessThanOrEqualTo(landmarks.get(landmarks.size() - 1).distanceKm());
+    }
+
+    @Test
+    @DisplayName("the gallery is capped, because the provider returns dozens of photographs")
+    void capsTheGallery() throws Exception {
+        HotelProperties small = new HotelProperties();
+        small.setMaxImages(2);
+        small.setMaxLandmarks(3);
+        LiteApiHotelProvider capped = new LiteApiHotelProvider(null, small);
+
+        HotelContent mapped = capped.toContent(content());
+
+        assertThat(mapped.images()).hasSize(2);
+        assertThat(mapped.landmarks()).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("a hotel with no description, pictures or landmarks maps to empty content")
+    void toleratesAnEmptyContentResponse() {
+        HotelContent mapped = provider.toContent(
+                new LiteApiHotelProvider.StaticContent("lp123", null, null, null));
+
+        assertThat(mapped.description()).isNull();
+        assertThat(mapped.images()).isEmpty();
+        assertThat(mapped.landmarks()).isEmpty();
     }
 }

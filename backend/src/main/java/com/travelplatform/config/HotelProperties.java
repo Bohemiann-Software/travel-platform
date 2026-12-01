@@ -57,6 +57,12 @@ public class HotelProperties {
     /** Hotels per amenity lookup call; the provider takes a list of hotel ids. */
     private int facilityBatchSize = 50;
 
+    /** Photographs kept from the provider gallery; it returns dozens per hotel. */
+    private int maxImages = 24;
+
+    /** Nearby landmarks kept, nearest first. */
+    private int maxLandmarks = 6;
+
     public boolean isLiteApiConfigured() {
         return apiKey != null && !apiKey.isBlank();
     }

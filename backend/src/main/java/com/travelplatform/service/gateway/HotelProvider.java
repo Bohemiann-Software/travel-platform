@@ -1,11 +1,13 @@
 package com.travelplatform.service.gateway;
 
+import com.travelplatform.service.gateway.model.HotelContent;
 import com.travelplatform.service.gateway.model.HotelOffer;
 import com.travelplatform.service.gateway.model.HotelSearchQuery;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -53,5 +55,22 @@ public interface HotelProvider {
      */
     default Map<String, Set<String>> amenityCodesFor(Collection<String> externalIds) {
         return Map.of();
+    }
+
+    /**
+     * Description, photographs and nearby landmarks of one hotel, which the
+     * detail page shows around the room options.
+     *
+     * This is a second optional capability, declared the same way as
+     * {@code amenityCodesFor}: a provider that has no descriptive content
+     * returns {@link Optional#empty()} rather than inventing any, and nothing
+     * above the gateway has to ask which provider it is talking to. The detail
+     * page is built to work without it, so the service treats a failure here
+     * as "no content" rather than as a failed request.
+     *
+     * @throws ProviderUnavailableException when the provider cannot be reached
+     */
+    default Optional<HotelContent> contentFor(String externalId) {
+        return Optional.empty();
     }
 }

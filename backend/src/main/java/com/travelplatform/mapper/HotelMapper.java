@@ -1,5 +1,8 @@
 package com.travelplatform.mapper;
 
+import com.travelplatform.service.gateway.model.HotelContent;
+import com.travelplatform.dto.response.HotelImageResponse;
+import com.travelplatform.dto.response.LandmarkResponse;
 import com.travelplatform.dto.response.HotelDetailResponse;
 import com.travelplatform.dto.response.HotelOfferResponse;
 import com.travelplatform.dto.response.HotelSummaryResponse;
@@ -73,8 +76,10 @@ public class HotelMapper {
                                                 RatingResponse ourRating,
                                                 Set<String> amenityCodes,
                                                 List<HotelOfferResponse> rooms,
+                                                HotelContent content,
                                                 long nights,
                                                 boolean fallbackData) {
+        HotelContent safeContent = content == null ? HotelContent.empty() : content;
         return HotelDetailResponse.builder()
                 .hotelId(hotelId)
                 .source(offer.source())
@@ -91,6 +96,20 @@ public class HotelMapper {
                 .providerReviewCount(offer.providerReviewCount())
                 .amenities(sortedCodes(amenityCodes))
                 .rooms(rooms)
+                .description(safeContent.description())
+                .images(safeContent.images().stream()
+                        .map(image -> HotelImageResponse.builder()
+                                .url(image.url())
+                                .caption(image.caption())
+                                .build())
+                        .toList())
+                .landmarks(safeContent.landmarks().stream()
+                        .map(landmark -> LandmarkResponse.builder()
+                                .name(landmark.name())
+                                .category(landmark.category())
+                                .distanceKm(landmark.distanceKm())
+                                .build())
+                        .toList())
                 .nights(nights)
                 .fallbackData(fallbackData)
                 .build();

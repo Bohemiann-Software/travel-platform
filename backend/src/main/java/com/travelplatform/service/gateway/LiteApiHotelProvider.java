@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.config.HotelProperties;
 import com.travelplatform.service.gateway.model.BoardType;
+import com.travelplatform.service.gateway.model.HotelContent;
 import com.travelplatform.service.gateway.model.HotelOffer;
 import com.travelplatform.service.gateway.model.HotelSearchQuery;
 import com.travelplatform.service.gateway.model.RoomOffer;
@@ -150,6 +151,97 @@ public class LiteApiHotelProvider implements HotelProvider {
             }
         }
         return codesByHotel;
+    }
+
+    /**
+     * Description, photographs and nearby landmarks of one hotel, from the
+     * provider's static content endpoint.
+     *
+     * This is a third endpoint, and it is called only from the detail page: a
+     * search stays two calls. The content does not depend on the stay, which
+     * is why it is a separate call rather than more fields on an offer.
+     */
+    @Override
+    public Optional<HotelContent> contentFor(String externalId) {
+        if (externalId == null || externalId.isBlank()) {
+            return Optional.empty();
+        }
+        StaticContentResponse response = withRetry("GET /data/hotel", () -> restClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/data/hotel")
+                        .queryParam("hotelId", externalId)
+                        .build())
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, clientResponse) -> {
+                    throw new RetryableProviderException(
+                            "LiteAPI answered " + clientResponse.getStatusCode());
+                })
+                .body(StaticContentResponse.class));
+
+        if (response == null || response.data() == null) {
+            return Optional.empty();
+        }
+        HotelContent content = toContent(response.data());
+        return content.description() == null
+                && content.images().isEmpty()
+                && content.landmarks().isEmpty()
+                ? Optional.empty()
+                : Optional.of(content);
+    }
+
+    /** Visible for testing: the provider's static content mapped onto ours. */
+    HotelContent toContent(StaticContent data) {
+        List<HotelContent.HotelImage> images = Optional.ofNullable(data.hotelImages())
+                .orElse(List.of())
+                .stream()
+                .filter(image -> image != null && image.url() != null && !image.url().isBlank())
+                .sorted(Comparator.comparing(
+                        image -> image.order() == null ? Integer.MAX_VALUE : image.order()))
+                .limit(properties.getMaxImages())
+                .map(image -> new HotelContent.HotelImage(image.url(), captionOf(image)))
+                .toList();
+
+        List<HotelContent.Landmark> landmarks = Optional.ofNullable(data.poi())
+                .orElse(List.of())
+                .stream()
+                .filter(poi -> poi != null && poi.name() != null && poi.distanceKm() != null)
+                .sorted(Comparator.comparing(Poi::distanceKm))
+                .limit(properties.getMaxLandmarks())
+                .map(poi -> new HotelContent.Landmark(poi.name(), poi.category(), poi.distanceKm()))
+                .toList();
+
+        return new HotelContent(plainText(data.hotelDescription()), images, landmarks);
+    }
+
+    /**
+     * The provider writes its description as HTML. It is third-party text, so
+     * it is turned into plain paragraphs here rather than handed to the
+     * browser as markup: the frontend never has to render someone else's HTML,
+     * and a page cannot be changed by whatever a hotel puts in its profile.
+     */
+    static String plainText(String html) {
+        if (html == null || html.isBlank()) {
+            return null;
+        }
+        String text = html
+                .replaceAll("(?i)<\\s*br\\s*/?>", " ")
+                .replaceAll("(?i)</\\s*(p|div|li|h[1-6])\\s*>", "\n\n")
+                .replaceAll("<[^>]+>", " ")
+                .replace("&nbsp;", " ")
+                .replace("&amp;", "&")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replaceAll("[ \\t]+", " ")
+                .replaceAll(" ?\n ?", "\n")
+                .replaceAll("\n{3,}", "\n\n")
+                .trim();
+        return text.isEmpty() ? null : text;
+    }
+
+    private static String captionOf(Image image) {
+        String caption = image.caption();
+        return caption == null || caption.isBlank() ? null : caption.trim();
     }
 
     /** Visible for testing: facility ids to our amenity codes, unknown ids dropped. */
@@ -446,6 +538,25 @@ public class LiteApiHotelProvider implements HotelProvider {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record FacilityMap(Map<String, String> facilities) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record StaticContentResponse(StaticContent data) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record StaticContent(String id,
+                         String hotelDescription,
+                         List<Image> hotelImages,
+                         List<Poi> poi) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Image(String url, String caption, Integer order) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Poi(String name, String category, Double distanceKm) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

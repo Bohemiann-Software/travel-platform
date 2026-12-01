@@ -27,6 +27,15 @@ public class HotelDetailResponse {
 
     private List<String> amenities;
 
+    /** Plain text; the provider's HTML is stripped at the gateway. */
+    private String description;
+
+    /** Gallery, in the provider's own order, first picture first. */
+    private List<HotelImageResponse> images;
+
+    /** What is near the hotel, nearest first. */
+    private List<LandmarkResponse> landmarks;
+
     /** Room options, cheapest first. */
     private List<HotelOfferResponse> rooms;
 
