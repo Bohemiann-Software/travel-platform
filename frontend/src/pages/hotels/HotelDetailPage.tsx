@@ -31,6 +31,17 @@ function formatDeadline(value?: string | null): string | null {
 }
 
 /**
+ * The provider reports distances in kilometres with one decimal. Below a
+ * kilometre a traveller thinks in metres, so say it that way.
+ */
+function formatDistance(distanceKm?: number | null): string {
+  if (distanceKm === null || distanceKm === undefined) return ''
+  return distanceKm < 1
+    ? `${Math.round(distanceKm * 1000)} m`
+    : `${distanceKm.toFixed(1)} km`
+}
+
+/**
  * Hotel detail with its room options (FR-12, UC-06).
  *
  * The layout follows the design flow: photos, what the stay includes, the
@@ -102,6 +113,15 @@ export function HotelDetailPage() {
   const chosen: RoomOffer | undefined =
     hotel.rooms.find((room) => room.offerId === chosenOfferId) ?? hotel.rooms[0]
   const ourAverage = hotel.ourRating?.average ?? null
+  // the provider gallery when there is one, otherwise the two photos a search returns
+  const gallery =
+    hotel.images && hotel.images.length > 0
+      ? hotel.images
+      : [hotel.mainPhotoUrl, hotel.thumbnailUrl]
+          .filter((url): url is string => Boolean(url))
+          .map((url) => ({ url, caption: null }))
+  const landmarks = hotel.landmarks ?? []
+  const nearest = landmarks[0]
   const searchBack = `/hotels?city=${encodeURIComponent(hotel.city ?? '')}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${adults}&rooms=${rooms}&currency=${currency}`
 
   return (
@@ -113,6 +133,11 @@ export function HotelDetailPage() {
       <h1>{hotel.name}</h1>
       <p className="hotel-head__meta">
         {hotel.address ? <span>{hotel.address}</span> : null}
+        {nearest ? (
+          <span>
+            {formatDistance(nearest.distanceKm)} from {nearest.name}
+          </span>
+        ) : null}
         {hotel.stars ? <span>{hotel.stars} stars</span> : null}
         <span>
           {ourAverage === null
@@ -134,24 +159,58 @@ export function HotelDetailPage() {
       ) : null}
 
       <div className="gallery">
-        <div className="gallery__item gallery__item--main">
-          {hotel.mainPhotoUrl ? (
-            <img src={hotel.mainPhotoUrl} alt={`${hotel.name}, main photo from the provider`} />
-          ) : (
+        {gallery.length === 0 ? (
+          <div className="gallery__item gallery__item--main">
             <span>No photo from the provider</span>
-          )}
-        </div>
-        <div className="gallery__item">
-          {hotel.thumbnailUrl ? (
-            <img src={hotel.thumbnailUrl} alt="" />
-          ) : (
-            <span>Room photo</span>
-          )}
-        </div>
-        <div className="gallery__item">
-          <span>More photos are not in the provider response we store</span>
-        </div>
+          </div>
+        ) : (
+          gallery.slice(0, 3).map((image, index) => (
+            <div
+              key={image.url}
+              className={`gallery__item${index === 0 ? ' gallery__item--main' : ''}`}
+            >
+              <img
+                src={image.url}
+                alt={
+                  image.caption
+                    ? `${hotel.name}: ${image.caption}`
+                    : `${hotel.name}, photo ${index + 1}`
+                }
+                loading={index === 0 ? undefined : 'lazy'}
+              />
+              {/* the flow puts the count on the last tile, so the rest are reachable */}
+              {index === 2 && gallery.length > 3 ? (
+                <span className="gallery__count">All {gallery.length} photos</span>
+              ) : null}
+            </div>
+          ))
+        )}
       </div>
+
+      {hotel.description ? (
+        <section aria-labelledby="about" className="hotel-about">
+          <h2 id="about">About this stay</h2>
+          {hotel.description
+            .split('\n')
+            .filter((paragraph) => paragraph.trim() !== '')
+            .map((paragraph) => (
+              <p key={paragraph.slice(0, 40)}>{paragraph}</p>
+            ))}
+        </section>
+      ) : null}
+
+      {landmarks.length > 0 ? (
+        <section aria-labelledby="nearby">
+          <h2 id="nearby">What is nearby</h2>
+          <ul className="amenity-row">
+            {landmarks.map((landmark) => (
+              <li key={landmark.name}>
+                {landmark.name} · {formatDistance(landmark.distanceKm)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section aria-labelledby="includes">
         <h2 id="includes">What this stay includes</h2>

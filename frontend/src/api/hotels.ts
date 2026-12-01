@@ -94,6 +94,19 @@ export interface HotelSearchResult {
   fallbackData: boolean
 }
 
+/** One photograph of the hotel; the caption becomes the alt text. */
+export interface HotelImage {
+  url: string
+  caption?: string | null
+}
+
+/** Something near the hotel, with the distance the provider reports. */
+export interface Landmark {
+  name: string
+  category?: string | null
+  distanceKm?: number | null
+}
+
 export interface HotelDetail {
   hotelId: number | null
   source: string
@@ -109,6 +122,12 @@ export interface HotelDetail {
   providerRating?: number | null
   providerReviewCount?: number | null
   amenities: string[]
+  /** Plain text: the backend strips the provider's HTML before it reaches us. */
+  description?: string | null
+  /** Gallery in the provider's own order; empty when it supplies none. */
+  images?: HotelImage[] | null
+  /** Nearest first. */
+  landmarks?: Landmark[] | null
   /** Room options, cheapest first. */
   rooms: RoomOffer[]
   nights: number

@@ -194,3 +194,84 @@ describe('HotelDetailPage', () => {
     expect(screen.getByRole('link', { name: 'Back to hotel results' })).toBeInTheDocument()
   })
 })
+
+describe('HotelDetailPage descriptive content', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the provider gallery, the description and what is nearby', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(
+          detail({
+            description: 'A small hotel beside the tram stop.\n\nBreakfast is included.',
+            images: [
+              { url: 'https://img.example/1.jpg', caption: 'building' },
+              { url: 'https://img.example/2.jpg', caption: 'lobby' },
+              { url: 'https://img.example/3.jpg', caption: null },
+              { url: 'https://img.example/4.jpg', caption: null },
+            ],
+            landmarks: [
+              { name: 'Süleymaniye Mosque', category: 'religious', distanceKm: 0.9 },
+              { name: 'Hagia Sophia', category: 'landmark', distanceKm: 3.2 },
+            ],
+          }),
+        ),
+      ),
+    )
+
+    renderPage()
+
+    // the caption becomes the alt text, so the gallery still means something unseen
+    expect(await screen.findByAltText(/building/)).toBeInTheDocument()
+    expect(screen.getByAltText(/lobby/)).toBeInTheDocument()
+    // three tiles are shown and the rest are counted, as the flow draws it
+    expect(screen.getByText('All 4 photos')).toBeInTheDocument()
+
+    expect(screen.getByText('A small hotel beside the tram stop.')).toBeInTheDocument()
+    expect(screen.getByText('Breakfast is included.')).toBeInTheDocument()
+
+    // the nearest one is named under the title, in metres below a kilometre
+    expect(screen.getByText('900 m from Süleymaniye Mosque')).toBeInTheDocument()
+    const nearby = screen.getByRole('region', { name: 'What is nearby' })
+    expect(within(nearby).getByText(/Hagia Sophia · 3.2 km/)).toBeInTheDocument()
+  })
+
+  it('falls back to the search photos and hides the empty sections', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(
+          detail({
+            mainPhotoUrl: 'https://img.example/main.jpg',
+            thumbnailUrl: 'https://img.example/thumb.jpg',
+            description: null,
+            images: [],
+            landmarks: [],
+          }),
+        ),
+      ),
+    )
+
+    renderPage()
+
+    expect(await screen.findByAltText(/Bosphorus Palace Hotel, photo 1/)).toBeInTheDocument()
+    expect(screen.queryByText(/All \d+ photos/)).not.toBeInTheDocument()
+    // a section with nothing in it is not shown at all, rather than shown empty
+    expect(screen.queryByRole('region', { name: 'About this stay' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'What is nearby' })).not.toBeInTheDocument()
+  })
+
+  it('says so when the provider has no photograph at all', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse(detail({ images: [], landmarks: [] }))),
+    )
+
+    renderPage()
+
+    expect(await screen.findByText('No photo from the provider')).toBeInTheDocument()
+  })
+})
