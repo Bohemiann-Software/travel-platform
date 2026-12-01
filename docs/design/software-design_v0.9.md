@@ -32,6 +32,7 @@
 | 0.9.4 | 2026-12-01 | Section 3.5 split into one empty subsection per module, each with the six headings its owner has to fill and the UI screen it has to serve, so the inputs due on 2026-12-02 arrive in the same shape and no two people edit the same lines. |
 | 0.9.5 | 2026-12-01 | Sections 2.4 and 3.6 brought in step with the shell built to the design flow: two frames rather than one (the admin branch renders in AdminLayout, beside AppLayout), the four components the flow added, and the rule that a page with no endpoint yet names its owner instead of showing invented rows. |
 | 0.9.6 | 2026-12-01 | New section 3.7 writes down the shared provider abstraction asked for by open item 2, as the five rules the hotels module already runs on, with what is generic and what stays per module. The open item now waits only on the flights module adopting it. |
+| 0.9.7 | 2026-12-01 | Section 4.2 records what a sweep of all eighteen branches found: the five migrations that exist, and the three merge-order facts that follow from them, including that a later-arriving V2 fails Flyway validation on a database that already ran a timestamped migration. |
 
 ## References
 
@@ -820,7 +821,7 @@ from this report.
 | `V2__create_bookings.sql` | `bookings` with status check, exclusive arc and indexes | open branch (Anıl); still on the old numeric name |
 | `V202611201003__email_create_email_notifications.sql` | email notifications | open PR #25 (Deniz) |
 | `V202611290030__hotels_create_hotels.sql` | `hotels`, `amenities`, `hotel_amenities`, seeded amenity codes | open PR #23 (İnci) |
-| `V202611301449__package_create_schema.sql` | `packages`, `package_hotels`, `package_activities` | open branch (Cumali); needs `hotels` and `activities` to exist first |
+| `V202611301449__package_create_schema.sql` | `packages`, `package_hotels`, `package_activities` | branch only (Cumali); PR #26 was closed by its author on 2026-11-30 until the gaps are filled. Needs `hotels` and `activities` to exist first |
 | later | itinerary, payments, reviews, preferences, activities | per module |
 
 Names follow the team rule `V<yyyyMMddHHmm>__<module>_<description>.sql` (ER v1.3, glossary v1.2);
@@ -829,11 +830,22 @@ between open branches, which is why the hotels migration was renamed from `V3__c
 before review. A migration may still change while its pull request is open; once merged it is never
 edited and a new migration is added instead.
 
-Two ordering facts follow from the table and matter for integration: the packages schema has a
-foreign key to `hotels`, so the hotels migration must merge first (the timestamps already order them
-that way), and the packages schema also references `activities`, which no migration on any branch
-creates yet — that table has to arrive with the admin or packages module before a clean database can
-be built end to end.
+**Merge order is not free.** A sweep of all eighteen branches on 2026-12-01 found the five
+migrations above and nothing else, and three facts follow from them:
+
+1. The packages schema has a foreign key to `hotels`, so **the hotels migration (PR #23) must merge
+   before the packages one**. The timestamps already order them that way, so this costs nothing as
+   long as the pull requests merge in that order too.
+2. The packages schema also references `activities`, and **no migration on any branch creates that
+   table**. The packages branch commit says it uses the existing hotels and activities tables; the
+   hotels one exists, the activities one does not. Whoever merges first has to bring it, which
+   makes it a decision for the packages and administration owners rather than an oversight to fix
+   silently.
+3. `V2__create_bookings.sql` sorts **below** every timestamped migration. Flyway applies by version
+   and `spring.flyway.out-of-order` is left at its default of `false`, so on a database that has
+   already applied a `V2026…` migration a later-arriving `V2` fails validation instead of running.
+   A fresh database is fine. So either the bookings migration merges before the timestamped ones,
+   or it is renamed to the team rule, which is the cheaper of the two and is already asked for.
 
 ### 4.3 Additions this report requests on the ER diagram
 
