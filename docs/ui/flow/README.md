@@ -50,15 +50,16 @@ packages and reviews. A booking row opens a detail view; a package opens an edit
 
 ## What the screens need that the API does not return yet
 
-Found while building the hotel screens. Each one is a decision for the module owner, not a defect:
+Found while building the hotel screens. Each one is a decision for the module owner, not a defect.
+Three of them were closed on 2026-12-01 and are struck through; the rest are open.
 
 | The screen shows | We have | Needed from |
 | :-- | :-- | :-- |
-| Distance from the centre ("0.3 km from centre") and the district | city and street address only | hotels API (WBS-3.1) + provider geo data |
-| A photo gallery with "All 24 photos" | one main photo and one thumbnail | hotels API; the provider returns more |
-| Room size, bed type ("18 m², balcony, queen bed") | room name and occupancy | provider rate fields, hotels API |
-| Sold-out rooms shown greyed out | only available rooms are returned | hotels API |
-| A description paragraph | nothing | provider static data, hotels API |
+| ~~Distance from the centre and the district~~ | **closed**: the nearest landmark is named under the hotel title and the rest are listed, from the provider's own distances | hotels API (WBS-3.1) |
+| ~~A photo gallery with "All 24 photos"~~ | **closed**: the provider gallery, three tiles and the count, with the provider caption as alt text | hotels API (WBS-3.1) |
+| Room size, bed type ("18 m², balcony, queen bed") | room name and occupancy. **Checked on 2026-12-01 and not closable:** the rates response carries neither, and the room ids in the content response do not match the rate room ids, so the two cannot be joined reliably | provider, then hotels API |
+| Sold-out rooms shown greyed out | only available rooms are returned by the provider | provider, then hotels API |
+| ~~A description paragraph~~ | **closed**: the provider description, with its HTML stripped at the gateway so no third-party markup is rendered | hotels API (WBS-3.1) |
 | Rating breakdown 5 to 1 with counts | an average and a count | reviews API (WBS-12.1) |
 | "Reviews from completed bookings" count | the same count, once reviews exist | reviews API (WBS-12.1) |
 | "We hold this price for 2 hours" | provider offers expire, we do not hold | booking API (WBS-6.1) decision |
