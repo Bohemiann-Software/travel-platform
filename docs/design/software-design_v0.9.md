@@ -34,6 +34,7 @@
 | 0.9.6 | 2026-12-01 | New section 3.7 writes down the shared provider abstraction asked for by open item 2, as the five rules the hotels module already runs on, with what is generic and what stays per module. The open item now waits only on the flights module adopting it. |
 | 0.9.7 | 2026-12-01 | Section 4.2 records what a sweep of all eighteen branches found: the five migrations that exist, and the three merge-order facts that follow from them, including that a later-arriving V2 fails Flyway validation on a database that already ran a timestamped migration. |
 | 0.9.8 | 2026-12-01 | Section 3.3 records the descriptive-content capability added to the hotels module, which closes three of the gaps the design flow screens recorded: why it is a separate call, why it is cached on its own key, why its failure never fails the page, and why the provider HTML is stripped at the gateway. |
+| 0.9.9 | 2026-12-01 | The Requirements Analysis Report merged to `main`, so it is no longer cited as a draft. Open item 8 updated: `main` now carries three requirement documents side by side, which makes deleting the superseded ones urgent rather than tidy. |
 
 ## References
 
@@ -41,13 +42,13 @@
 | :-- | :-- | :-- |
 | R1 | Project Plan | v1.1 |
 | R2 | Project Charter | v1.1 |
-| R3 | Requirements Specification (`docs/requirements-spec-v1.1.md`) — superseded by R9 for requirement ids | v1.1 |
+| R3 | Requirements Specification (`docs/requirements-spec-v1.1.md`) — superseded by R9 for requirement ids; still on `main`, see open item 8 | v1.1 |
 | R4 | Glossary (`docs/glossary_v1.2.md`) | v1.2 |
 | R5 | ER Diagram (`docs/er/er-diagram_v1.3.md`) | v1.3 |
 | R6 | Travel API Research (`docs/WBS-2.1-Travel_API Research/travel-api-research_v1.0.md`) | v1.0 |
 | R7 | UI Design (`docs/ui/ui-design_v1.0.md`) | v1.0 |
 | R8 | Backend architecture rules (`.agents/rules/backend_architecture.md`) | — |
-| R9 | **Requirements Analysis Report** (`docs/RequirementsAnalysis.md`, PR #24): the single requirement list (58 requirements), the use cases, the data flow diagrams and illustrative UI sketches | draft |
+| R9 | **Requirements Analysis Report** (`docs/RequirementsAnalysis.md`): the single requirement list (58 requirements), the use cases, the data flow diagrams and illustrative UI sketches | merged to `main` 2026-12-01 |
 
 ---
 
@@ -1291,7 +1292,7 @@ logging, time and currency), 8 (deployment, backups) and 2.6 (architectural deci
 | 5 | `GET /auth/me` and the password reset classes | Murat | 2026-12-05 |
 | 6 | Tightening `GET /api/v1/users` to admin only (FR-33) | Murat | before integration |
 | 7 | Currency display rule when flights are EUR and hotels another currency | team decision | 2026-12-02 |
-| 8 | ~~Requirement numbers differ between the two requirement documents~~ **Decided on 2026-11-30**: the Requirements Analysis Report is the single list, and this report now uses its numbering throughout. What remains is housekeeping on the documents themselves: the specification should say in its changelog that it is superseded, and `docs/RequirementsSpec.md` (the oldest copy) should be deleted so nobody reads the wrong list | Cumali | 2026-12-02 |
+| 8 | ~~Requirement numbers differ between the two requirement documents~~ **Decided on 2026-11-30**, and the Requirements Analysis Report **merged to `main` on 2026-12-01**. That makes the remaining housekeeping urgent rather than tidy: `main` now carries **three** requirement documents side by side — `RequirementsAnalysis.md` (the single list), `requirements-spec-v1.1.md` and `RequirementsSpec.md` (the oldest copy). Two of them should be deleted or marked superseded in their own changelog, because anyone opening the repository today can pick up the wrong list | Cumali | 2026-12-02 |
 
 ## 12. Inputs needed per member
 
