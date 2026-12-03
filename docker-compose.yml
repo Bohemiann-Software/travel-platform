@@ -1,0 +1,66 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: travel-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-travel_db}
+      POSTGRES_USER: ${DB_USERNAME:-travel_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-travel_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - travel-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-travel_user} -d ${DB_NAME:-travel_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: travel-mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025" # Mailpit Web UI for viewing intercepted emails
+      - "1025:1025" # SMTP server
+    networks:
+      - travel-net
+
+  # Optional service profile: Run backend inside Docker container
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: travel-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-travel_db}
+      DB_USERNAME: ${DB_USERNAME:-travel_user}
+      DB_PASSWORD: ${DB_PASSWORD:-travel_password}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+      JWT_SECRET: ${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    ports:
+      - "8080:8080"
+    networks:
+      - travel-net
+    profiles:
+      - full-stack
+
+volumes:
+  postgres_data:
+    name: travel_postgres_data
+
+networks:
+  travel-net:
+    name: travel-net
+    driver: bridge
