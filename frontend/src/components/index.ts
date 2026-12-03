@@ -1,9 +1,6 @@
 /**
  * Shared component library (WBS-13.6).
  * Import from here: `import { Button, Card } from '../components'`.
- *
- * This file grows with the stack: layout, form and the two primitives they need
- * in this PR; the data-display components are added in the next PR.
  */
 
 // layout
@@ -35,7 +32,35 @@ export { Select } from './form/Select'
 export type { SelectOption } from './form/Select'
 export { Textarea } from './form/Textarea'
 
-// data-display primitives used by the layout and form layers
+// data display
 export { Badge } from './data/Badge'
 export type { BadgeTone } from './data/Badge'
+export { Card } from './data/Card'
+export { CompareTable } from './data/CompareTable'
+export { ConfirmDialog } from './data/ConfirmDialog'
+export { EmptyState } from './data/EmptyState'
+export { ErrorMessage } from './data/ErrorMessage'
+export { FilterPanel } from './data/FilterPanel'
+export { Modal } from './data/Modal'
+export { Pagination } from './data/Pagination'
+export { PriceTag } from './data/PriceTag'
+export { RatingSummary } from './data/RatingSummary'
+export { ResultList } from './data/ResultList'
+export { SegmentedTabs } from './data/SegmentedTabs'
+export type { SegmentedOption } from './data/SegmentedTabs'
+export { Skeleton } from './data/Skeleton'
+export { SortSelect } from './data/SortSelect'
 export { Spinner } from './data/Spinner'
+export { Stars } from './data/Stars'
+export { StatCard } from './data/StatCard'
+export { StatusBadge } from './data/StatusBadge'
+export { statusLabel, STATUS_TONES } from './data/status'
+export type { StatusDomain } from './data/status'
+export { Steps } from './data/Steps'
+export { SummaryRail } from './data/SummaryRail'
+export { Table } from './data/Table'
+export type { TableColumn } from './data/Table'
+export { Tabs } from './data/Tabs'
+export { ToastProvider } from './data/ToastProvider'
+export { useToast } from './data/toast-context'
+export type { Toast, ToastTone } from './data/toast-context'
