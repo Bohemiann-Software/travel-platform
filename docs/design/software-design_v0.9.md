@@ -19,6 +19,12 @@
 > has to confirm or add content are marked **[input: name]** and collected in section 12.
 > Deadline for those inputs: **2026-12-02**, so that v1.0 can be submitted on 2026-12-07.
 
+> **How to review this report.** Read section 2 (architecture) and section 9 (traceability) first:
+> they are the two pages that can be checked against the code and the requirement list in one
+> sitting. Sections 3 to 8 are the module chapters, one owner each; section 3.5 keeps one
+> subsection per module, so a reviewer can see whose text is still missing. Every screen reference
+> in section 9 is a file in `docs/ui/flow/`; this report does not carry a second diagram set.
+
 ---
 
 ## Document changelog
@@ -35,6 +41,7 @@
 | 0.9.7 | 2026-12-01 | Section 4.2 records what a sweep of all eighteen branches found: the five migrations that exist, and the three merge-order facts that follow from them, including that a later-arriving V2 fails Flyway validation on a database that already ran a timestamped migration. |
 | 0.9.8 | 2026-12-01 | Section 3.3 records the descriptive-content capability added to the hotels module, which closes three of the gaps the design flow screens recorded: why it is a separate call, why it is cached on its own key, why its failure never fails the page, and why the provider HTML is stripped at the gateway. |
 | 0.9.9 | 2026-12-01 | The Requirements Analysis Report merged to `main`, so it is no longer cited as a draft. Open item 8 updated: `main` now carries three requirement documents side by side, which makes deleting the superseded ones urgent rather than tidy. |
+| 0.9.10 | 2026-12-04 | Traceability now names the design-flow screen for each requirement instead of a separate wireframe set, so the report and `docs/ui/flow` cannot drift apart. The migration table names the hotels branch rather than a pull-request number, which changes when the branch is re-opened in smaller parts. |
 
 ## References
 
@@ -844,7 +851,7 @@ from this report.
 | `V1__init_auth_schema.sql` | `roles`, `users`, `user_roles`, seeded role rows | merged |
 | `V2__create_bookings.sql` | `bookings` with status check, exclusive arc and indexes | open branch (Anıl); still on the old numeric name |
 | `V202611201003__email_create_email_notifications.sql` | email notifications | open PR #25 (Deniz) |
-| `V202611290030__hotels_create_hotels.sql` | `hotels`, `amenities`, `hotel_amenities`, seeded amenity codes | open PR #23 (İnci) |
+| `V202611290030__hotels_create_hotels.sql` | `hotels`, `amenities`, `hotel_amenities`, seeded amenity codes | branch `feat/backend/hotels-1-schema` (İnci, WBS-3.1) |
 | `V202611301449__package_create_schema.sql` | `packages`, `package_hotels`, `package_activities` | branch only (Cumali); PR #26 was closed by its author on 2026-11-30 until the gaps are filled. Needs `hotels` and `activities` to exist first |
 | later | itinerary, payments, reviews, preferences, activities | per module |
 
@@ -857,9 +864,9 @@ edited and a new migration is added instead.
 **Merge order is not free.** A sweep of all eighteen branches on 2026-12-01 found the five
 migrations above and nothing else, and three facts follow from them:
 
-1. The packages schema has a foreign key to `hotels`, so **the hotels migration (PR #23) must merge
-   before the packages one**. The timestamps already order them that way, so this costs nothing as
-   long as the pull requests merge in that order too.
+1. The packages schema has a foreign key to `hotels`, so **the hotels migration (WBS-3.1,
+   `feat/backend/hotels-1-schema`) must merge before the packages one**. The timestamps already
+   order them that way, so this costs nothing as long as the pull requests merge in that order too.
 2. The packages schema also references `activities`, and **no migration on any branch creates that
    table**. The packages branch commit says it uses the existing hotels and activities tables; the
    hotels one exists, the activities one does not. Whoever merges first has to bring it, which
@@ -1237,22 +1244,22 @@ start-up. Backups are a scheduled `pg_dump` with one tested restore (WBS-10.4).
 
 ## 9. Traceability
 
-| FR | WBS | Module | Main classes or endpoints | UI figure (R7) |
+| FR | WBS | Module | Main classes or endpoints | UI screen (R7 section 4 / design flow) |
 | :-- | :-- | :-- | :-- | :-- |
-| FR-01…FR-06 | 1.1, 1.2 | accounts | `AuthService`, `JwtAuthenticationFilter`, `/auth/**` | Fig 3, Fig 14 |
-| FR-07…FR-09 | 2.2–2.4 | flights | `FlightProvider`, `FlightService`, `/flights/**` | Fig 4 |
-| FR-13 | 2.2, 3.1 | shared client | mock providers, `fallbackData` flag | Fig 4, Fig 5 |
-| FR-10…FR-12 | 3.1, 3.2 | hotels | `HotelProvider`, `HotelService`, `/hotels/**` | Fig 5, Fig 6 |
-| FR-14…FR-15 | 4.1, 4.2 | packages | `PackageService`, `/packages/**` | Fig 7, Fig 8 |
-| FR-16…FR-19 | 5.1, 5.2 | itinerary | `ItineraryService`, `/trips/**` | Fig 9 |
-| FR-20…FR-25 | 6.1, 6.2 | booking | `BookingService`, `BookingTransitioner`, `BookingScheduler` | Fig 10, Fig 11 |
-| FR-26…FR-31 | 7.1, 7.2 | payment | `PaymentService`, `/payments/**` | Fig 10 |
-| FR-32…FR-37 | 8.1, 8.2 | administration | `AdminController`, `StatisticsService` | Fig 12, Fig 13 |
-| FR-38…FR-41 | 9.1 | recommendation | `RecommendationService`, preferences | Fig 6, Fig 8, Fig 14 |
+| FR-01…FR-06 | 1.1, 1.2 | accounts | `AuthService`, `JwtAuthenticationFilter`, `/auth/**` | flow 01; profile in R7 section 4.1 |
+| FR-07…FR-09 | 2.2–2.4 | flights | `FlightProvider`, `FlightService`, `/flights/**` | flow 03 |
+| FR-13 | 2.2, 3.1 | shared client | mock providers, `fallbackData` flag | flow 03, 04 |
+| FR-10…FR-12 | 3.1, 3.2 | hotels | `HotelProvider`, `HotelService`, `/hotels/**` | flow 04, 08 |
+| FR-14…FR-15 | 4.1, 4.2 | packages | `PackageService`, `/packages/**` | flow 05, 10 |
+| FR-16…FR-19 | 5.1, 5.2 | itinerary | `ItineraryService`, `/trips/**` | flow 06 |
+| FR-20…FR-25 | 6.1, 6.2 | booking | `BookingService`, `BookingTransitioner`, `BookingScheduler` | flow 11, 15 |
+| FR-26…FR-31 | 7.1, 7.2 | payment | `PaymentService`, `/payments/**` | flow 11 |
+| FR-32…FR-37 | 8.1, 8.2 | administration | `AdminController`, `StatisticsService` | flow 18, 19 |
+| FR-38…FR-41 | 9.1 | recommendation | `RecommendationService`, preferences | flow 08, 10; profile in R7 section 4.1 |
 | FR-42…FR-46 | 10.1–10.4 | platform | OpenAPI docs, docker compose, CI/CD workflows, pg_dump backups | — |
 | FR-47…FR-50 | 11.1 | email | `NotificationService`, templates, email notification records | — |
-| FR-51…FR-53 | 12.1, 12.2 | reviews | `ReviewService`, `/reviews/**` | Fig 6, Fig 8, Fig 13 |
-| FR-54 | 13.5, 13.6 | frontend shell | `AppLayout`, `api/client.ts`, `AuthProvider`, the shared component library | Fig 1, all figures |
+| FR-51…FR-53 | 12.1, 12.2 | reviews | `ReviewService`, `/reviews/**` | flow 08, 10, 23 |
+| FR-54 | 13.5, 13.6 | frontend shell | `AppLayout`, `api/client.ts`, `AuthProvider`, the shared component library | every flow screen |
 | FR-55 | 13.2, 13.3 | database schema | Flyway migrations with `ddl-auto: validate` | — |
 | FR-56 | 13.4 | API conventions | `ApiResponse` envelope, `GlobalExceptionHandler`, `openapi.yaml` | — |
 | FR-57 | 14.1–14.4 | documentation | this report, glossary, ER diagram, UI design, decision log | — |
