@@ -1,0 +1,277 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AuthProvider } from '../../auth/AuthProvider'
+import { ToastProvider } from '../../components'
+import { HotelDetailPage } from './HotelDetailPage'
+import type { HotelDetail } from '../../api/hotels'
+
+function detail(overrides: Partial<HotelDetail> = {}): HotelDetail {
+  return {
+    hotelId: null,
+    source: 'MOCK',
+    externalId: 'lp1',
+    name: 'Bosphorus Palace Hotel',
+    city: 'Istanbul',
+    countryCode: 'TR',
+    address: 'Sahil Yolu 1',
+    stars: 5,
+    mainPhotoUrl: null,
+    thumbnailUrl: null,
+    ourRating: { average: null, count: 0 },
+    providerRating: 9.1,
+    providerReviewCount: 1204,
+    amenities: ['WIFI', 'SPA'],
+    nights: 3,
+    fallbackData: false,
+    rooms: [
+      {
+        offerId: 'offer-cheap',
+        roomName: 'Standard Double Room',
+        boardType: 'BREAKFAST',
+        boardName: 'Breakfast Included',
+        maxOccupancy: 2,
+        nightlyAmount: 100,
+        totalAmount: 300,
+        currency: 'EUR',
+        refundable: true,
+        freeCancellationUntil: '2026-12-18T12:00:00Z',
+      },
+      {
+        offerId: 'offer-family',
+        roomName: 'Family Room',
+        boardType: 'HALF_BOARD',
+        boardName: 'Half Board',
+        maxOccupancy: 4,
+        nightlyAmount: 150,
+        totalAmount: 450,
+        currency: 'EUR',
+        refundable: false,
+        freeCancellationUntil: null,
+      },
+    ],
+    ...overrides,
+  }
+}
+
+function jsonResponse(body: unknown, status = 200, message = 'Success'): Response {
+  return new Response(JSON.stringify({ success: status < 400, message, data: body }), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function renderPage(url = '/hotels/MOCK/lp1?checkIn=2026-12-20&checkOut=2026-12-23&adults=2') {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <AuthProvider>
+        <ToastProvider>
+          <Routes>
+            <Route path="/hotels/:source/:externalId" element={<HotelDetailPage />} />
+            <Route path="/hotels" element={<p>search page</p>} />
+          </Routes>
+        </ToastProvider>
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+}
+
+describe('HotelDetailPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('names the stay and keeps our reviews apart from the external score', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
+
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'Bosphorus Palace Hotel' })).toBeInTheDocument()
+    expect(screen.getByText('Sahil Yolu 1')).toBeInTheDocument()
+    expect(screen.getByText('No reviews from completed bookings yet')).toBeInTheDocument()
+    expect(screen.getByText('External score 9.1')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Hotels in Istanbul' })).toBeInTheDocument()
+  })
+
+  it('shows the rooms table of the design flow, cheapest first', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
+
+    renderPage()
+
+    const table = within(await screen.findByRole('table'))
+    for (const header of ['Room', 'Sleeps', 'Conditions', 'Per night', '3 nights', 'Choose']) {
+      expect(table.getByRole('columnheader', { name: header })).toBeInTheDocument()
+    }
+
+    const rows = table.getAllByRole('row').slice(1)
+    expect(within(rows[0]).getByText('Standard Double Room')).toBeInTheDocument()
+    expect(within(rows[0]).getByText(/Free cancellation until/)).toBeInTheDocument()
+    expect(within(rows[1]).getByText('Family Room')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('Non-refundable')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('4')).toBeInTheDocument()
+  })
+
+  it('adds the stay up in the booking rail and follows the chosen room', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByRole('table')
+
+    // the cheapest room is chosen to begin with
+    const rail = screen.getByRole('complementary')
+    expect(within(rail).getByText('Standard Double Room')).toBeInTheDocument()
+    expect(within(rail).getByText(/EUR\s*300\.00/)).toBeInTheDocument()
+
+    await user.click(screen.getAllByRole('radio')[1])
+
+    expect(within(rail).getByText('Family Room')).toBeInTheDocument()
+    expect(within(rail).getByText(/EUR\s*450\.00/)).toBeInTheDocument()
+    expect(within(rail).getByText(/non-refundable/i)).toBeInTheDocument()
+  })
+
+  it('asks the backend for the stay that is in the url', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(detail()))
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderPage('/hotels/LITEAPI/lp2b66a?checkIn=2026-12-20&checkOut=2026-12-23&adults=3&currency=USD')
+    await screen.findByRole('table')
+
+    const url = new URL(fetchMock.mock.calls[0][0] as string)
+    expect(url.pathname).toContain('/hotels/offers/LITEAPI/lp2b66a')
+    expect(url.searchParams.get('checkIn')).toBe('2026-12-20')
+    expect(url.searchParams.get('adults')).toBe('3')
+    expect(url.searchParams.get('currency')).toBe('USD')
+  })
+
+  it('lists the mapped amenities, and says so when there are none', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
+    const { unmount } = renderPage()
+
+    expect(await screen.findByText('Wi-Fi')).toBeInTheDocument()
+    expect(screen.getByText('Spa')).toBeInTheDocument()
+    unmount()
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail({ amenities: [] }))))
+    renderPage()
+    expect(await screen.findByText(/did not report facilities we can map/)).toBeInTheDocument()
+  })
+
+  it('holds the review and the recommendation slots open for the other modules', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
+
+    renderPage()
+
+    expect(await screen.findByText('WBS-12.2')).toBeInTheDocument()
+    expect(screen.getByText('WBS-9.1')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Similar stays you may like' })).toBeInTheDocument()
+  })
+
+  it('warns when the offers came from seeded data', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail({ fallbackData: true }))))
+
+    renderPage()
+
+    expect(await screen.findByText(/saved example offers/)).toBeInTheDocument()
+  })
+
+  it('shows the backend message and a way back when the stay has no availability', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          jsonResponse(null, 404, 'No room option is available for hotel lp1 on these dates'),
+        ),
+    )
+
+    renderPage()
+
+    expect(
+      await screen.findByText('No room option is available for hotel lp1 on these dates'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to hotel results' })).toBeInTheDocument()
+  })
+})
+
+describe('HotelDetailPage descriptive content', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the provider gallery, the description and what is nearby', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(
+          detail({
+            description: 'A small hotel beside the tram stop.\n\nBreakfast is included.',
+            images: [
+              { url: 'https://img.example/1.jpg', caption: 'building' },
+              { url: 'https://img.example/2.jpg', caption: 'lobby' },
+              { url: 'https://img.example/3.jpg', caption: null },
+              { url: 'https://img.example/4.jpg', caption: null },
+            ],
+            landmarks: [
+              { name: 'Süleymaniye Mosque', category: 'religious', distanceKm: 0.9 },
+              { name: 'Hagia Sophia', category: 'landmark', distanceKm: 3.2 },
+            ],
+          }),
+        ),
+      ),
+    )
+
+    renderPage()
+
+    // the caption becomes the alt text, so the gallery still means something unseen
+    expect(await screen.findByAltText(/building/)).toBeInTheDocument()
+    expect(screen.getByAltText(/lobby/)).toBeInTheDocument()
+    // three tiles are shown and the rest are counted, as the flow draws it
+    expect(screen.getByText('All 4 photos')).toBeInTheDocument()
+
+    expect(screen.getByText('A small hotel beside the tram stop.')).toBeInTheDocument()
+    expect(screen.getByText('Breakfast is included.')).toBeInTheDocument()
+
+    // the nearest one is named under the title, in metres below a kilometre
+    expect(screen.getByText('900 m from Süleymaniye Mosque')).toBeInTheDocument()
+    const nearby = screen.getByRole('region', { name: 'What is nearby' })
+    expect(within(nearby).getByText(/Hagia Sophia · 3.2 km/)).toBeInTheDocument()
+  })
+
+  it('falls back to the search photos and hides the empty sections', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(
+          detail({
+            mainPhotoUrl: 'https://img.example/main.jpg',
+            thumbnailUrl: 'https://img.example/thumb.jpg',
+            description: null,
+            images: [],
+            landmarks: [],
+          }),
+        ),
+      ),
+    )
+
+    renderPage()
+
+    expect(await screen.findByAltText(/Bosphorus Palace Hotel, photo 1/)).toBeInTheDocument()
+    expect(screen.queryByText(/All \d+ photos/)).not.toBeInTheDocument()
+    // a section with nothing in it is not shown at all, rather than shown empty
+    expect(screen.queryByRole('region', { name: 'About this stay' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'What is nearby' })).not.toBeInTheDocument()
+  })
+
+  it('says so when the provider has no photograph at all', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse(detail({ images: [], landmarks: [] }))),
+    )
+
+    renderPage()
+
+    expect(await screen.findByText('No photo from the provider')).toBeInTheDocument()
+  })
+})
