@@ -30,7 +30,7 @@ CREATE TABLE trip_days (
 CREATE TABLE itinerary_items (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     trip_day_id BIGINT NOT NULL,
-    item_type VARCHAR(16) NOT NULL,
+    item_type VARCHAR(16) NOT NULL DEFAULT 'ACTIVITY',
     booking_id BIGINT,
     hotel_id BIGINT,
     activity_id BIGINT,
@@ -50,11 +50,20 @@ CREATE TABLE itinerary_items (
         REFERENCES activities (id),
     CONSTRAINT ck_itinerary_items_type CHECK (item_type IN ('FLIGHT', 'HOTEL', 'ACTIVITY')),
     CONSTRAINT ck_itinerary_items_position CHECK (position >= 0),
+    CONSTRAINT ck_itinerary_items_hotel_type CHECK (
+        hotel_id IS NULL OR item_type = 'HOTEL'
+    ),
+    CONSTRAINT ck_itinerary_items_activity_type CHECK (
+        activity_id IS NULL OR item_type = 'ACTIVITY'
+    ),
+    CONSTRAINT ck_itinerary_items_booking_type CHECK (
+        booking_id IS NULL OR item_type IN ('FLIGHT', 'HOTEL')
+    ),
     CONSTRAINT ck_itinerary_items_has_title_or_link CHECK (
         booking_id IS NOT NULL
         OR hotel_id IS NOT NULL
         OR activity_id IS NOT NULL
-        OR title IS NOT NULL
+        OR NULLIF(BTRIM(title), '') IS NOT NULL
     )
 );
 

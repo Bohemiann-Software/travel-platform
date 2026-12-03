@@ -50,9 +50,10 @@ public class ItineraryItem {
     @JoinColumn(name = "trip_day_id", nullable = false)
     private TripDay tripDay;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "item_type", nullable = false, length = 16)
-    private ItineraryItemType itemType;
+    private ItineraryItemType itemType = ItineraryItemType.ACTIVITY;
 
     @Column(name = "booking_id")
     private Long bookingId;
