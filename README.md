@@ -34,8 +34,19 @@ Travel & Booking Platform for Software Engineering (BLG 411E) Project.
      docker compose --profile full-stack up -d --build
      ```
 
+4. **Run the Frontend (React + Vite)**
+   ```bash
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+   The dev server reads the API base URL from `frontend/.env` (`VITE_API_BASE_URL`); the default
+   value already points at the local backend. See `frontend/README.md` for the component library,
+   the API client and how to add a module page.
+
 ## Services & Ports
 - **Backend API:** `http://localhost:8080`
 - **Swagger UI:** `http://localhost:8080/swagger-ui.html`
 - **PostgreSQL:** `localhost:5432`
 - **Mailpit Web UI (Email testing):** `http://localhost:8025`
+- **Frontend (Vite dev server):** `http://localhost:5173`
