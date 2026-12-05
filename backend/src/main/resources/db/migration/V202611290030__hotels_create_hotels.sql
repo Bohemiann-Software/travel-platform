@@ -47,6 +47,8 @@ CREATE TABLE IF NOT EXISTS hotel_amenities (
     CONSTRAINT fk_hotel_amenities_amenity FOREIGN KEY (amenity_id) REFERENCES amenities (id) ON DELETE RESTRICT
 );
 
+CREATE INDEX IF NOT EXISTS idx_hotel_amenities_amenity_id ON hotel_amenities (amenity_id);
+
 -- Seeded amenity reference list (glossary v1.2 section 4.6, ER v1.3).
 INSERT INTO amenities (code, name) VALUES
     ('WIFI', 'Wi-Fi'),

@@ -242,7 +242,7 @@ public class HotelService {
     /** A hotel we already store locally, used by the modules that only need the record. */
     @Transactional(readOnly = true)
     public HotelSummaryResponse getStoredHotel(Long id) {
-        Hotel hotel = hotelRepository.findById(id)
+        Hotel hotel = hotelRepository.findWithAmenitiesById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hotel not found with id: " + id));
         return hotelMapper.toSummaryResponse(hotel, ratingFor(hotel));
     }

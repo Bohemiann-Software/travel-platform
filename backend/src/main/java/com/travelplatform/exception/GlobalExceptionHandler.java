@@ -107,13 +107,6 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error("Access denied: you do not have permission to perform this action"));
     }
 
-    @ExceptionHandler(ProviderUnavailableException.class)
-    public ResponseEntity<ApiResponse<Void>> handleProviderUnavailable(ProviderUnavailableException ex) {
-        log.warn("External provider unavailable: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(ApiResponse.error("External travel provider is temporarily unavailable. Please try again later."));
-    }
-
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneralException(Exception ex) {
         log.error("Unhandled exception: ", ex);

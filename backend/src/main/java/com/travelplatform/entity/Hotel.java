@@ -8,6 +8,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,6 +16,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -31,7 +33,13 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "hotels")
+@Table(
+        name = "hotels",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_hotels_source_external_id",
+                columnNames = {"source", "external_id"}
+        )
+)
 public class Hotel extends BaseEntity {
 
     /** Provider the record came from, for example LITEAPI, or LOCAL. */
@@ -67,11 +75,30 @@ public class Hotel extends BaseEntity {
     private String thumbnailUrl;
 
     @Builder.Default
-    @ManyToMany(fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "hotel_amenities",
             joinColumns = @JoinColumn(name = "hotel_id"),
             inverseJoinColumns = @JoinColumn(name = "amenity_id")
     )
     private Set<Amenity> amenities = new HashSet<>();
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Hotel other)) {
+            return false;
+        }
+        return source != null
+                && externalId != null
+                && Objects.equals(source, other.getSource())
+                && Objects.equals(externalId, other.getExternalId());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(source, externalId);
+    }
 }

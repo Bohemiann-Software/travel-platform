@@ -10,6 +10,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.Objects;
+
 /**
  * Amenity from the seeded reference list (ER v1.3, glossary v1.2 section 4.6).
  * The hotels module maps the provider's amenity codes onto these codes; codes
@@ -30,4 +32,20 @@ public class Amenity extends BaseEntity {
 
     @Column(name = "name", length = 100, nullable = false)
     private String name;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Amenity other)) {
+            return false;
+        }
+        return code != null && Objects.equals(code, other.getCode());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(code);
+    }
 }

@@ -439,7 +439,7 @@ class HotelServiceTest {
                 .priceLevel((short) 5)
                 .amenities(Set.of(Amenity.builder().code("WIFI").name("Wi-Fi").build()))
                 .build();
-        when(hotelRepository.findById(7L)).thenReturn(Optional.of(stored));
+        when(hotelRepository.findWithAmenitiesById(7L)).thenReturn(Optional.of(stored));
 
         HotelSummaryResponse response = service().getStoredHotel(7L);
 
@@ -450,7 +450,7 @@ class HotelServiceTest {
     @Test
     @DisplayName("an unknown stored hotel is a 404")
     void storedHotelNotFound() {
-        when(hotelRepository.findById(99L)).thenReturn(Optional.empty());
+        when(hotelRepository.findWithAmenitiesById(99L)).thenReturn(Optional.empty());
         HotelService service = service();
 
         assertThatThrownBy(() -> service.getStoredHotel(99L))
