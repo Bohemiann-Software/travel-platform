@@ -18,12 +18,12 @@ public class EmailProperties {
     private final Mail mail = new Mail();
 
     /** Base address of the React frontend; the password reset link points to {@code <base>/reset-password}. */
-    private String frontendBaseUrl = "http://localhost:5173";
+    private String frontendBaseUrl;
 
     @Getter
     @Setter
     public static class Mail {
         /** Sender address of every email. */
-        private String from = "no-reply@travelplatform.local";
+        private String from;
     }
 }
