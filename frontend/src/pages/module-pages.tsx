@@ -46,21 +46,6 @@ export function FlightDetailPage() {
   )
 }
 
-export function HotelDetailPage() {
-  return (
-    <>
-      <PageHeader title="Hotel" subtitle="Rooms, amenities, reviews and recommendations" />
-      <ModulePlaceholder
-        wbs="WBS-3.2"
-        owner="İnci Ganbarlı"
-        title="Hotel detail page"
-        description="Design flow screen 08: gallery, amenities, room options with board type and cancellation policy, the booking rail, plus the review slot (WBS-12.2) and the recommendation slot (WBS-9.1)."
-        screen="08-hotel-detail.jpeg"
-      />
-    </>
-  )
-}
-
 export function PackageListPage() {
   return (
     <>
