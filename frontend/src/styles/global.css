@@ -680,6 +680,7 @@ img {
 .input,
 .select,
 .textarea {
+  display: block;
   width: 100%;
   min-height: var(--touch-target);
   padding: var(--space-2) var(--space-3);
@@ -689,6 +690,11 @@ img {
   color: var(--color-text);
   font: inherit;
   font-size: var(--font-size-sm);
+}
+
+.input,
+.select {
+  height: var(--touch-target);
 }
 
 .textarea {
@@ -725,15 +731,35 @@ img {
 }
 
 .stepper {
+  display: flex;
+  flex-direction: column;
+}
+
+.stepper__controls {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: space-between;
+  gap: var(--space-1);
+  height: var(--touch-target);
+  min-width: 120px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.stepper__controls .btn--sm {
+  min-height: 30px;
+  min-width: 30px;
+  padding: 0 var(--space-2);
 }
 
 .stepper__value {
-  min-width: 2.5rem;
+  min-width: 2rem;
   text-align: center;
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 .rating-input {
@@ -790,7 +816,8 @@ img {
 }
 
 .search-bar--band .input,
-.search-bar--band .select {
+.search-bar--band .select,
+.search-bar--band .stepper__controls {
   background: var(--color-surface);
   border-color: var(--color-surface);
 }
@@ -803,10 +830,41 @@ img {
 }
 
 .search-bar__fields {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  align-items: end;
+  align-items: flex-end;
+}
+
+.search-bar__fields > .field {
+  flex: 1 1 150px;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.search-bar__fields > .stepper {
+  flex: 0 0 auto;
+}
+
+.search-bar__submit,
+.search-bar__fields > .btn[type='submit'] {
+  flex: 0 0 auto;
+  min-width: 156px;
+  height: var(--touch-target);
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .search-bar__fields > .field,
+  .search-bar__fields > .stepper,
+  .search-bar__submit,
+  .search-bar__fields > .btn[type='submit'] {
+    flex: 1 1 100%;
+  }
+
+  .search-bar__fields > .stepper .stepper__controls {
+    width: 100%;
+  }
 }
 
 /* ---------------------------------------------------------------- data */

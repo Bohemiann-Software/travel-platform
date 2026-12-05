@@ -17,25 +17,27 @@ export function NumberStepper({
   return (
     <div className="stepper">
       <span className="field__label">{label}</span>
-      <Button
-        variant="secondary"
-        size="sm"
-        aria-label={`Decrease ${label}`}
-        disabled={value <= min}
-        onClick={() => onChange(Math.max(min, value - 1))}
-      >
-        -
-      </Button>
-      <output className="stepper__value">{value}</output>
-      <Button
-        variant="secondary"
-        size="sm"
-        aria-label={`Increase ${label}`}
-        disabled={value >= max}
-        onClick={() => onChange(Math.min(max, value + 1))}
-      >
-        +
-      </Button>
+      <div className="stepper__controls">
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label={`Decrease ${label}`}
+          disabled={value <= min}
+          onClick={() => onChange(Math.max(min, value - 1))}
+        >
+          -
+        </Button>
+        <output className="stepper__value">{value}</output>
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label={`Increase ${label}`}
+          disabled={value >= max}
+          onClick={() => onChange(Math.min(max, value + 1))}
+        >
+          +
+        </Button>
+      </div>
     </div>
   )
 }

@@ -71,7 +71,9 @@ export function SearchBar({
       ) : null}
       <div className="search-bar__fields">
         {children}
-        <Button type="submit">{submitLabel}</Button>
+        <Button type="submit" className="search-bar__submit">
+          {submitLabel}
+        </Button>
       </div>
     </form>
   )
