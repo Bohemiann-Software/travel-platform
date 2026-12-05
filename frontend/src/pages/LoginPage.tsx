@@ -42,15 +42,12 @@ export function LoginPage() {
 
   return (
     <AuthShell
-      title="Sign in to plan and book"
+      title="Sign in"
       subtitle="Your trips, bookings and saved searches stay with your account."
-      formTitle="I have an account"
-      other={{
-        title: 'Create an account',
-        body: 'It takes a minute. You need one to book, to plan a trip and to leave a review.',
+      switchLink={{
+        prompt: "Don't have an account?",
         to: '/register',
         label: 'Create an account',
-        accent: true,
       }}
     >
       <form onSubmit={onSubmit} noValidate>

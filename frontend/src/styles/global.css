@@ -429,24 +429,19 @@ img {
 
 /* ------------------------------------------------- sign in (screen 01) */
 .auth {
-  max-width: 860px;
-  margin: 0 auto;
+  max-width: 460px;
+  margin: var(--space-4) auto 0;
 }
 
 .auth__title {
   margin: 0 0 var(--space-2);
+  text-align: center;
 }
 
 .auth__subtitle {
   margin: 0 0 var(--space-5);
   color: var(--color-text-muted);
-}
-
-.auth__cards {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: 1fr;
-  align-items: start;
+  text-align: center;
 }
 
 .auth__card {
@@ -457,20 +452,25 @@ img {
   padding: var(--space-5);
 }
 
-/* the card that only invites: the flow marks it with the coral edge */
-.auth__card--other {
-  border-top-color: var(--color-coral);
-}
-
-.auth__card-title {
-  margin: 0 0 var(--space-4);
-  font-size: var(--font-size-lg);
-}
-
 .auth__aside {
   margin: var(--space-4) 0 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+  text-align: center;
+}
+
+.auth__switch {
+  margin: var(--space-5) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.auth__switch a {
+  color: var(--color-purple);
+  font-weight: var(--font-weight-medium);
 }
 
 /* ------------------------------------------- filter chips (screens 15, 23) */
@@ -554,10 +554,6 @@ img {
 @media (min-width: 900px) {
   .home-grid {
     grid-template-columns: minmax(0, 1fr) 300px;
-  }
-
-  .auth__cards {
-    grid-template-columns: 1fr 1fr;
   }
 }
 

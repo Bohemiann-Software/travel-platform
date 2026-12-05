@@ -50,12 +50,10 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      title="Sign in to plan and book"
-      subtitle="Your trips, bookings and saved searches stay with your account."
-      formTitle="Create an account"
-      other={{
-        title: 'I have an account',
-        body: 'Sign in and carry on where you left off.',
+      title="Create an account"
+      subtitle="Save your trips, manage bookings and leave reviews."
+      switchLink={{
+        prompt: 'Already have an account?',
         to: '/login',
         label: 'Sign in',
       }}
