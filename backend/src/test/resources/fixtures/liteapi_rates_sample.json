@@ -1,0 +1,154 @@
+{
+  "data": [
+    {
+      "hotelId": "lpc9aef",
+      "roomTypes": [
+        {
+          "offerId": "AwJ2MQAAAABrAZlho8G4l9GigZmqesgLq9zIVTTy",
+          "roomTypeId": "GY3DSLJYGI3DAOJVPRJEMTT4GIYDENRRGIYTQMJQGAYHYML4KIYTCNJQPQYTMMBTGA",
+          "rates": [
+            {
+              "name": "Standard King Room",
+              "boardType": "RO",
+              "boardName": "Room Only",
+              "maxOccupancy": 2,
+              "retailRate": {
+                "total": [
+                  {
+                    "amount": 160.3,
+                    "currency": "USD"
+                  }
+                ],
+                "suggestedSellingPrice": [
+                  {
+                    "amount": 184.35,
+                    "currency": "USD",
+                    "source": ""
+                  }
+                ],
+                "initialPrice": [
+                  {
+                    "amount": 160.3,
+                    "currency": "USD"
+                  }
+                ],
+                "taxesAndFees": [
+                  {
+                    "included": true,
+                    "description": "Sales tax",
+                    "amount": 14.44,
+                    "currency": "USD"
+                  },
+                  {
+                    "included": true,
+                    "description": "Accommodation Tax",
+                    "amount": 1.43,
+                    "currency": "USD"
+                  }
+                ]
+              },
+              "cancellationPolicies": {
+                "cancelPolicyInfos": [
+                  {
+                    "cancelTime": "2026-12-18 10:00:00",
+                    "amount": 80.15,
+                    "currency": "USD",
+                    "type": "amount",
+                    "timezone": "GMT"
+                  },
+                  {
+                    "cancelTime": "2026-12-19 10:00:00",
+                    "amount": 80.15,
+                    "currency": "USD",
+                    "type": "amount",
+                    "timezone": "GMT"
+                  }
+                ],
+                "hotelRemarks": [],
+                "refundableTag": "RFN"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "hotelId": "lp8a2f3",
+      "roomTypes": [
+        {
+          "offerId": "AwJ2MQAAAABrAZlhWaRcq7nMepa1hRBIgR1238wP",
+          "roomTypeId": "GIYDKNRNGU3DMMBQGN6E4USGJZ6DCOJWHEYTEMZRGEYDAMD4GF6FEMJRGUYHYMRSGMZDQ",
+          "rates": [
+            {
+              "name": "Standard",
+              "boardType": "RO",
+              "boardName": "Room Only",
+              "maxOccupancy": 2,
+              "retailRate": {
+                "total": [
+                  {
+                    "amount": 223.28,
+                    "currency": "USD"
+                  }
+                ],
+                "suggestedSellingPrice": [
+                  {
+                    "amount": 256.77,
+                    "currency": "USD",
+                    "source": ""
+                  }
+                ],
+                "initialPrice": [
+                  {
+                    "amount": 223.28,
+                    "currency": "USD"
+                  }
+                ],
+                "taxesAndFees": [
+                  {
+                    "included": true,
+                    "description": "Tax Recovery Charges & Service Fees",
+                    "amount": 32.04,
+                    "currency": "USD"
+                  }
+                ]
+              },
+              "cancellationPolicies": {
+                "cancelPolicyInfos": [],
+                "hotelRemarks": [],
+                "refundableTag": "NRFN"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "hotels": [
+    {
+      "id": "lp8a2f3",
+      "name": "Radisson Blu Hotel Istanbul Ottomare",
+      "address": "Kazlicesme Mah Abay Cad No: 223 Zeytinburnu",
+      "city_name": "Istanbul",
+      "country_code": "TR",
+      "stars": 0,
+      "rating": 9.6,
+      "review_count": 3704,
+      "main_photo": "https://static.cupid.travel/hotels/603514877.jpg",
+      "thumbnail": "https://static.cupid.travel/hotels/thumbnail/603514877.jpg"
+    },
+    {
+      "id": "lpc9aef",
+      "name": "Millennium Istanbul Golden Horn",
+      "address": "Ayvansaray Mahallesi Ayvansaray Kuyusu Sokak No 8 Fatih",
+      "city_name": "Istanbul",
+      "country_code": "TR",
+      "stars": 5,
+      "rating": 8.9,
+      "review_count": 3420,
+      "main_photo": "https://static.cupid.travel/hotels/148976126.jpg",
+      "thumbnail": "https://static.cupid.travel/hotels/thumbnail/148976126.jpg"
+    }
+  ],
+  "sandbox": true
+}
