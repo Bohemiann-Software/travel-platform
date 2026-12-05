@@ -1,35 +1,30 @@
 package com.travelplatform.service.gateway;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.config.HotelProperties;
-import com.travelplatform.service.gateway.model.BoardType;
+import com.travelplatform.service.gateway.LiteApiModels.RatesResponse;
+import com.travelplatform.service.gateway.LiteApiModels.StaticContent;
+import com.travelplatform.service.gateway.LiteApiModels.StaticContentResponse;
+import com.travelplatform.service.gateway.LiteApiModels.StaticHotel;
+import com.travelplatform.service.gateway.LiteApiModels.StaticHotelsResponse;
 import com.travelplatform.service.gateway.model.HotelContent;
 import com.travelplatform.service.gateway.model.HotelOffer;
 import com.travelplatform.service.gateway.model.HotelSearchQuery;
-import com.travelplatform.service.gateway.model.RoomOffer;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpResponse;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -47,62 +42,29 @@ import java.util.function.Supplier;
  * the returned {@code offerId} is short-lived, so it is passed to the booking
  * flow and never stored.
  *
- * Any failure, including an exhausted retry, becomes a
- * {@link ProviderUnavailableException}; the service then answers with seeded
- * fallback data (FR-13) instead of failing the request.
- *
- * Amenities come from a different endpoint than availability: the rates response
- * carries no facilities, so amenityCodesFor reads the provider's static hotel
- * data and maps its numeric {@code facilityIds} onto our amenity codes using
- * {@code provider/liteapi-facility-amenities.json}, generated from the
- * provider's own facility reference list. A facility id that is not in that
- * file is ignored, which is what the ER diagram asks for ("codes that have no
- * match are ignored").
+ * Transient failures (HTTP 429, 5xx, and network I/O errors) are retried with
+ * exponential backoff (honoring {@code Retry-After} on 429). Permanent 4xx
+ * errors fail fast as {@link ProviderUnavailableException} without wasting
+ * retries.
  */
 @Slf4j
 public class LiteApiHotelProvider implements HotelProvider {
 
     public static final String SOURCE = "LITEAPI";
-    private static final DateTimeFormatter CANCEL_TIME =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
-    private static final String FACILITY_MAP_LOCATION = "provider/liteapi-facility-amenities.json";
+    private static final long MAX_RETRY_AFTER_MILLIS = 30_000L;
 
     private final RestClient restClient;
     private final HotelProperties properties;
-    private final Map<Integer, String> facilityToAmenity;
+    private final LiteApiMapper mapper;
 
-    public LiteApiHotelProvider(RestClient restClient, HotelProperties properties) {
+    public LiteApiHotelProvider(RestClient restClient, HotelProperties properties, ObjectMapper objectMapper) {
         this.restClient = restClient;
         this.properties = properties;
-        this.facilityToAmenity = loadFacilityMap();
+        this.mapper = new LiteApiMapper(properties, objectMapper);
     }
 
-    /**
-     * Facility id to amenity code, generated from the provider's own facility
-     * reference list. A missing or unreadable file only means that no amenity is
-     * reported, never a failed search, so it must not stop the application.
-     */
-    private static Map<Integer, String> loadFacilityMap() {
-        try (InputStream stream = new ClassPathResource(FACILITY_MAP_LOCATION).getInputStream()) {
-            FacilityMap map = new ObjectMapper().readValue(stream, FacilityMap.class);
-            Map<Integer, String> parsed = new HashMap<>();
-            if (map.facilities() != null) {
-                map.facilities().forEach((id, code) -> {
-                    try {
-                        parsed.put(Integer.valueOf(id), code);
-                    } catch (NumberFormatException ignored) {
-                        // a non-numeric key cannot be a facility id
-                    }
-                });
-            }
-            log.info("LiteApiHotelProvider mapped {} provider facilities onto amenity codes", parsed.size());
-            return Map.copyOf(parsed);
-        } catch (IOException | RuntimeException cause) {
-            log.warn("Facility map {} could not be read, LiteAPI amenities stay empty: {}",
-                    FACILITY_MAP_LOCATION, cause.getMessage());
-            return Map.of();
-        }
+    public LiteApiHotelProvider(RestClient restClient, HotelProperties properties) {
+        this(restClient, properties, new ObjectMapper());
     }
 
     @Override
@@ -113,20 +75,20 @@ public class LiteApiHotelProvider implements HotelProvider {
     @Override
     public List<HotelOffer> searchByCity(HotelSearchQuery query) {
         RatesResponse response = postRates(buildRequest(query, null));
-        return cheapestPerHotel(mapOffers(response, query));
+        return mapper.cheapestPerHotel(mapper.mapOffers(response, query));
     }
 
     @Override
     public List<HotelOffer> findRoomOffers(String externalId, HotelSearchQuery query) {
         RatesResponse response = postRates(buildRequest(query, List.of(externalId)));
-        return mapOffers(response, query).stream()
+        return mapper.mapOffers(response, query).stream()
                 .filter(offer -> offer.externalId().equalsIgnoreCase(externalId))
                 .toList();
     }
 
     @Override
     public Map<String, Set<String>> amenityCodesFor(Collection<String> externalIds) {
-        if (externalIds == null || externalIds.isEmpty() || facilityToAmenity.isEmpty()) {
+        if (externalIds == null || externalIds.isEmpty() || !mapper.hasFacilityMap()) {
             return Map.of();
         }
         List<String> ids = externalIds.stream()
@@ -147,7 +109,7 @@ public class LiteApiHotelProvider implements HotelProvider {
                 if (hotel == null || hotel.id() == null) {
                     continue;
                 }
-                codesByHotel.put(hotel.id(), mapFacilities(hotel.facilityIds()));
+                codesByHotel.put(hotel.id(), mapper.mapFacilities(hotel.facilityIds()));
             }
         }
         return codesByHotel;
@@ -155,32 +117,32 @@ public class LiteApiHotelProvider implements HotelProvider {
 
     /**
      * Description, photographs and nearby landmarks of one hotel, from the
-     * provider's static content endpoint.
-     *
-     * This is a third endpoint, and it is called only from the detail page: a
-     * search stays two calls. The content does not depend on the stay, which
-     * is why it is a separate call rather than more fields on an offer.
+     * provider's static content endpoint. A 404 is treated as absent content
+     * rather than a provider outage.
      */
     @Override
     public Optional<HotelContent> contentFor(String externalId) {
         if (externalId == null || externalId.isBlank()) {
             return Optional.empty();
         }
-        StaticContentResponse response = withRetry("GET /data/hotel", () -> restClient.get()
-                .uri(uriBuilder -> uriBuilder.path("/data/hotel")
-                        .queryParam("hotelId", externalId)
-                        .build())
-                .retrieve()
-                .onStatus(HttpStatusCode::isError, (request, clientResponse) -> {
-                    throw new RetryableProviderException(
-                            "LiteAPI answered " + clientResponse.getStatusCode());
-                })
-                .body(StaticContentResponse.class));
+        StaticContentResponse response;
+        try {
+            response = withRetry("GET /data/hotel", () -> restClient.get()
+                    .uri(uriBuilder -> uriBuilder.path("/data/hotel")
+                            .queryParam("hotelId", externalId)
+                            .build())
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, (request, clientResponse) ->
+                            handleErrorStatus(clientResponse, true))
+                    .body(StaticContentResponse.class));
+        } catch (ContentNotFoundException ignored) {
+            return Optional.empty();
+        }
 
         if (response == null || response.data() == null) {
             return Optional.empty();
         }
-        HotelContent content = toContent(response.data());
+        HotelContent content = mapper.toContent(response.data());
         return content.description() == null
                 && content.images().isEmpty()
                 && content.landmarks().isEmpty()
@@ -188,88 +150,23 @@ public class LiteApiHotelProvider implements HotelProvider {
                 : Optional.of(content);
     }
 
+    /** Visible for testing: maps a parsed provider response onto our model. */
+    List<HotelOffer> mapOffers(RatesResponse response, HotelSearchQuery query) {
+        return mapper.mapOffers(response, query);
+    }
+
     /** Visible for testing: the provider's static content mapped onto ours. */
     HotelContent toContent(StaticContent data) {
-        List<HotelContent.HotelImage> images = Optional.ofNullable(data.hotelImages())
-                .orElse(List.of())
-                .stream()
-                .filter(image -> image != null && image.url() != null && !image.url().isBlank())
-                .sorted(Comparator.comparing(
-                        image -> image.order() == null ? Integer.MAX_VALUE : image.order()))
-                .limit(properties.getMaxImages())
-                .map(image -> new HotelContent.HotelImage(image.url(), captionOf(image)))
-                .toList();
-
-        List<HotelContent.Landmark> landmarks = Optional.ofNullable(data.poi())
-                .orElse(List.of())
-                .stream()
-                .filter(poi -> poi != null && poi.name() != null && poi.distanceKm() != null)
-                .sorted(Comparator.comparing(Poi::distanceKm))
-                .limit(properties.getMaxLandmarks())
-                .map(poi -> new HotelContent.Landmark(poi.name(), poi.category(), poi.distanceKm()))
-                .toList();
-
-        return new HotelContent(plainText(data.hotelDescription()), images, landmarks);
-    }
-
-    /**
-     * The provider writes its description as HTML. It is third-party text, so
-     * it is turned into plain paragraphs here rather than handed to the
-     * browser as markup: the frontend never has to render someone else's HTML,
-     * and a page cannot be changed by whatever a hotel puts in its profile.
-     */
-    static String plainText(String html) {
-        if (html == null || html.isBlank()) {
-            return null;
-        }
-        String text = html
-                .replaceAll("(?i)<\\s*br\\s*/?>", " ")
-                .replaceAll("(?i)</\\s*(p|div|li|h[1-6])\\s*>", "\n\n")
-                .replaceAll("<[^>]+>", " ")
-                .replace("&nbsp;", " ")
-                .replace("&amp;", "&")
-                .replace("&quot;", "\"")
-                .replace("&#39;", "'")
-                .replace("&lt;", "<")
-                .replace("&gt;", ">")
-                .replaceAll("[ \\t]+", " ")
-                .replaceAll(" ?\n ?", "\n")
-                .replaceAll("\n{3,}", "\n\n")
-                .trim();
-        return text.isEmpty() ? null : text;
-    }
-
-    private static String captionOf(Image image) {
-        String caption = image.caption();
-        return caption == null || caption.isBlank() ? null : caption.trim();
+        return mapper.toContent(data);
     }
 
     /** Visible for testing: facility ids to our amenity codes, unknown ids dropped. */
     Set<String> mapFacilities(List<Integer> facilityIds) {
-        Set<String> codes = new LinkedHashSet<>();
-        for (Integer facilityId : Optional.ofNullable(facilityIds).orElse(List.of())) {
-            String code = facilityToAmenity.get(facilityId);
-            if (code != null) {
-                codes.add(code);
-            }
-        }
-        return codes;
+        return mapper.mapFacilities(facilityIds);
     }
 
-    private StaticHotelsResponse getStaticHotels(List<String> hotelIds) {
-        return withRetry("GET /data/hotels", () -> restClient.get()
-                .uri(uriBuilder -> uriBuilder.path("/data/hotels")
-                        .queryParam("hotelIds", String.join(",", hotelIds))
-                        .build())
-                .retrieve()
-                .onStatus(HttpStatusCode::isError, (request, clientResponse) -> {
-                    throw new RetryableProviderException(
-                            "LiteAPI answered " + clientResponse.getStatusCode());
-                })
-                .body(StaticHotelsResponse.class));
-    }
-
-    private Map<String, Object> buildRequest(HotelSearchQuery query, List<String> hotelIds) {
+    /** Visible for testing: builds the POST /hotels/rates request payload. */
+    Map<String, Object> buildRequest(HotelSearchQuery query, List<String> hotelIds) {
         Map<String, Object> body = new HashMap<>();
         if (hotelIds == null || hotelIds.isEmpty()) {
             body.put("cityName", query.city());
@@ -279,7 +176,7 @@ public class LiteApiHotelProvider implements HotelProvider {
         }
         body.put("checkin", query.checkIn().toString());
         body.put("checkout", query.checkOut().toString());
-        body.put("occupancies", List.of(Map.of("adults", query.adults())));
+        body.put("occupancies", buildOccupancies(query.adults(), query.rooms()));
         body.put("currency", query.currency());
         body.put("guestNationality", properties.getGuestNationality());
         body.put("maxRatesPerHotel", hotelIds == null || hotelIds.isEmpty()
@@ -288,23 +185,67 @@ public class LiteApiHotelProvider implements HotelProvider {
         return body;
     }
 
-    /**
-     * One call with a bounded retry: the sandbox limit is five requests per
-     * second, so a 429 or a server error is retried with exponential backoff
-     * before the request is given up on.
-     */
+    static List<Map<String, Integer>> buildOccupancies(int adults, int rooms) {
+        int safeRooms = Math.max(rooms, 1);
+        int safeAdults = Math.max(adults, 1);
+        int base = safeAdults / safeRooms;
+        int remainder = safeAdults % safeRooms;
+        List<Map<String, Integer>> occupancies = new ArrayList<>(safeRooms);
+        for (int i = 0; i < safeRooms; i++) {
+            int roomAdults = Math.max(1, base + (i < remainder ? 1 : 0));
+            occupancies.add(Map.of("adults", roomAdults));
+        }
+        return occupancies;
+    }
+
+    private StaticHotelsResponse getStaticHotels(List<String> hotelIds) {
+        return withRetry("GET /data/hotels", () -> restClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/data/hotels")
+                        .queryParam("hotelIds", String.join(",", hotelIds))
+                        .build())
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (request, clientResponse) ->
+                        handleErrorStatus(clientResponse, false))
+                .body(StaticHotelsResponse.class));
+    }
+
     private RatesResponse postRates(Map<String, Object> body) {
         RatesResponse response = withRetry("POST /hotels/rates", () -> restClient.post()
                 .uri("/hotels/rates")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .retrieve()
-                .onStatus(HttpStatusCode::isError, (request, clientResponse) -> {
-                    throw new RetryableProviderException(
-                            "LiteAPI answered " + clientResponse.getStatusCode());
-                })
+                .onStatus(HttpStatusCode::isError, (request, clientResponse) ->
+                        handleErrorStatus(clientResponse, false))
                 .body(RatesResponse.class));
         return response == null ? new RatesResponse(List.of(), List.of(), null) : response;
+    }
+
+    private void handleErrorStatus(ClientHttpResponse response, boolean allowNotFound) throws IOException {
+        HttpStatusCode status = response.getStatusCode();
+        if (allowNotFound && status.value() == HttpStatus.NOT_FOUND.value()) {
+            throw new ContentNotFoundException();
+        }
+        if (status.value() == HttpStatus.TOO_MANY_REQUESTS.value() || status.is5xxServerError()) {
+            Long retryAfterMillis = parseRetryAfterMillis(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER));
+            throw new RetryableProviderException("LiteAPI answered " + status, retryAfterMillis);
+        }
+        throw new ProviderUnavailableException("LiteAPI rejected request with " + status);
+    }
+
+    private static Long parseRetryAfterMillis(String headerValue) {
+        if (headerValue == null || headerValue.isBlank()) {
+            return null;
+        }
+        try {
+            long seconds = Long.parseLong(headerValue.trim());
+            if (seconds < 0) {
+                return null;
+            }
+            return Math.min(seconds * 1000L, MAX_RETRY_AFTER_MILLIS);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     private <T> T withRetry(String what, Supplier<T> call) {
@@ -314,263 +255,64 @@ public class LiteApiHotelProvider implements HotelProvider {
         for (int attempt = 1; attempt <= attempts; attempt++) {
             try {
                 return call.get();
-            } catch (RetryableProviderException | org.springframework.web.client.RestClientException cause) {
+            } catch (RetryableProviderException cause) {
                 lastFailure = cause;
                 if (attempt < attempts) {
-                    sleep(properties.getRetryBackoffMillis() * attempt);
-                    log.warn("LiteAPI {} attempt {} of {} failed ({}), retrying",
-                            what, attempt, attempts, cause.getMessage());
+                    long delayMillis = computeBackoffMillis(attempt, cause.retryAfterMillis());
+                    log.warn("LiteAPI {} attempt {} of {} failed ({}), retrying in {} ms",
+                            what, attempt, attempts, cause.getMessage(), delayMillis);
+                    sleep(delayMillis);
                 }
+            } catch (ResourceAccessException cause) {
+                lastFailure = cause;
+                if (attempt < attempts) {
+                    long delayMillis = computeBackoffMillis(attempt, null);
+                    log.warn("LiteAPI {} attempt {} of {} failed ({}), retrying in {} ms",
+                            what, attempt, attempts, cause.getMessage(), delayMillis);
+                    sleep(delayMillis);
+                }
+            } catch (RestClientException cause) {
+                throw new ProviderUnavailableException("LiteAPI " + what + " failed: " + cause.getMessage(), cause);
             }
         }
         throw new ProviderUnavailableException(
                 "LiteAPI " + what + " failed after " + attempts + " attempts", lastFailure);
     }
 
+    private long computeBackoffMillis(int attempt, Long retryAfterMillis) {
+        long base = Math.max(0, properties.getRetryBackoffMillis());
+        long exponential = base * (1L << Math.min(attempt - 1, 10));
+        long delay = retryAfterMillis == null ? exponential : Math.max(exponential, retryAfterMillis);
+        return Math.min(delay, MAX_RETRY_AFTER_MILLIS);
+    }
+
     private void sleep(long millis) {
+        if (millis <= 0) {
+            return;
+        }
         try {
-            Thread.sleep(Math.max(0, millis));
+            Thread.sleep(millis);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new ProviderUnavailableException("LiteAPI retry was interrupted", interrupted);
         }
     }
 
-    /** Visible for testing: maps a parsed provider response onto our model. */
-    List<HotelOffer> mapOffers(RatesResponse response, HotelSearchQuery query) {
-        if (response == null || response.data() == null) {
-            return List.of();
-        }
-        Map<String, HotelMeta> metaById = new HashMap<>();
-        if (response.hotels() != null) {
-            response.hotels().stream()
-                    .filter(meta -> meta.id() != null)
-                    .forEach(meta -> metaById.put(meta.id(), meta));
-        }
-
-        List<HotelOffer> offers = new ArrayList<>();
-        for (HotelRates hotelRates : response.data()) {
-            if (hotelRates == null || hotelRates.hotelId() == null || hotelRates.roomTypes() == null) {
-                continue;
-            }
-            HotelMeta meta = metaById.get(hotelRates.hotelId());
-            for (RoomType roomType : hotelRates.roomTypes()) {
-                if (roomType == null || roomType.rates() == null) {
-                    continue;
-                }
-                for (Rate rate : roomType.rates()) {
-                    toRoomOffer(roomType, rate, query)
-                            .ifPresent(room -> offers.add(toHotelOffer(hotelRates.hotelId(), meta, room)));
-                }
-            }
-        }
-        return offers;
-    }
-
-    private Optional<RoomOffer> toRoomOffer(RoomType roomType, Rate rate, HotelSearchQuery query) {
-        BigDecimal total = firstAmount(rate);
-        if (total == null) {
-            return Optional.empty();
-        }
-        String currency = firstCurrency(rate, query.currency());
-        List<CancelPolicyInfo> policies = rate.cancellationPolicies() == null
-                ? List.of()
-                : Optional.ofNullable(rate.cancellationPolicies().cancelPolicyInfos()).orElse(List.of());
-        boolean refundable = !policies.isEmpty();
-        Instant freeCancellationUntil = policies.stream()
-                .map(CancelPolicyInfo::cancelTime)
-                .filter(value -> value != null && !value.isBlank())
-                .map(this::parseCancelTime)
-                .filter(java.util.Objects::nonNull)
-                .min(Comparator.naturalOrder())
-                .orElse(null);
-
-        return Optional.of(new RoomOffer(
-                roomType.offerId(),
-                rate.name(),
-                BoardType.fromProviderCode(rate.boardType()),
-                rate.boardName(),
-                rate.maxOccupancy(),
-                total.setScale(2, RoundingMode.HALF_UP),
-                currency,
-                refundable,
-                freeCancellationUntil));
-    }
-
-    private HotelOffer toHotelOffer(String hotelId, HotelMeta meta, RoomOffer room) {
-        return new HotelOffer(
-                SOURCE,
-                hotelId,
-                meta == null ? hotelId : meta.name(),
-                meta == null ? null : meta.cityName(),
-                meta == null ? null : upper(meta.countryCode()),
-                meta == null ? null : meta.address(),
-                meta == null ? null : parseShort(meta.stars()),
-                meta == null ? null : parseDouble(meta.rating()),
-                meta == null ? null : parseInt(meta.reviewCount()),
-                meta == null ? null : meta.mainPhoto(),
-                meta == null ? null : meta.thumbnail(),
-                Set.of(),
-                room);
-    }
-
-    private List<HotelOffer> cheapestPerHotel(List<HotelOffer> offers) {
-        Map<String, HotelOffer> cheapest = new java.util.LinkedHashMap<>();
-        for (HotelOffer offer : offers) {
-            cheapest.merge(offer.externalId(), offer, (left, right) ->
-                    left.room().totalAmount().compareTo(right.room().totalAmount()) <= 0 ? left : right);
-        }
-        return List.copyOf(cheapest.values());
-    }
-
-    private Instant parseCancelTime(String value) {
-        try {
-            return LocalDateTime.parse(value.trim(), CANCEL_TIME).toInstant(ZoneOffset.UTC);
-        } catch (DateTimeParseException ignored) {
-            return null;
-        }
-    }
-
-    private BigDecimal firstAmount(Rate rate) {
-        if (rate.retailRate() == null || rate.retailRate().total() == null || rate.retailRate().total().isEmpty()) {
-            return null;
-        }
-        Double amount = rate.retailRate().total().get(0).amount();
-        return amount == null ? null : BigDecimal.valueOf(amount);
-    }
-
-    private String firstCurrency(Rate rate, String fallback) {
-        if (rate.retailRate() != null && rate.retailRate().total() != null && !rate.retailRate().total().isEmpty()) {
-            String currency = rate.retailRate().total().get(0).currency();
-            if (currency != null && !currency.isBlank()) {
-                return currency;
-            }
-        }
-        return fallback;
-    }
-
-    private static String upper(String value) {
-        return value == null ? null : value.toUpperCase();
-    }
-
-    private static Short parseShort(String value) {
-        try {
-            short parsed = (short) Double.parseDouble(value);
-            return parsed == 0 ? null : parsed;
-        } catch (NumberFormatException | NullPointerException ignored) {
-            return null;
-        }
-    }
-
-    private static Double parseDouble(String value) {
-        try {
-            double parsed = Double.parseDouble(value);
-            return parsed == 0 ? null : parsed;
-        } catch (NumberFormatException | NullPointerException ignored) {
-            return null;
-        }
-    }
-
-    private static Integer parseInt(String value) {
-        try {
-            int parsed = (int) Double.parseDouble(value);
-            return parsed == 0 ? null : parsed;
-        } catch (NumberFormatException | NullPointerException ignored) {
-            return null;
-        }
-    }
-
-    /** Thrown inside the RestClient status handler so the retry loop can see it. */
+    /** Thrown inside the RestClient status handler for retryable 429/5xx responses. */
     private static class RetryableProviderException extends RuntimeException {
-        RetryableProviderException(String message) {
+        private final Long retryAfterMillis;
+
+        RetryableProviderException(String message, Long retryAfterMillis) {
             super(message);
+            this.retryAfterMillis = retryAfterMillis;
+        }
+
+        Long retryAfterMillis() {
+            return retryAfterMillis;
         }
     }
 
-    // ---------------------------------------------------------------- provider response shape
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record RatesResponse(List<HotelRates> data, List<HotelMeta> hotels, Boolean sandbox) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record HotelRates(String hotelId, List<RoomType> roomTypes) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record RoomType(String offerId, String roomTypeId, List<Rate> rates) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record Rate(
-            String name,
-            String boardType,
-            String boardName,
-            Integer maxOccupancy,
-            RetailRate retailRate,
-            CancellationPolicies cancellationPolicies
-    ) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record RetailRate(List<Amount> total) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record Amount(Double amount, String currency) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record CancellationPolicies(List<CancelPolicyInfo> cancelPolicyInfos) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record CancelPolicyInfo(String cancelTime, Double amount, String currency, String type) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record StaticHotelsResponse(List<StaticHotel> data) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record StaticHotel(String id, List<Integer> facilityIds) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record FacilityMap(Map<String, String> facilities) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record StaticContentResponse(StaticContent data) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record StaticContent(String id,
-                         String hotelDescription,
-                         List<Image> hotelImages,
-                         List<Poi> poi) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record Image(String url, String caption, Integer order) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record Poi(String name, String category, Double distanceKm) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record HotelMeta(
-            String id,
-            String name,
-            String address,
-            @JsonProperty("city_name") String cityName,
-            @JsonProperty("country_code") String countryCode,
-            String stars,
-            String rating,
-            @JsonProperty("review_count") String reviewCount,
-            @JsonProperty("main_photo") String mainPhoto,
-            String thumbnail
-    ) {
+    /** Thrown when GET /data/hotel answers 404 so contentFor returns Optional.empty(). */
+    private static class ContentNotFoundException extends RuntimeException {
     }
 }

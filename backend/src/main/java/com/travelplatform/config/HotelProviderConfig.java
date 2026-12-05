@@ -1,54 +1,63 @@
 package com.travelplatform.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.service.gateway.HotelProvider;
 import com.travelplatform.service.gateway.LiteApiHotelProvider;
 import com.travelplatform.service.gateway.MockHotelProvider;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.web.client.RestClientCustomizer;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Condition;
+import org.springframework.context.annotation.ConditionContext;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.type.AnnotatedTypeMetadata;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
 
 /**
- * Chooses the hotel provider that runs.
+ * Configures the hotel provider beans.
  *
- * {@code app.hotels.provider=liteapi} uses the sandbox, anything else (and the
- * default) uses the seeded mock. If LiteAPI is asked for but no API key is
- * configured, the mock is used and a warning is logged rather than letting the
- * application start with a provider that cannot answer.
- *
- * The mock bean always exists, because the service uses it as the fallback when
- * the real provider fails (FR-13).
+ * {@link MockHotelProvider} is always registered once so the service layer can
+ * inject it as the fallback provider (FR-13). When {@code app.hotels.provider=liteapi}
+ * and {@code LITEAPI_KEY} is set, {@link LiteApiHotelProvider} is also registered
+ * and marked {@link Primary}. Otherwise, {@link MockHotelProvider} is the sole
+ * {@link HotelProvider} bean — avoiding duplicate bean registration and double AOP proxying.
  */
 @Slf4j
 @Configuration
 public class HotelProviderConfig {
 
     @Bean
-    @Primary
-    public HotelProvider hotelProvider(HotelProperties properties, MockHotelProvider mockHotelProvider) {
+    public MockHotelProvider mockHotelProvider(ObjectMapper objectMapper, HotelProperties properties) {
         if (!"liteapi".equalsIgnoreCase(properties.getProvider())) {
             log.info("Hotel provider: seeded mock data");
-            return mockHotelProvider;
-        }
-        if (!properties.isLiteApiConfigured()) {
+        } else if (!properties.isLiteApiConfigured()) {
             log.warn("app.hotels.provider=liteapi but no LITEAPI_KEY is set; falling back to the seeded mock");
-            return mockHotelProvider;
         }
-        log.info("Hotel provider: LiteAPI at {}", properties.getBaseUrl());
-        return new LiteApiHotelProvider(liteApiRestClient(properties), properties);
+        return new MockHotelProvider(objectMapper);
     }
 
-    private RestClient liteApiRestClient(HotelProperties properties) {
+    @Bean
+    @Primary
+    @Conditional(LiteApiEnabledCondition.class)
+    public HotelProvider liteApiHotelProvider(
+            RestClient.Builder restClientBuilder,
+            HotelProperties properties,
+            ObjectMapper objectMapper) {
+        log.info("Hotel provider: LiteAPI at {}", properties.getBaseUrl());
+        return new LiteApiHotelProvider(liteApiRestClient(restClientBuilder, properties), properties, objectMapper);
+    }
+
+    private RestClient liteApiRestClient(RestClient.Builder restClientBuilder, HotelProperties properties) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofMillis(properties.getConnectTimeoutMillis()));
         requestFactory.setReadTimeout(Duration.ofMillis(properties.getReadTimeoutMillis()));
 
-        return RestClient.builder()
+        return restClientBuilder.clone()
                 .baseUrl(properties.getBaseUrl())
                 .requestFactory(requestFactory)
                 .defaultHeader("X-API-Key", properties.getApiKey())
@@ -56,14 +65,13 @@ public class HotelProviderConfig {
                 .build();
     }
 
-    /** Keeps the timeouts of any other RestClient in the application sane. */
-    @Bean
-    public RestClientCustomizer defaultRestClientTimeouts() {
-        return builder -> {
-            SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-            requestFactory.setConnectTimeout(Duration.ofSeconds(3));
-            requestFactory.setReadTimeout(Duration.ofSeconds(10));
-            builder.requestFactory(requestFactory);
-        };
+    static class LiteApiEnabledCondition implements Condition {
+        @Override
+        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+            HotelProperties properties = Binder.get(context.getEnvironment())
+                    .bind("app.hotels", HotelProperties.class)
+                    .orElseGet(HotelProperties::new);
+            return "liteapi".equalsIgnoreCase(properties.getProvider()) && properties.isLiteApiConfigured();
+        }
     }
 }

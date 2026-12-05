@@ -1,5 +1,7 @@
 package com.travelplatform.service.gateway.model;
 
+import java.util.Locale;
+
 /**
  * Normalized board type of a room offer.
  *
@@ -21,7 +23,7 @@ public enum BoardType {
         if (code == null) {
             return UNKNOWN;
         }
-        return switch (code.trim().toUpperCase()) {
+        return switch (code.trim().toUpperCase(Locale.ROOT)) {
             case "RO", "ROOM_ONLY" -> ROOM_ONLY;
             case "BI", "BB", "BREAKFAST" -> BREAKFAST;
             case "HB", "HALF_BOARD" -> HALF_BOARD;

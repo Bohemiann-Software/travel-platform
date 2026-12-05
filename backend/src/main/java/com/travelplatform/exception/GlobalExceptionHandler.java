@@ -1,6 +1,7 @@
 package com.travelplatform.exception;
 
 import com.travelplatform.dto.response.ApiResponse;
+import com.travelplatform.service.gateway.ProviderUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -69,6 +70,13 @@ public class GlobalExceptionHandler {
         log.warn("Access denied: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ApiResponse.error("Access denied: you do not have permission to perform this action"));
+    }
+
+    @ExceptionHandler(ProviderUnavailableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleProviderUnavailable(ProviderUnavailableException ex) {
+        log.warn("External provider unavailable: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.error("External travel provider is temporarily unavailable. Please try again later."));
     }
 
     @ExceptionHandler(Exception.class)

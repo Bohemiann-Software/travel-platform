@@ -1,6 +1,7 @@
 package com.travelplatform.service.gateway.model;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 /**
  * What a provider needs in order to return hotel offers. It carries only the
@@ -27,6 +28,9 @@ public record HotelSearchQuery(
 
     /** Number of nights, which is what a nightly price is derived from. */
     public long nights() {
+        if (checkIn == null || checkOut == null) {
+            return 1;
+        }
         long nights = checkOut.toEpochDay() - checkIn.toEpochDay();
         return Math.max(nights, 1);
     }
@@ -34,12 +38,12 @@ public record HotelSearchQuery(
     /** Cache key: the same city, dates and occupancy give the same offers. */
     public String cacheKey() {
         return String.join("|",
-                city == null ? "" : city.toLowerCase(),
-                countryCode == null ? "" : countryCode.toUpperCase(),
+                city == null ? "" : city.trim().toLowerCase(Locale.ROOT),
+                countryCode == null ? "" : countryCode.trim().toUpperCase(Locale.ROOT),
                 String.valueOf(checkIn),
                 String.valueOf(checkOut),
                 String.valueOf(adults),
                 String.valueOf(rooms),
-                currency == null ? "" : currency.toUpperCase());
+                currency == null ? "" : currency.trim().toUpperCase(Locale.ROOT));
     }
 }

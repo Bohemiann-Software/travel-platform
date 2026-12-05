@@ -17,6 +17,11 @@ public record HotelContent(String description,
                            List<HotelImage> images,
                            List<Landmark> landmarks) {
 
+    public HotelContent {
+        images = images == null ? List.of() : List.copyOf(images);
+        landmarks = landmarks == null ? List.of() : List.copyOf(landmarks);
+    }
+
     public static HotelContent empty() {
         return new HotelContent(null, List.of(), List.of());
     }

@@ -36,4 +36,7 @@ public record HotelOffer(
         Set<String> amenityCodes,
         RoomOffer room
 ) {
+    public HotelOffer {
+        amenityCodes = amenityCodes == null ? Set.of() : Set.copyOf(amenityCodes);
+    }
 }

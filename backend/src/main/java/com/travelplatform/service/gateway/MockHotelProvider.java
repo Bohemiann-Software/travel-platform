@@ -8,7 +8,6 @@ import com.travelplatform.service.gateway.model.HotelSearchQuery;
 import com.travelplatform.service.gateway.model.RoomOffer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -39,7 +38,6 @@ import java.util.Set;
  * the totals in the response stay consistent with the dates that were searched.
  */
 @Slf4j
-@Component
 public class MockHotelProvider implements HotelProvider {
 
     public static final String SOURCE = "MOCK";
@@ -94,9 +92,18 @@ public class MockHotelProvider implements HotelProvider {
         if (externalIds == null || externalIds.isEmpty()) {
             return Map.of();
         }
+        Set<String> wanted = new LinkedHashSet<>();
+        for (String id : externalIds) {
+            if (id != null && !id.isBlank()) {
+                wanted.add(id.toLowerCase(Locale.ROOT));
+            }
+        }
+        if (wanted.isEmpty()) {
+            return Map.of();
+        }
         Map<String, Set<String>> codes = new HashMap<>();
         for (SeededHotel hotel : hotels) {
-            if (externalIds.contains(hotel.externalId())) {
+            if (hotel.externalId() != null && wanted.contains(hotel.externalId().toLowerCase(Locale.ROOT))) {
                 codes.put(hotel.externalId(), amenityCodes(hotel));
             }
         }
@@ -157,7 +164,7 @@ public class MockHotelProvider implements HotelProvider {
     }
 
     private Set<String> amenityCodes(SeededHotel hotel) {
-        return hotel.amenityCodes() == null ? Set.of() : new LinkedHashSet<>(hotel.amenityCodes());
+        return hotel.amenityCodes() == null ? Set.of() : Set.copyOf(hotel.amenityCodes());
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

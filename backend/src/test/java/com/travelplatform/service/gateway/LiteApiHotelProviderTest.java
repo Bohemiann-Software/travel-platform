@@ -2,6 +2,17 @@ package com.travelplatform.service.gateway;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.config.HotelProperties;
+import com.travelplatform.service.gateway.LiteApiModels.Amount;
+import com.travelplatform.service.gateway.LiteApiModels.CancelPolicyInfo;
+import com.travelplatform.service.gateway.LiteApiModels.CancellationPolicies;
+import com.travelplatform.service.gateway.LiteApiModels.HotelMeta;
+import com.travelplatform.service.gateway.LiteApiModels.HotelRates;
+import com.travelplatform.service.gateway.LiteApiModels.Rate;
+import com.travelplatform.service.gateway.LiteApiModels.RatesResponse;
+import com.travelplatform.service.gateway.LiteApiModels.RetailRate;
+import com.travelplatform.service.gateway.LiteApiModels.RoomType;
+import com.travelplatform.service.gateway.LiteApiModels.StaticContent;
+import com.travelplatform.service.gateway.LiteApiModels.StaticContentResponse;
 import com.travelplatform.service.gateway.model.BoardType;
 import com.travelplatform.service.gateway.model.HotelContent;
 import com.travelplatform.service.gateway.model.HotelOffer;
@@ -9,15 +20,29 @@ import com.travelplatform.service.gateway.model.HotelSearchQuery;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
 
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.ExpectedCount.once;
+import static org.springframework.test.web.client.ExpectedCount.times;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 /**
  * Mapping test against the response captured from the real LiteAPI sandbox
@@ -31,11 +56,11 @@ class LiteApiHotelProviderTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final LiteApiHotelProvider provider =
-            new LiteApiHotelProvider(null, new HotelProperties());
+            new LiteApiHotelProvider(null, new HotelProperties(), objectMapper);
 
-    private LiteApiHotelProvider.RatesResponse sample() throws Exception {
+    private RatesResponse sample() throws Exception {
         try (InputStream stream = new ClassPathResource("fixtures/liteapi_rates_sample.json").getInputStream()) {
-            return objectMapper.readValue(stream, LiteApiHotelProvider.RatesResponse.class);
+            return objectMapper.readValue(stream, RatesResponse.class);
         }
     }
 
@@ -139,9 +164,9 @@ class LiteApiHotelProviderTest {
     void handlesAnEmptyResponse() {
         assertThat(provider.mapOffers(null, query())).isEmpty();
         assertThat(provider.mapOffers(
-                new LiteApiHotelProvider.RatesResponse(null, null, true), query())).isEmpty();
+                new RatesResponse(null, null, true), query())).isEmpty();
         assertThat(provider.mapOffers(
-                new LiteApiHotelProvider.RatesResponse(List.of(), List.of(), true), query())).isEmpty();
+                new RatesResponse(List.of(), List.of(), true), query())).isEmpty();
     }
 
     @Test
@@ -157,11 +182,11 @@ class LiteApiHotelProviderTest {
     }
     // ------------------------------------------------- descriptive content
 
-    private LiteApiHotelProvider.StaticContent content() throws Exception {
+    private StaticContent content() throws Exception {
         try (InputStream stream = new ClassPathResource(
                 "fixtures/liteapi_hotel_content_sample.json").getInputStream()) {
             return objectMapper.readValue(stream,
-                    LiteApiHotelProvider.StaticContentResponse.class).data();
+                    StaticContentResponse.class).data();
         }
     }
 
@@ -218,10 +243,125 @@ class LiteApiHotelProviderTest {
     @DisplayName("a hotel with no description, pictures or landmarks maps to empty content")
     void toleratesAnEmptyContentResponse() {
         HotelContent mapped = provider.toContent(
-                new LiteApiHotelProvider.StaticContent("lp123", null, null, null));
+                new StaticContent("lp123", null, null, null));
 
         assertThat(mapped.description()).isNull();
         assertThat(mapped.images()).isEmpty();
         assertThat(mapped.landmarks()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("NRFN refundableTag marks a rate non-refundable even if penalty infos exist")
+    void honorsRefundableTagOverPolicyList() {
+        Rate rate = new Rate(
+                "Standard Room",
+                "RO",
+                "Room Only",
+                2,
+                new RetailRate(List.of(new Amount(120.0, "EUR"))),
+                new CancellationPolicies(
+                        List.of(new CancelPolicyInfo("2026-12-19 10:00:00", 120.0, "EUR", "amount")),
+                        "NRFN"));
+        RatesResponse response = new RatesResponse(
+                List.of(new HotelRates("lp1", List.of(new RoomType("offer-1", "rt-1", List.of(rate))))),
+                List.of(new HotelMeta("lp1", "Test Hotel", null, null, null, "6", "0", "0", null, null)),
+                true);
+
+        List<HotelOffer> offers = provider.mapOffers(response, query());
+
+        assertThat(offers).hasSize(1);
+        HotelOffer offer = offers.get(0);
+        assertThat(offer.room().refundable()).isFalse();
+        assertThat(offer.room().freeCancellationUntil()).isNull();
+        assertThat(offer.stars()).isNull();
+        assertThat(offer.city()).isEqualTo("Istanbul");
+        assertThat(offer.country()).isEqualTo("TR");
+    }
+
+    @Test
+    @DisplayName("buildRequest creates one occupancy per requested room")
+    void buildRequestHonorsRoomsCount() {
+        HotelSearchQuery multiRoom = new HotelSearchQuery(
+                "Istanbul", "TR", CHECK_IN, CHECK_IN.plusDays(2), 3, 2, "EUR");
+
+        Map<String, Object> body = provider.buildRequest(multiRoom, null);
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Integer>> occupancies = (List<Map<String, Integer>>) body.get("occupancies");
+        assertThat(occupancies).containsExactly(Map.of("adults", 2), Map.of("adults", 1));
+    }
+
+    @Test
+    @DisplayName("board type and cache key normalization are safe under Turkish default locale")
+    void turkishLocaleDoesNotBreakNormalization() {
+        Locale previous = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            assertThat(BoardType.fromProviderCode("bi")).isEqualTo(BoardType.BREAKFAST);
+            assertThat(BoardType.fromProviderCode("ai")).isEqualTo(BoardType.ALL_INCLUSIVE);
+            HotelSearchQuery padded = new HotelSearchQuery(
+                    " Istanbul ", " tr ", CHECK_IN, CHECK_IN.plusDays(2), 2, 1, " eur ");
+            assertThat(padded.cacheKey()).isEqualTo("istanbul|TR|2026-12-20|2026-12-22|2|1|EUR");
+        } finally {
+            Locale.setDefault(previous);
+        }
+    }
+
+    @Test
+    @DisplayName("4xx client errors fail fast without retrying")
+    void clientErrorsDoNotRetry() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://liteapi.test");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        HotelProperties props = new HotelProperties();
+        props.setMaxAttempts(3);
+        props.setRetryBackoffMillis(0);
+        LiteApiHotelProvider client = new LiteApiHotelProvider(builder.build(), props, objectMapper);
+
+        server.expect(once(), requestTo("https://liteapi.test/hotels/rates"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+        assertThatThrownBy(() -> client.searchByCity(query()))
+                .isInstanceOf(ProviderUnavailableException.class);
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("429 rate limits are retried and succeed when a later attempt succeeds")
+    void rateLimitsAreRetried() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://liteapi.test");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        HotelProperties props = new HotelProperties();
+        props.setMaxAttempts(3);
+        props.setRetryBackoffMillis(0);
+        LiteApiHotelProvider client = new LiteApiHotelProvider(builder.build(), props, objectMapper);
+
+        server.expect(times(2), requestTo("https://liteapi.test/hotels/rates"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+        server.expect(once(), requestTo("https://liteapi.test/hotels/rates"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("{\"data\":[],\"hotels\":[]}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.searchByCity(query())).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("404 on content lookup returns empty without retrying")
+    void contentNotFoundReturnsEmptyWithoutRetrying() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://liteapi.test");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        HotelProperties props = new HotelProperties();
+        props.setMaxAttempts(3);
+        props.setRetryBackoffMillis(0);
+        LiteApiHotelProvider client = new LiteApiHotelProvider(builder.build(), props, objectMapper);
+
+        server.expect(once(), requestTo("https://liteapi.test/data/hotel?hotelId=unknown"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThat(client.contentFor("unknown")).isEmpty();
+        server.verify();
     }
 }
