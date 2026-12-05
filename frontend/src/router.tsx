@@ -3,6 +3,7 @@ import { AdminLayout, AppLayout } from './components'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { RoleRoute } from './auth/RoleRoute'
 import { HomePage } from './pages/HomePage'
+import { HotelSearchPage } from './pages/hotels/HotelSearchPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ForbiddenPage, NotFoundPage } from './pages/StatusPages'
@@ -14,7 +15,6 @@ import {
   FlightSearchPage,
   ForgotPasswordPage,
   HotelDetailPage,
-  HotelSearchPage,
   PackageDetailPage,
   PackageListPage,
   ProfilePage,

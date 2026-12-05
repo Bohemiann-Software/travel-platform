@@ -46,26 +46,6 @@ export function FlightDetailPage() {
   )
 }
 
-export function HotelSearchPage() {
-  return (
-    <>
-      <PageHeader title="Hotels" subtitle="Search by city and dates, filter and compare" />
-      <ModulePlaceholder
-        wbs="WBS-3.2"
-        owner="İnci Ganbarlı"
-        title="Hotel search page"
-        description="Design flow screen 04: the stay band, filters for price, rating, stars, amenities and board type, sort tabs, comparison and paged results."
-        screen="04-hotel-results.jpeg"
-        nextSteps={[
-          'Backend: GET /api/v1/hotels/search (WBS-3.1)',
-          'Our average rating and the provider rating are labelled separately',
-          'Filter amenity codes come from AMENITY_CODES in src/api/types.ts',
-        ]}
-      />
-    </>
-  )
-}
-
 export function HotelDetailPage() {
   return (
     <>
