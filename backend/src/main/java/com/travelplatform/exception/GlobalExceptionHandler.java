@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -56,6 +57,40 @@ public class GlobalExceptionHandler {
                         .message("Validation failed for one or more fields")
                         .data(errors)
                         .build());
+    }
+
+    /**
+     * Validation of an object bound from query parameters (for example the hotel
+     * search request). Spring reports this as a BindException rather than a
+     * MethodArgumentNotValidException, so without this handler a wrong query
+     * parameter would surface as 500 instead of 400.
+     */
+    @ExceptionHandler(BindException.class)
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleBindException(BindException ex) {
+        Map<String, String> errors = new HashMap<>();
+        ex.getBindingResult().getAllErrors().forEach(error -> {
+            String fieldName = error instanceof FieldError fieldError ? fieldError.getField() : error.getObjectName();
+            errors.put(fieldName, error.getDefaultMessage());
+        });
+
+        log.warn("Request binding failed: {}", errors);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.<Map<String, String>>builder()
+                        .success(false)
+                        .message("Validation failed for one or more fields")
+                        .data(errors)
+                        .build());
+    }
+
+    /**
+     * An external provider could not answer and the module had no fallback for
+     * this call. 503 tells the client that retrying later can succeed.
+     */
+    @ExceptionHandler(ProviderUnavailableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleProviderUnavailable(ProviderUnavailableException ex) {
+        log.warn("External provider unavailable: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.error("An external travel provider is temporarily unavailable. Please try again."));
     }
 
     @ExceptionHandler(BadCredentialsException.class)
