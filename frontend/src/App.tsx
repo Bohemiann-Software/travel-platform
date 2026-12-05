@@ -1,12 +1,17 @@
-/**
- * Placeholder shell for the foundation PR.
- * The routed pages and providers arrive in the app-shell PR of this stack.
- */
+import { BrowserRouter } from 'react-router-dom'
+import { AuthProvider } from './auth/AuthProvider'
+import { ToastProvider } from './components'
+import { AppRoutes } from './router'
+
+/** Providers that every page relies on, plus the router. */
 export function App() {
   return (
-    <main style={{ padding: '2rem', fontFamily: 'system-ui, sans-serif' }}>
-      <h1>Travel Platform</h1>
-      <p>Frontend foundation: tooling, theme tokens and the HTTP client.</p>
-    </main>
+    <BrowserRouter>
+      <AuthProvider>
+        <ToastProvider>
+          <AppRoutes />
+        </ToastProvider>
+      </AuthProvider>
+    </BrowserRouter>
   )
 }
