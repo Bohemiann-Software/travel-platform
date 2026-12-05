@@ -28,5 +28,6 @@ COPY --from=builder /workspace/target/*.jar app.jar
 
 EXPOSE 8080
 
-# Configure JVM flags for containerized environment
-ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "app.jar"]
+# Configure JVM flags for 512 MB containerized environment (Render Free tier)
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=65.0 -XX:MaxMetaspaceSize=128m -Xss256k -XX:+UseSerialGC -Djava.security.egd=file:/dev/./urandom"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
