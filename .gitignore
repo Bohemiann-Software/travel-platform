@@ -12,3 +12,5 @@ backend/data/
 # anchored to the repository root: a nested directory called data/ is source code
 # (for example frontend/src/components/data), not a runtime data directory
 /data/
+.neon
+.env.local
