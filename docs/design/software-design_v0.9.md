@@ -849,15 +849,15 @@ from this report.
 | Version | Content | Status |
 | :-- | :-- | :-- |
 | `V1__init_auth_schema.sql` | `roles`, `users`, `user_roles`, seeded role rows | merged |
-| `V2__create_bookings.sql` | `bookings` with status check, exclusive arc and indexes | open branch (Anıl); still on the old numeric name |
-| `V202611201003__email_create_email_notifications.sql` | email notifications | open PR #25 (Deniz) |
-| `V202611290030__hotels_create_hotels.sql` | `hotels`, `amenities`, `hotel_amenities`, seeded amenity codes | branch `feat/backend/hotels-1-schema` (İnci, WBS-3.1) |
+| `V2__create_bookings.sql` | `bookings` with status check, exclusive arc and indexes | on branch `feat/backend/d-06-booking-api` (Anıl, PR not opened yet); still on the old numeric name |
+| `V202611201003__email_create_email_notifications.sql` | email notifications | open PR #25 (Deniz, merge conflict needs to be resolved) |
+| `V202611290030__hotels_create_hotels.sql` | `hotels`, `amenities`, `hotel_amenities`, seeded amenity codes | merged to `main` (PR #35, WBS-3.1) |
 | `V202611301449__package_create_schema.sql` | `packages`, `package_hotels`, `package_activities` | branch only (Cumali); PR #26 was closed by its author on 2026-11-30 until the gaps are filled. Needs `hotels` and `activities` to exist first |
 | later | itinerary, payments, reviews, preferences, activities | per module |
 
 Names follow the team rule `V<yyyyMMddHHmm>__<module>_<description>.sql` (ER v1.3, glossary v1.2);
 only the first auth migration keeps `V1__`. The timestamp removes the need to coordinate numbers
-between open branches, which is why the hotels migration was renamed from `V3__create_hotels.sql`
+between branches, which is why the hotels migration was renamed from `V3__create_hotels.sql`
 before review. A migration may still change while its pull request is open; once merged it is never
 edited and a new migration is added instead.
 
@@ -865,7 +865,7 @@ edited and a new migration is added instead.
 migrations above and nothing else, and three facts follow from them:
 
 1. The packages schema has a foreign key to `hotels`, so **the hotels migration (WBS-3.1,
-   `feat/backend/hotels-1-schema`) must merge before the packages one**. The timestamps already
+   merged in PR #35) must merge before the packages one**. The timestamps already
    order them that way, so this costs nothing as long as the pull requests merge in that order too.
 2. The packages schema also references `activities`, and **no migration on any branch creates that
    table**. The packages branch commit says it uses the existing hotels and activities tables; the
@@ -915,10 +915,10 @@ section 3.3. **[input: Deniz — confirm these three columns in ER v1.4]**
 | `GET /api/v1/users/{id}` | accounts | token | implemented |
 | `GET /api/v1/users` | accounts | token (admin in FR-33) | implemented, authorization to tighten |
 | `GET /api/v1/health` | platform | public | implemented |
-| `POST /api/v1/bookings` | booking | token | open PR |
-| `GET /api/v1/bookings` | booking | token | open PR |
-| `GET /api/v1/bookings/{id}` | booking | token (owner) | open PR |
-| `POST /api/v1/bookings/{id}/cancel` | booking | token (owner) | open PR |
+| `POST /api/v1/bookings` | booking | token | on branch `feat/backend/d-06-booking-api` (PR not opened) |
+| `GET /api/v1/bookings` | booking | token | on branch `feat/backend/d-06-booking-api` (PR not opened) |
+| `GET /api/v1/bookings/{id}` | booking | token (owner) | on branch `feat/backend/d-06-booking-api` (PR not opened) |
+| `POST /api/v1/bookings/{id}/cancel` | booking | token (owner) | on branch `feat/backend/d-06-booking-api` (PR not opened) |
 | `GET /api/v1/hotels/search` | hotels | public | designed (section 3.3) |
 | `GET /api/v1/hotels/{id}` | hotels | public | designed |
 | `GET /api/v1/flights/search`, `GET /api/v1/flights/offers/{id}` | flights | public | **[input: Berkay]** |
