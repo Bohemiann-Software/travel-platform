@@ -30,7 +30,8 @@ Each row is the `Token-Usage:` line of a commit: the tokens used since the previ
 | `e2b38b4` | 07 Dec | chore(backend): merge main into booking api branch | 32 | 8,759 | 357,813 | 2,910,121 | 3,276,725 |
 | `f9186ea` | 07 Dec | feat(backend): identify booking users from the JWT token | 50 | 19,739 | 44,900 | 3,391,758 | 3,456,447 |
 | `78ce050` | 07 Dec | feat(backend): add booking table constraints from ER v1.3 | 60 | 14,568 | 20,901 | 3,837,553 | 3,873,082 |
-| **Total** | | | 1,334 | 379,801 | 2,273,811 | 87,583,224 | **90,238,170** |
+| `feb5886` | 07 Dec | fix(backend): address booking task review findings | 268 | 61,655 | 107,193 | 23,856,344 | 24,025,460 |
+| **Total** | | | 1,602 | 441,456 | 2,381,004 | 111,439,568 | **114,263,630** |
 
 ## Notes
 

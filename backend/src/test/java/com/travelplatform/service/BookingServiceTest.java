@@ -11,6 +11,8 @@ import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.BookingMapper;
 import com.travelplatform.repository.BookingRepository;
+import com.travelplatform.service.pricing.BookingPriceResolver;
+import com.travelplatform.service.pricing.Quote;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -54,6 +56,8 @@ class BookingServiceTest {
     private CurrentUserProvider currentUserProvider;
     @Mock
     private BookingNumberGenerator bookingNumberGenerator;
+    @Mock
+    private BookingPriceResolver bookingPriceResolver;
 
     private BookingService bookingService;
 
@@ -62,7 +66,12 @@ class BookingServiceTest {
         lenient().when(currentUserProvider.currentUserId()).thenReturn(USER_ID);
         bookingService = new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC), bookingPriceResolver);
+        // Unless a test says otherwise, the price is the one in the request.
+        lenient().when(bookingPriceResolver.quote(any(CreateBookingRequest.class))).thenAnswer(inv -> {
+            CreateBookingRequest request = inv.getArgument(0);
+            return new Quote(request.getTotalAmount(), request.getCurrency());
+        });
     }
 
     private void stubSaveAndNumber() {
@@ -233,6 +242,21 @@ class BookingServiceTest {
                 .serviceStartDate(LocalDate.of(2026, 12, 1)).serviceEndDate(LocalDate.of(2026, 12, 1)).build());
     }
 
+    // ---- create: price ----
+
+    @Test
+    @DisplayName("create stores the price the server quoted, not the one the client sent")
+    void create_usesQuotedPrice() {
+        stubSaveAndNumber();
+        CreateBookingRequest request = flightRequest().totalAmount(new BigDecimal("1.00")).currency("TRY").build();
+        when(bookingPriceResolver.quote(request)).thenReturn(new Quote(new BigDecimal("2000.00"), "EUR"));
+
+        BookingResponse response = bookingService.create(request);
+
+        assertThat(response.getTotalAmount()).isEqualByComparingTo("2000.00");
+        assertThat(response.getCurrency()).isEqualTo("EUR");
+    }
+
     // ---- create: booking number collisions ----
 
     @Test
@@ -291,7 +315,7 @@ class BookingServiceTest {
     private BookingService serviceAt(String instant) {
         return new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
-                Clock.fixed(Instant.parse(instant), ZoneOffset.UTC));
+                Clock.fixed(Instant.parse(instant), ZoneOffset.UTC), bookingPriceResolver);
     }
 
     @Test
