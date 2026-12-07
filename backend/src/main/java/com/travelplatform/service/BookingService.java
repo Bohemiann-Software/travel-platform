@@ -11,6 +11,8 @@ import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.BookingMapper;
 import com.travelplatform.repository.BookingRepository;
+import com.travelplatform.service.pricing.BookingPriceResolver;
+import com.travelplatform.service.pricing.Quote;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -39,6 +41,7 @@ public class BookingService {
     private final BookingNumberGenerator bookingNumberGenerator;
     private final BookingProperties bookingProperties;
     private final Clock clock;
+    private final BookingPriceResolver bookingPriceResolver;
 
     /**
      * Not @Transactional on purpose: if two requests pick the same booking number at the same moment, the
@@ -50,13 +53,15 @@ public class BookingService {
         validateDates(request);
 
         Long userId = currentUserProvider.currentUserId();
+        // The price comes from the server side, once, so a retry cannot end up with a different one.
+        Quote quote = bookingPriceResolver.quote(request);
         for (int attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {
             String number = bookingNumberGenerator.next();
             if (bookingRepository.existsByBookingNumber(number)) {
                 continue;
             }
             try {
-                return bookingMapper.toResponse(bookingRepository.save(newBooking(request, userId, number)));
+                return bookingMapper.toResponse(bookingRepository.save(newBooking(request, userId, number, quote)));
             } catch (DataIntegrityViolationException e) {
                 // Only a number taken in the meantime is worth a retry; any other constraint error is real.
                 if (!bookingRepository.existsByBookingNumber(number)) {
@@ -67,7 +72,7 @@ public class BookingService {
         throw new IllegalStateException("Could not generate a unique booking number");
     }
 
-    private Booking newBooking(CreateBookingRequest request, Long userId, String bookingNumber) {
+    private Booking newBooking(CreateBookingRequest request, Long userId, String bookingNumber, Quote quote) {
         Instant now = Instant.now(clock);
         return Booking.builder()
                 .bookingNumber(bookingNumber)
@@ -80,8 +85,8 @@ public class BookingService {
                 .travelerCount(request.getTravelerCount().shortValue())
                 .serviceStartDate(request.getServiceStartDate())
                 .serviceEndDate(request.getServiceEndDate())
-                .totalAmount(request.getTotalAmount())
-                .currency(request.getCurrency())
+                .totalAmount(quote.totalAmount())
+                .currency(quote.currency())
                 .snapshotDetails(request.getSnapshotDetails())
                 .expiresAt(now.plus(bookingProperties.getPaymentWindowMinutes(), ChronoUnit.MINUTES))
                 .build();
