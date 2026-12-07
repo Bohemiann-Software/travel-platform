@@ -18,6 +18,7 @@
 		<java.version>17</java.version>
 		<springdoc.version>2.6.0</springdoc.version>
 		<jjwt.version>0.12.6</jjwt.version>
+		<flyway.version>11.20.3</flyway.version>
 	</properties>
 
 	<dependencies>
