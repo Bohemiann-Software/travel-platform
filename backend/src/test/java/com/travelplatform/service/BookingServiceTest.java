@@ -226,6 +226,13 @@ class BookingServiceTest {
                 .serviceStartDate(LocalDate.of(2026, 12, 5)).serviceEndDate(LocalDate.of(2026, 12, 1)).build());
     }
 
+    @Test
+    @DisplayName("create rejects a hotel stay with no night (check-out on the check-in day)")
+    void create_hotelWithoutANight_throwsBadRequest() {
+        assertRejected(flightRequest().itemType(BookingItemType.HOTEL)
+                .serviceStartDate(LocalDate.of(2026, 12, 1)).serviceEndDate(LocalDate.of(2026, 12, 1)).build());
+    }
+
     // ---- create: booking number collisions ----
 
     @Test
