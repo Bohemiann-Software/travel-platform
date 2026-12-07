@@ -24,10 +24,24 @@ CREATE TABLE IF NOT EXISTS bookings (
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_bookings_booking_number UNIQUE (booking_number),
-    CONSTRAINT fk_bookings_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT
+    CONSTRAINT fk_bookings_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
+    CONSTRAINT ck_bookings_status
+        CHECK (status IN ('PENDING_PAYMENT', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'EXPIRED')),
+    CONSTRAINT ck_bookings_item_type CHECK (item_type IN ('FLIGHT', 'HOTEL', 'PACKAGE')),
+    -- ER v1.3 also requires hotel_id for HOTEL. Not enforced yet: the booking code accepts a hotel
+    -- booking by external offer id only, because it does not store the hotel locally yet.
+    CONSTRAINT ck_bookings_item_target CHECK (
+        (item_type <> 'FLIGHT' OR (hotel_id IS NULL AND package_id IS NULL))
+        AND (item_type <> 'HOTEL' OR package_id IS NULL)
+        AND (item_type <> 'PACKAGE' OR (package_id IS NOT NULL AND hotel_id IS NULL))
+    ),
+    CONSTRAINT ck_bookings_traveler_count CHECK (traveler_count >= 1),
+    CONSTRAINT ck_bookings_service_dates CHECK (service_end_date >= service_start_date)
 );
 
 CREATE INDEX IF NOT EXISTS idx_bookings_user_id ON bookings (user_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_hotel_id ON bookings (hotel_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_package_id ON bookings (package_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings (status);
 CREATE INDEX IF NOT EXISTS idx_bookings_status_expires_at ON bookings (status, expires_at);
 CREATE INDEX IF NOT EXISTS idx_bookings_status_service_end_date ON bookings (status, service_end_date);
