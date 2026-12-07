@@ -1,6 +1,7 @@
 -- Bookings (WBS-6.1). One booking holds exactly one item (FLIGHT | HOTEL | PACKAGE).
--- hotel_id and package_id are plain columns on purpose: the hotels and packages
--- tables do not exist yet, a later migration adds the foreign keys.
+-- Named after the team rule V<yyyyMMddHHmm>__<module>_<description> (ER v1.3).
+-- hotel_id and package_id have no foreign key yet: the packages table does not
+-- exist, and the hotels one is added together with it in a later change.
 
 CREATE TABLE IF NOT EXISTS bookings (
     id BIGSERIAL PRIMARY KEY,
