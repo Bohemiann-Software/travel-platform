@@ -31,9 +31,9 @@ function jsonResponse(data: unknown, status = 200, message = 'Success'): Respons
   })
 }
 
-function renderPage() {
+function renderPage(url = '/admin/packages') {
   return render(
-    <MemoryRouter initialEntries={['/admin/packages']}>
+    <MemoryRouter initialEntries={[url]}>
       <ToastProvider>
         <Routes>
           <Route path="/admin/packages" element={<AdminPackagesPage />} />
@@ -67,6 +67,29 @@ describe('AdminPackagesPage', () => {
       'href',
       '/admin/packages?edit=new',
     )
+  })
+
+  it('opens the new-package editor from the existing admin route', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderPage('/admin/packages?edit=new')
+
+    expect(await screen.findByRole('heading', { name: 'New package' })).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('opens the editor for the package id in the query string', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(packageItem()))
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderPage('/admin/packages?edit=12')
+
+    expect(await screen.findByRole('textbox', { name: /Package name/ })).toHaveValue(
+      'Rome in four days',
+    )
+    expect(screen.getByRole('heading', { name: 'Edit package' })).toBeInTheDocument()
+    expect(new URL(fetchMock.mock.calls[0][0] as string).pathname).toBe('/api/v1/packages/12')
   })
 
   it('sends the admin search filters to the packages API', async () => {
