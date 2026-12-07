@@ -4,6 +4,9 @@
  * names the screen of the design flow it has to look like.
  */
 import { ModulePlaceholder } from '../../components'
+import { AdminPackagesPage } from './AdminPackagesPage'
+
+export { AdminPackagesPage }
 
 export function AdminDashboardPage() {
   return (
@@ -46,19 +49,6 @@ export function AdminBookingsPage() {
         'The detail screen is 24-booking-detail.jpeg',
         'Status colours come from the shared StatusBadge, never from a local map',
       ]}
-    />
-  )
-}
-
-export function AdminPackagesPage() {
-  return (
-    <ModulePlaceholder
-      wbs="WBS-4.1"
-      owner="Cumali Sarı"
-      title="Package management"
-      description="Create, edit and delete packages with their departures and the items of each day (FR-15). Deletion goes through ConfirmDialog."
-      screen="22-packages.jpeg"
-      nextSteps={['The edit screen is 25-package-edit.jpeg']}
     />
   )
 }
