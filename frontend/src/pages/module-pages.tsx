@@ -10,6 +10,9 @@
  * file name long.
  */
 import { ModulePlaceholder, PageHeader } from '../components'
+import { PackageListPage } from './packages/PackageListPage'
+
+export { PackageListPage }
 
 export function FlightSearchPage() {
   return (
@@ -41,21 +44,6 @@ export function FlightDetailPage() {
         title="Flight detail page"
         description="Shows airline, segments, times, baggage and the price of one offer, and compares two of them side by side with the better value in each row highlighted (FR-09)."
         screen="07-compare-flights.jpeg"
-      />
-    </>
-  )
-}
-
-export function PackageListPage() {
-  return (
-    <>
-      <PageHeader title="Travel packages" subtitle="Ready-made trips you can book in one step" />
-      <ModulePlaceholder
-        wbs="WBS-4.2"
-        owner="Cumali Sarı"
-        title="Package browse and search"
-        description="Design flow screen 05: the filter row, then one table of packages with what each includes, its nights, next departure, rating and price from (FR-14, FR-15)."
-        screen="05-packages-list.jpeg"
       />
     </>
   )
