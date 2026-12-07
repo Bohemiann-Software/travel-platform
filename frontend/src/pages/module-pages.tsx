@@ -10,8 +10,10 @@
  * file name long.
  */
 import { ModulePlaceholder, PageHeader } from '../components'
+import { PackageDetailPage } from './packages/PackageDetailPage'
 import { PackageListPage } from './packages/PackageListPage'
 
+export { PackageDetailPage }
 export { PackageListPage }
 
 export function FlightSearchPage() {
@@ -44,21 +46,6 @@ export function FlightDetailPage() {
         title="Flight detail page"
         description="Shows airline, segments, times, baggage and the price of one offer, and compares two of them side by side with the better value in each row highlighted (FR-09)."
         screen="07-compare-flights.jpeg"
-      />
-    </>
-  )
-}
-
-export function PackageDetailPage() {
-  return (
-    <>
-      <PageHeader title="Package" subtitle="Flights, hotels, activities and price" />
-      <ModulePlaceholder
-        wbs="WBS-4.2"
-        owner="Cumali Sarı"
-        title="Package detail page"
-        description="Design flow screen 10: what is included day by day, what is not, the reviews, and the booking rail with the departure, the travellers and the total (FR-14)."
-        screen="10-package-detail.jpeg"
       />
     </>
   )
