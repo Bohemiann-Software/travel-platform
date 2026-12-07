@@ -42,6 +42,5 @@ CREATE TABLE IF NOT EXISTS bookings (
 CREATE INDEX IF NOT EXISTS idx_bookings_user_id ON bookings (user_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_hotel_id ON bookings (hotel_id);
 CREATE INDEX IF NOT EXISTS idx_bookings_package_id ON bookings (package_id);
-CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings (status);
 CREATE INDEX IF NOT EXISTS idx_bookings_status_expires_at ON bookings (status, expires_at);
 CREATE INDEX IF NOT EXISTS idx_bookings_status_service_end_date ON bookings (status, service_end_date);

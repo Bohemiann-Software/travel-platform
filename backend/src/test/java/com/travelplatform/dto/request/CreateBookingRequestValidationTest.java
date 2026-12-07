@@ -92,6 +92,16 @@ class CreateBookingRequestValidationTest {
     }
 
     @Test
+    @DisplayName("snapshot details bigger than 10,000 characters are rejected, even with a single entry")
+    void snapshotDetailsTooLarge_invalid() {
+        java.util.Map<String, Object> details =
+                java.util.Map.of("note", java.util.List.of("X".repeat(10_000)));
+
+        assertThat(invalidFields(validRequest().snapshotDetails(details).build()))
+                .containsExactly("snapshotDetailsSmallEnough");
+    }
+
+    @Test
     @DisplayName("a traveler count above the smallint limit is rejected instead of failing in the database")
     void travelerCount40000_invalid() {
         assertThat(invalidFields(validRequest().travelerCount(40000).build())).containsExactly("travelerCount");

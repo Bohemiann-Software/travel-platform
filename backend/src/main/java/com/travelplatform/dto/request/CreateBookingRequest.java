@@ -1,6 +1,9 @@
 package com.travelplatform.dto.request;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.entity.BookingItemType;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
@@ -23,6 +26,9 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateBookingRequest {
+
+    private static final int MAX_SNAPSHOT_CHARACTERS = 10_000;
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     @NotNull
     private BookingItemType itemType;
@@ -56,7 +62,20 @@ public class CreateBookingRequest {
     @Pattern(regexp = "^[A-Z]{3}$")
     private String currency;
 
-    // Free-form copy of what the traveler saw; the number of entries is capped so a request cannot store a huge document.
+    // Free-form copy of what the traveler saw.
     @Size(max = 50)
     private Map<String, Object> snapshotDetails;
+
+    /** The entry count alone does not bound the document (one value can be huge), so its size is capped too. */
+    @AssertTrue(message = "snapshotDetails is too large (at most 10000 characters as JSON)")
+    public boolean isSnapshotDetailsSmallEnough() {
+        if (snapshotDetails == null) {
+            return true;
+        }
+        try {
+            return JSON.writeValueAsString(snapshotDetails).length() <= MAX_SNAPSHOT_CHARACTERS;
+        } catch (JsonProcessingException e) {
+            return false;
+        }
+    }
 }

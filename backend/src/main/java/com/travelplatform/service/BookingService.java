@@ -4,6 +4,7 @@ import com.travelplatform.config.BookingProperties;
 import com.travelplatform.dto.request.CreateBookingRequest;
 import com.travelplatform.dto.response.BookingResponse;
 import com.travelplatform.entity.Booking;
+import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.entity.BookingStatus;
 import com.travelplatform.exception.BadRequestException;
 import com.travelplatform.exception.InvalidBookingStateException;
@@ -101,7 +102,13 @@ public class BookingService {
                 .toList();
     }
 
-    /** The traveler cancels a booking that is still waiting for payment. */
+    /**
+     * The traveler cancels a booking that is still waiting for payment.
+     * Transactional so that the status check and the change work on the same loaded copy: if a payment
+     * confirms the booking in between, the version no longer matches and the cancel fails with 409.
+     * Without it the transitioner would read the booking again and cancel the now paid one.
+     */
+    @Transactional
     public BookingResponse cancel(Long id) {
         Booking booking = bookingRepository.findByIdAndUserId(id, currentUserProvider.currentUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
@@ -192,6 +199,11 @@ public class BookingService {
         }
         if (request.getServiceEndDate().isBefore(request.getServiceStartDate())) {
             throw new BadRequestException("serviceEndDate cannot be before serviceStartDate");
+        }
+        // A one-way flight starts and ends on the same day, a hotel stay cannot.
+        if (request.getItemType() == BookingItemType.HOTEL
+                && !request.getServiceEndDate().isAfter(request.getServiceStartDate())) {
+            throw new BadRequestException("A hotel stay needs at least one night");
         }
     }
 

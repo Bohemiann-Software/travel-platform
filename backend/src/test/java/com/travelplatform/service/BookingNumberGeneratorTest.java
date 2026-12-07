@@ -13,10 +13,10 @@ class BookingNumberGeneratorTest {
     private final BookingNumberGenerator generator = new BookingNumberGenerator();
 
     @Test
-    @DisplayName("next returns PRN- followed by 4 characters without look-alikes (no I, O, 0, 1)")
+    @DisplayName("next returns PRN- followed by 6 characters without look-alikes (no I, O, 0, 1)")
     void next_matchesPattern() {
         for (int i = 0; i < 100; i++) {
-            assertThat(generator.next()).matches("^PRN-[A-HJ-NP-Z2-9]{4}$");
+            assertThat(generator.next()).matches("^PRN-[A-HJ-NP-Z2-9]{6}$");
         }
     }
 

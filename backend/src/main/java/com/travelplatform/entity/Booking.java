@@ -22,8 +22,8 @@ import java.util.Map;
 
 /**
  * A traveler's booking of exactly one item (flight, hotel or package).
- * {@code hotelId} and {@code packageId} are plain columns without foreign keys until
- * the hotels and packages tables exist.
+ * {@code hotelId} and {@code packageId} are plain columns without foreign keys for now:
+ * the packages table does not exist yet and the booking code does not store hotels yet.
  */
 @Getter
 @Setter
