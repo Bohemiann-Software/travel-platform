@@ -28,4 +28,10 @@ app:
     cache-ttl-minutes: 5
     max-attempts: 3
     retry-backoff-millis: 250
-
+  flights:
+    # mock = sample data from classpath:mock/flights (default, used by tests and CI)
+    # duffel = Duffel API (test-mode token), needs DUFFEL_ACCESS_TOKEN
+    provider: ${FLIGHT_PROVIDER:mock}
+    base-url: ${DUFFEL_BASE_URL:https://api.duffel.com}
+    access-token: ${DUFFEL_ACCESS_TOKEN:}
+    currency: ${FLIGHTS_CURRENCY:EUR}
