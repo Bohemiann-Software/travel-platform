@@ -16,6 +16,7 @@ import {
 import type { TableColumn } from '../../components'
 import { deletePackage, searchPackages, type PackageResponse } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
+import { AdminPackageForm } from './AdminPackageForm'
 
 function packageNights(packageItem: PackageResponse): number {
   if (packageItem.hotels && packageItem.hotels.length > 0) {
@@ -26,6 +27,7 @@ function packageNights(packageItem: PackageResponse): number {
 
 export function AdminPackagesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const editParam = searchParams.get('edit')
   const destination = searchParams.get('destination') ?? ''
   const keyword = searchParams.get('keyword') ?? ''
   const filterKey = JSON.stringify([destination, keyword])
@@ -40,6 +42,7 @@ export function AdminPackagesPage() {
         keyword: keyword || undefined,
       }),
     [filterKey],
+      { enabled: editParam === null },
   )
 
   const columns: TableColumn<PackageResponse>[] = [
@@ -116,6 +119,55 @@ export function AdminPackagesPage() {
   }
 
   const resultRows = packages.data ?? []
+
+  const closeEditor = () => {
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.delete('edit')
+    setSearchParams(nextParams)
+  }
+
+  if (editParam !== null) {
+    if (editParam === 'new') {
+      return (
+        <AdminPackageForm
+          packageId={null}
+          onCancel={closeEditor}
+          onSaved={() => {
+            closeEditor()
+            packages.reload()
+          }}
+        />
+      )
+    }
+
+    const packageId = Number(editParam)
+    if (!Number.isSafeInteger(packageId) || packageId < 1) {
+      return (
+        <>
+          <PageHeader title="Package editor" />
+          <EmptyState
+            title="Invalid package id"
+            action={
+              <Button variant="secondary" onClick={closeEditor}>
+                Back to packages
+              </Button>
+            }
+          />
+        </>
+      )
+    }
+
+    return (
+      <AdminPackageForm
+        packageId={packageId}
+        onCancel={closeEditor}
+        onSaved={() => {
+          closeEditor()
+          packages.reload()
+        }}
+      />
+    )
+  }
 
   return (
     <>
