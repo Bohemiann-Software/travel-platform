@@ -1075,6 +1075,19 @@ img {
   font-size: var(--font-size-sm);
 }
 
+.itinerary-item__actions,
+.itinerary-add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.itinerary-add-actions {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
 .trip-planner__rail {
   position: sticky;
   top: var(--space-4);

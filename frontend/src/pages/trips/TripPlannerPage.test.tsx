@@ -260,7 +260,10 @@ describe('TripPlannerPage', () => {
       days: [
         {
           ...trip().days[0],
-          items: [trip().days[0].items[1], trip().days[0].items[0]],
+          items: [
+            { ...trip().days[0].items[1], position: 0 },
+            { ...trip().days[0].items[0], position: 1 },
+          ],
         },
         trip().days[1],
       ],
