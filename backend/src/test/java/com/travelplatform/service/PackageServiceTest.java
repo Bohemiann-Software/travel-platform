@@ -51,7 +51,7 @@ class PackageServiceTest {
                 .destination("Istanbul")
                 .durationDays((short) 3)
                 .pricePerPerson(new BigDecimal("499.00"))
-                .currency("USD")
+                .currency("EUR")
                 .active(true)
                 .build();
         response = PackageResponse.builder().id(1L).title("Istanbul Getaway").build();
@@ -82,7 +82,7 @@ class PackageServiceTest {
     void createRejectsActivityOutsidePackageDateRange() {
         PackageRequest request = new PackageRequest();
         request.setDurationDays((short) 3);
-        request.setCurrency("USD");
+        request.setCurrency("EUR");
         PackageRequest.ActivityRequest activity = new PackageRequest.ActivityRequest();
         activity.setActivityId(7L);
         activity.setDayNumber((short) 4);
@@ -96,11 +96,11 @@ class PackageServiceTest {
     @Test
     void createRejectsCurrencyDifferentFromSystemCurrency() {
         PackageRequest request = new PackageRequest();
-        request.setCurrency("EUR");
+        request.setCurrency("USD");
 
         assertThatThrownBy(() -> packageService.create(request))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Package currency must be USD");
+                .hasMessageContaining("Package currency must be EUR");
     }
 
     @Test

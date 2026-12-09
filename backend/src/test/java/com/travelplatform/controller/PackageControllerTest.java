@@ -40,7 +40,7 @@ class PackageControllerTest {
                 .destination("Istanbul")
                 .durationDays((short) 3)
                 .pricePerPerson(new BigDecimal("499.00"))
-                .currency("USD")
+                .currency("EUR")
                 .build();
         when(packageService.search("Istanbul", null)).thenReturn(List.of(response));
 

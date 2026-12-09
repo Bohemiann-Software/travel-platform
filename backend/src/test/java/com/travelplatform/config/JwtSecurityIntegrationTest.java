@@ -96,7 +96,7 @@ class JwtSecurityIntegrationTest {
                 .destination("Istanbul")
                 .durationDays((short) 3)
                 .pricePerPerson(new BigDecimal("499.00"))
-                .currency("USD")
+                .currency("EUR")
                 .active(true)
                 .build());
         travelPackageRepository.saveAndFlush(TravelPackage.builder()
@@ -104,7 +104,7 @@ class JwtSecurityIntegrationTest {
                 .destination("Rome")
                 .durationDays((short) 4)
                 .pricePerPerson(new BigDecimal("599.00"))
-                .currency("USD")
+                .currency("EUR")
                 .active(true)
                 .build());
         travelPackageRepository.saveAndFlush(TravelPackage.builder()
@@ -112,7 +112,7 @@ class JwtSecurityIntegrationTest {
                 .destination("Istanbul")
                 .durationDays((short) 2)
                 .pricePerPerson(new BigDecimal("199.00"))
-                .currency("USD")
+                .currency("EUR")
                 .active(false)
                 .build());
         TravelPackage loadedPackage = travelPackageRepository.findById(savedPackage.getId()).orElseThrow();
@@ -155,7 +155,7 @@ class JwtSecurityIntegrationTest {
                   "destination": "Istanbul",
                   "durationDays": 3,
                   "pricePerPerson": 499.00,
-                  "currency": "USD",
+                  "currency": "EUR",
                   "hotels": [{"hotelId": 1, "nights": 2}],
                   "activities": [{"activityId": 2, "dayNumber": 2}]
                 }
@@ -172,7 +172,7 @@ class JwtSecurityIntegrationTest {
         mockMvc.perform(post("/api/v1/packages")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body.replace("\"USD\"", "\"EUR\"")))
+                        .content(body.replace("\"EUR\"", "\"USD\"")))
                 .andExpect(status().isBadRequest());
 
         MvcResult createResult = mockMvc.perform(post("/api/v1/packages")

@@ -15,7 +15,7 @@ springdoc:
     operationsSorter: method
 
 app:
-  currency: ${APP_CURRENCY:USD}
+  currency: ${APP_CURRENCY:EUR}
   jwt:
     expiration-ms: 86400000 # 24 hours
 

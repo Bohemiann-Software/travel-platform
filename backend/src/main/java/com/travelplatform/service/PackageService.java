@@ -28,8 +28,8 @@ public class PackageService {
     private final PackageMapper packageMapper;
     private final JdbcTemplate jdbcTemplate;
 
-    @Value("${app.currency:USD}")
-    private String systemCurrency = "USD";
+    @Value("${app.currency:EUR}")
+    private String systemCurrency = "EUR";
 
     public List<PackageResponse> search(String destination, String keyword) {
         String normalizedDestination = normalizeFilter(destination);
