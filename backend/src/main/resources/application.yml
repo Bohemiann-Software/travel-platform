@@ -31,3 +31,14 @@ app:
 
 booking:
   payment-window-minutes: 30 # minutes a booking waits for payment before it expires
+
+payment:
+  # mock = no network, every checkout succeeds (default, used by tests and CI)
+  # iyzico = iyzico sandbox, needs IYZICO_API_KEY and IYZICO_SECRET_KEY
+  provider: ${PAYMENT_PROVIDER:mock}
+  callback-url: ${PAYMENT_CALLBACK_URL:http://localhost:8080/api/v1/payments/iyzico/callback}
+  frontend-return-url: ${PAYMENT_FRONTEND_RETURN_URL:http://localhost:3000/payment-result}
+  iyzico:
+    base-url: ${IYZICO_BASE_URL:https://sandbox-api.iyzipay.com}
+    api-key: ${IYZICO_API_KEY:}
+    secret-key: ${IYZICO_SECRET_KEY:}

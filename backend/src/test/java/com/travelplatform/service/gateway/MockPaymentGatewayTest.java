@@ -1,0 +1,72 @@
+package com.travelplatform.service.gateway;
+
+import com.travelplatform.service.gateway.model.BuyerInfo;
+import com.travelplatform.service.gateway.model.CheckoutRequest;
+import com.travelplatform.service.gateway.model.CheckoutResult;
+import com.travelplatform.service.gateway.model.CheckoutSession;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class MockPaymentGatewayTest {
+
+    private final MockPaymentGateway gateway = new MockPaymentGateway();
+
+    private CheckoutRequest request(String conversationId, String price) {
+        BuyerInfo buyer = new BuyerInfo("7", "Ada", "Lovelace", "11111111111", "ada@example.com",
+                "+905350000000", "Test street 1", "Istanbul", "Turkey");
+        return new CheckoutRequest(conversationId, new BigDecimal(price), "TRY",
+                "http://localhost/callback", "BOOKING-1", "Booking PRN-ABC234", buyer);
+    }
+
+    @Test
+    @DisplayName("the gateway is called MOCK")
+    void name_isMock() {
+        assertThat(gateway.name()).isEqualTo("MOCK");
+    }
+
+    @Test
+    @DisplayName("initialize returns a token and a payment page URL that contains the token")
+    void initialize_returnsTokenAndPageUrl() {
+        CheckoutSession session = gateway.initialize(request("PRN-ABC234", "1500.00"));
+
+        assertThat(session.token()).isNotBlank();
+        assertThat(session.paymentPageUrl()).contains(session.token());
+    }
+
+    @Test
+    @DisplayName("each initialize returns a different token")
+    void initialize_tokensDiffer() {
+        CheckoutSession first = gateway.initialize(request("PRN-ABC234", "1500.00"));
+        CheckoutSession second = gateway.initialize(request("PRN-ABC234", "1500.00"));
+
+        assertThat(first.token()).isNotEqualTo(second.token());
+    }
+
+    @Test
+    @DisplayName("retrieve reports a success with the amount, currency and conversation id of the request")
+    void retrieve_returnsTheRememberedPayment() {
+        CheckoutSession session = gateway.initialize(request("PRN-ABC234", "1500.00"));
+
+        CheckoutResult result = gateway.retrieve(session.token(), "PRN-ABC234");
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.paidPrice()).isEqualByComparingTo("1500.00");
+        assertThat(result.currency()).isEqualTo("TRY");
+        assertThat(result.conversationId()).isEqualTo("PRN-ABC234");
+        assertThat(result.fraudStatus()).isEqualTo(1);
+        assertThat(result.paymentId()).isNotBlank();
+        assertThat(result.paymentTransactionId()).isNotBlank();
+    }
+
+    @Test
+    @DisplayName("retrieve of a token it never issued throws PaymentGatewayException")
+    void retrieve_unknownToken_throws() {
+        assertThatThrownBy(() -> gateway.retrieve("unknown-token", "PRN-ABC234"))
+                .isInstanceOf(PaymentGatewayException.class);
+    }
+}

@@ -32,7 +32,8 @@ Each row is the `Token-Usage:` line of a commit: the tokens used since the previ
 | `78ce050` | 07 Dec | feat(backend): add booking table constraints from ER v1.3 | 60 | 14,568 | 20,901 | 3,837,553 | 3,873,082 |
 | `feb5886` | 07 Dec | fix(backend): address booking task review findings | 268 | 61,655 | 107,193 | 23,856,344 | 24,025,460 |
 | `7fa8c14` | 07 Dec | feat(backend): take booking prices from a price provider | 70 | 21,593 | 34,969 | 7,608,907 | 7,665,539 |
-| **Total** | | | 1,672 | 463,049 | 2,415,973 | 119,048,475 | **121,929,169** |
+| `99c3149` | 09 Dec | feat(backend): add payments table and payment entity | 268 | 80,600 | 537,320 | 19,679,192 | 20,297,380 |
+| **Total** | | | 1,940 | 543,649 | 2,953,293 | 138,727,667 | **142,226,549** |
 
 ## Notes
 
