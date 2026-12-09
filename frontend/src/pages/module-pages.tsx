@@ -13,6 +13,7 @@ import { ModulePlaceholder, PageHeader } from '../components'
 
 export { TripsPage } from './trips/TripsPage'
 export { TripPlannerPage } from './trips/TripPlannerPage'
+export { TripPrintPage } from './trips/TripPrintPage'
 
 export function FlightSearchPage() {
   return (
@@ -74,20 +75,6 @@ export function PackageDetailPage() {
         title="Package detail page"
         description="Design flow screen 10: what is included day by day, what is not, the reviews, and the booking rail with the departure, the travellers and the total (FR-14)."
         screen="10-package-detail.jpeg"
-      />
-    </>
-  )
-}
-
-export function TripPrintPage() {
-  return (
-    <>
-      <h1>Trip plan</h1>
-      <ModulePlaceholder
-        wbs="WBS-5.2"
-        owner="Cumali Sarı"
-        title="Print view"
-        description="Printable plan without navigation (FR-19). The navbar and footer are already hidden by the print styles in global.css."
       />
     </>
   )
