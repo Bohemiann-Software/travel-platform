@@ -85,7 +85,7 @@ describe('trips API', () => {
   })
 
   it('creates and updates trips with the expected request fields', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(tripResponse()))
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(jsonResponse(tripResponse())))
     vi.stubGlobal('fetch', fetchMock)
     const request = {
       title: 'Portugal trip',
@@ -123,7 +123,7 @@ describe('trips API', () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(item, 201))
     vi.stubGlobal('fetch', fetchMock)
     const request = {
-      itemType: 'ACTIVITY',
+      itemType: 'ACTIVITY' as const,
       title: 'Explore Lisbon',
       startTime: '09:00:00',
       notes: 'Start in Alfama',
@@ -145,7 +145,7 @@ describe('trips API', () => {
       .mockResolvedValueOnce(jsonResponse(null))
     vi.stubGlobal('fetch', fetchMock)
     const request = {
-      itemType: 'ACTIVITY',
+      itemType: 'ACTIVITY' as const,
       title: 'Visit the old town',
       startTime: '10:00:00',
     }
