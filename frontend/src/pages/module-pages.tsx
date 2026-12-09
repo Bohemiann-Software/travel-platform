@@ -11,6 +11,8 @@
  */
 import { ModulePlaceholder, PageHeader } from '../components'
 
+export { TripsPage } from './trips/TripsPage'
+
 export function FlightSearchPage() {
   return (
     <>
@@ -71,21 +73,6 @@ export function PackageDetailPage() {
         title="Package detail page"
         description="Design flow screen 10: what is included day by day, what is not, the reviews, and the booking rail with the departure, the travellers and the total (FR-14)."
         screen="10-package-detail.jpeg"
-      />
-    </>
-  )
-}
-
-export function TripsPage() {
-  return (
-    <>
-      <PageHeader title="My trips" subtitle="Your own day-by-day plans" />
-      <ModulePlaceholder
-        wbs="WBS-5.2"
-        owner="Cumali Sarı"
-        title="Trip list"
-        description="Create, open and delete trips; a trip is visible only to its owner (FR-16, FR-18)."
-        screen="06-itinerary-planner.jpeg"
       />
     </>
   )
