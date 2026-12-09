@@ -12,6 +12,7 @@
 import { ModulePlaceholder, PageHeader } from '../components'
 
 export { TripsPage } from './trips/TripsPage'
+export { TripPlannerPage } from './trips/TripPlannerPage'
 
 export function FlightSearchPage() {
   return (
@@ -73,21 +74,6 @@ export function PackageDetailPage() {
         title="Package detail page"
         description="Design flow screen 10: what is included day by day, what is not, the reviews, and the booking rail with the departure, the travellers and the total (FR-14)."
         screen="10-package-detail.jpeg"
-      />
-    </>
-  )
-}
-
-export function TripPlannerPage() {
-  return (
-    <>
-      <PageHeader title="Trip planner" subtitle="Days, items and notes" />
-      <ModulePlaceholder
-        wbs="WBS-5.2"
-        owner="Cumali Sarı"
-        title="Day-by-day planner"
-        description="Design flow screen 06: the day strip, a timeline with the time gutter and typed items (FLIGHT, HOTEL, ACTIVITY) each carrying a status, the trip cost card and the suggestion rail (FR-16, FR-17)."
-        screen="06-itinerary-planner.jpeg"
       />
     </>
   )
