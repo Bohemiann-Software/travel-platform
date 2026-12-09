@@ -35,3 +35,4 @@ app:
     base-url: ${DUFFEL_BASE_URL:https://api.duffel.com}
     access-token: ${DUFFEL_ACCESS_TOKEN:}
     currency: ${FLIGHTS_CURRENCY:EUR}
+    cache-ttl-minutes: 5

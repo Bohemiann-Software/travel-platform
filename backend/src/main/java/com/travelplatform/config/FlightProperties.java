@@ -42,6 +42,10 @@ public class FlightProperties {
     @NotBlank
     private String currency = "EUR";
 
+    /** How long an identical search is served from memory (0 disables caching). */
+    @Min(0)
+    private long cacheTtlMinutes = 5;
+
     public boolean isDuffelConfigured() {
         return accessToken != null && !accessToken.isBlank();
     }
