@@ -1,11 +1,11 @@
 name: Frontend Build and Test
-description: Placeholder composite action for frontend CI until the React/Vite app is scaffolded.
+description: Installs dependencies, lints, type-checks, unit-tests and builds the React/Vite app.
 
 inputs:
   node-version:
     description: Node.js version to set up
     required: false
-    default: '20'
+    default: '22'
   working-directory:
     description: Path to the frontend project
     required: false
@@ -14,6 +14,34 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Placeholder check
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+    - name: Install dependencies
       shell: bash
-      run: echo "Frontend CI placeholder — replace with npm ci, lint, Vitest, and Vite build once frontend/package.json is created."
+      working-directory: ${{ inputs.working-directory }}
+      run: npm ci
+
+    - name: Lint
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npm run lint
+
+    - name: Type check
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npx tsc --noEmit
+
+    - name: Unit tests
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npm test
+
+    - name: Build
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npm run build
