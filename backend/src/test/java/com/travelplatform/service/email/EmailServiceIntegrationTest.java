@@ -3,6 +3,7 @@ package com.travelplatform.service.email;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.config.EmailProperties;
+import com.travelplatform.entity.EmailAddress;
 import com.travelplatform.entity.EmailNotification;
 import com.travelplatform.entity.EmailStatus;
 import com.travelplatform.entity.EmailType;
@@ -74,15 +75,15 @@ class EmailServiceIntegrationTest extends PostgresTestBase {
     private final ObjectMapper json = new ObjectMapper();
 
     private long userId;
-    private String email;
+    private EmailAddress email;
 
     @BeforeEach
     void setUp() throws Exception {
         http.send(HttpRequest.newBuilder(mailpit("/api/v1/messages")).DELETE().build(),
                 HttpResponse.BodyHandlers.discarding());
-        email = "it-" + UUID.randomUUID() + "@example.com";
+        email = new EmailAddress("it-" + UUID.randomUUID() + "@example.com");
         userId = jdbc.queryForObject("INSERT INTO users (email, password_hash, first_name, last_name) "
-                + "VALUES (?, 'x', 'Ada', 'Test') RETURNING id", Long.class, email);
+                + "VALUES (?, 'x', 'Ada', 'Test') RETURNING id", Long.class, email.value());
     }
 
     private URI mailpit(String path) {
@@ -103,7 +104,7 @@ class EmailServiceIntegrationTest extends PostgresTestBase {
         JsonNode messages = mailpitMessages();
         assertThat(messages).hasSize(1);
         assertThat(messages.get(0).path("Subject").asText()).isEqualTo("Welcome to Travel Platform");
-        assertThat(messages.get(0).path("To").get(0).path("Address").asText()).isEqualTo(email);
+        assertThat(messages.get(0).path("To").get(0).path("Address").asText()).isEqualTo(email.value());
         assertThat(messages.get(0).path("From").path("Address").asText()).isEqualTo(properties.getMail().getFrom());
 
         List<EmailNotification> rows = notificationRepository.findByUserIdOrderByCreatedAtDescIdDesc(userId);

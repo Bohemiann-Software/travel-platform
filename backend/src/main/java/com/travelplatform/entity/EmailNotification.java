@@ -1,6 +1,7 @@
 package com.travelplatform.entity;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -45,8 +46,9 @@ public class EmailNotification {
     @Column(name = "type", length = 30, nullable = false)
     private EmailType type;
 
+    @Convert(converter = EmailAddressConverter.class)
     @Column(name = "recipient", nullable = false)
-    private String recipient;
+    private EmailAddress recipientEmail;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 10, nullable = false)

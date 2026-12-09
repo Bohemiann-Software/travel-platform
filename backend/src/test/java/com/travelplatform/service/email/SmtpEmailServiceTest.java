@@ -1,6 +1,7 @@
 package com.travelplatform.service.email;
 
 import com.travelplatform.config.EmailProperties;
+import com.travelplatform.entity.EmailAddress;
 import com.travelplatform.entity.EmailNotification;
 import com.travelplatform.entity.EmailStatus;
 import com.travelplatform.entity.EmailType;
@@ -42,6 +43,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class SmtpEmailServiceTest {
 
+    private static final EmailAddress RECIPIENT = new EmailAddress("ada@example.com");
     private static final String TOKEN = "raw-Tok3n+/=secret";
 
     @Mock
@@ -56,10 +58,10 @@ class SmtpEmailServiceTest {
     private SmtpEmailService emailService;
 
     private final RegistrationEmailData registration =
-            new RegistrationEmailData(7L, "ada@example.com", "Ada");
+            new RegistrationEmailData(7L, RECIPIENT, "Ada");
 
     private final BookingEmailData booking = new BookingEmailData(
-            42L, "BK-20261120-ABCD", 7L, "ada@example.com", "Ada", "Hotel Roma, Rome",
+            42L, "BK-20261120-ABCD", 7L, RECIPIENT, "Ada", "Hotel Roma, Rome",
             LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 5), 2, new BigDecimal("1250.00"), "TRY");
 
     @BeforeEach
@@ -105,7 +107,7 @@ class SmtpEmailServiceTest {
         assertThat(notification.getStatus()).isEqualTo(EmailStatus.SENT);
         assertThat(notification.getUserId()).isEqualTo(7L);
         assertThat(notification.getBookingId()).isNull();
-        assertThat(notification.getRecipient()).isEqualTo("ada@example.com");
+        assertThat(notification.getRecipientEmail()).isEqualTo(RECIPIENT);
         assertThat(notification.getSentAt()).isNotNull();
         assertThat(notification.getErrorMessage()).isNull();
     }
@@ -113,7 +115,7 @@ class SmtpEmailServiceTest {
     @Test
     @DisplayName("password reset: the raw token appears only inside the reset link")
     void passwordResetTokenOnlyInLink() {
-        emailService.sendPasswordReset(new PasswordResetEmailData(7L, "ada@example.com", "Ada",
+        emailService.sendPasswordReset(new PasswordResetEmailData(7L, RECIPIENT, "Ada",
                 Instant.parse("2026-11-20T11:00:00Z")), TOKEN);
 
         SimpleMailMessage message = sentMessage();
@@ -136,7 +138,7 @@ class SmtpEmailServiceTest {
         doThrow(new MailSendException("server rejected message containing " + TOKEN))
                 .when(mailSender).send(any(SimpleMailMessage.class));
 
-        emailService.sendPasswordReset(new PasswordResetEmailData(7L, "ada@example.com", "Ada", null), TOKEN);
+        emailService.sendPasswordReset(new PasswordResetEmailData(7L, RECIPIENT, "Ada", null), TOKEN);
 
         EmailNotification notification = savedNotification();
         assertThat(notification.getStatus()).isEqualTo(EmailStatus.FAILED);
@@ -162,7 +164,7 @@ class SmtpEmailServiceTest {
     @Test
     @DisplayName("payment receipt: amount, payment reference and payment time are in the email")
     void paymentReceipt() {
-        emailService.sendPaymentReceipt(new PaymentEmailData(42L, "BK-20261120-ABCD", 7L, "ada@example.com",
+        emailService.sendPaymentReceipt(new PaymentEmailData(42L, "BK-20261120-ABCD", 7L, RECIPIENT,
                 "Ada", "Hotel Roma, Rome", new BigDecimal("1250.00"), "TRY",
                 Instant.parse("2026-11-20T09:30:00Z"), "PAY-123456"));
 
@@ -190,7 +192,7 @@ class SmtpEmailServiceTest {
     @Test
     @DisplayName("refund: a successful and a failed refund get different texts")
     void refund() {
-        emailService.sendRefund(new RefundEmailData(42L, "BK-20261120-ABCD", 7L, "ada@example.com", "Ada",
+        emailService.sendRefund(new RefundEmailData(42L, "BK-20261120-ABCD", 7L, RECIPIENT, "Ada",
                 new BigDecimal("1250.00"), "TRY", true));
         assertThat(sentMessage().getText()).contains("1250.00 TRY has been refunded");
         assertThat(savedNotification().getType()).isEqualTo(EmailType.REFUND);
@@ -199,7 +201,7 @@ class SmtpEmailServiceTest {
     @Test
     @DisplayName("refund failed: the user is told that the team will retry")
     void refundFailed() {
-        emailService.sendRefund(new RefundEmailData(42L, "BK-20261120-ABCD", 7L, "ada@example.com", "Ada",
+        emailService.sendRefund(new RefundEmailData(42L, "BK-20261120-ABCD", 7L, RECIPIENT, "Ada",
                 new BigDecimal("1250.00"), "TRY", false));
         assertThat(sentMessage().getText()).contains("could not be completed").contains("retry");
     }

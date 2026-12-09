@@ -1,5 +1,6 @@
 package com.travelplatform.repository;
 
+import com.travelplatform.entity.EmailAddress;
 import com.travelplatform.entity.EmailNotification;
 import com.travelplatform.entity.EmailStatus;
 import com.travelplatform.entity.EmailType;
@@ -46,18 +47,22 @@ class EmailNotificationRepositoryTest extends PostgresTestBase {
     @Test
     @DisplayName("email notifications are saved with their type and status as text and listed newest first")
     void savesEmailNotifications() {
+        EmailAddress recipient = new EmailAddress("Ada+travel@example.com");
         Instant sentAt = Instant.parse("2026-11-20T10:00:00Z");
         emailNotificationRepository.saveAndFlush(EmailNotification.builder()
-                .userId(userId).type(EmailType.REGISTRATION).recipient("ada@example.com")
+                .userId(userId).type(EmailType.REGISTRATION).recipientEmail(recipient)
                 .status(EmailStatus.SENT).sentAt(sentAt).build());
         emailNotificationRepository.saveAndFlush(EmailNotification.builder()
-                .userId(userId).bookingId(42L).type(EmailType.BOOKING_CONFIRMATION).recipient("ada@example.com")
+                .userId(userId).bookingId(42L).type(EmailType.BOOKING_CONFIRMATION).recipientEmail(recipient)
                 .status(EmailStatus.FAILED).errorMessage("Connection refused").build());
         entityManager.clear();
 
         List<EmailNotification> list = emailNotificationRepository.findByUserIdOrderByCreatedAtDescIdDesc(userId);
         assertThat(list).extracting(EmailNotification::getType)
                 .containsExactly(EmailType.BOOKING_CONFIRMATION, EmailType.REGISTRATION);
+        assertThat(list).extracting(EmailNotification::getRecipientEmail).containsExactly(recipient, recipient);
+        assertThat(jdbc.queryForList("SELECT recipient FROM email_notifications WHERE user_id = ?", String.class, userId))
+                .containsExactly(recipient.value(), recipient.value());
         assertThat(list.get(0).getBookingId()).isEqualTo(42L);
         assertThat(list.get(0).getErrorMessage()).isEqualTo("Connection refused");
         assertThat(list.get(1).getSentAt()).isEqualTo(sentAt);

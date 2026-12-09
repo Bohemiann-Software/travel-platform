@@ -1,5 +1,7 @@
 package com.travelplatform.service.email;
 
+import com.travelplatform.entity.EmailAddress;
+
 import java.time.Instant;
 
 /**
@@ -8,5 +10,5 @@ import java.time.Instant;
  *
  * @param expiresAt when the link stops working; may be null if the auth module does not set a lifetime yet
  */
-public record PasswordResetEmailData(Long userId, String recipientEmail, String firstName, Instant expiresAt) {
+public record PasswordResetEmailData(Long userId, EmailAddress recipientEmail, String firstName, Instant expiresAt) {
 }

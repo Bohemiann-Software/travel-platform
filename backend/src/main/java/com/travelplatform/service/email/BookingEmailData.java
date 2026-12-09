@@ -1,5 +1,7 @@
 package com.travelplatform.service.email;
 
+import com.travelplatform.entity.EmailAddress;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -13,7 +15,7 @@ public record BookingEmailData(
         Long bookingId,
         String bookingNumber,
         Long userId,
-        String recipientEmail,
+        EmailAddress recipientEmail,
         String firstName,
         String itemTitle,
         LocalDate serviceStartDate,

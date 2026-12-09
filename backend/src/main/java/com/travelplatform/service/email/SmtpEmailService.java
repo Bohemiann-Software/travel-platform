@@ -1,6 +1,7 @@
 package com.travelplatform.service.email;
 
 import com.travelplatform.config.EmailProperties;
+import com.travelplatform.entity.EmailAddress;
 import com.travelplatform.entity.EmailNotification;
 import com.travelplatform.entity.EmailStatus;
 import com.travelplatform.entity.EmailType;
@@ -18,6 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -101,8 +103,9 @@ public class SmtpEmailService implements EmailService {
     /**
      * @param secret a value that must never reach the log row or the log output (the reset token), or null
      */
-    private void send(EmailType type, Long userId, Long bookingId, String recipient, String secret,
+    private void send(EmailType type, Long userId, Long bookingId, EmailAddress recipient, String secret,
                       Supplier<EmailContent> content) {
+        Objects.requireNonNull(recipient, "recipientEmail");
         Runnable delivery = () -> deliverAndRecord(type, userId, bookingId, recipient, secret, content);
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -116,7 +119,7 @@ public class SmtpEmailService implements EmailService {
         }
     }
 
-    private void deliverAndRecord(EmailType type, Long userId, Long bookingId, String recipient, String secret,
+    private void deliverAndRecord(EmailType type, Long userId, Long bookingId, EmailAddress recipient, String secret,
                                   Supplier<EmailContent> content) {
         EmailStatus status;
         Instant sentAt = null;
@@ -125,7 +128,7 @@ public class SmtpEmailService implements EmailService {
             EmailContent email = content.get();
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(properties.getMail().getFrom());
-            message.setTo(recipient);
+            message.setTo(recipient.value());
             message.setSubject(email.subject());
             message.setText(email.body());
             mailSender.send(message);
@@ -140,7 +143,7 @@ public class SmtpEmailService implements EmailService {
                 .userId(userId)
                 .bookingId(bookingId)
                 .type(type)
-                .recipient(recipient)
+                .recipientEmail(recipient)
                 .status(status)
                 .sentAt(sentAt)
                 .errorMessage(error)

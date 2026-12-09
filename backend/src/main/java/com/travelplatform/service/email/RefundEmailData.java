@@ -1,5 +1,7 @@
 package com.travelplatform.service.email;
 
+import com.travelplatform.entity.EmailAddress;
+
 import java.math.BigDecimal;
 
 /**
@@ -11,7 +13,7 @@ public record RefundEmailData(
         Long bookingId,
         String bookingNumber,
         Long userId,
-        String recipientEmail,
+        EmailAddress recipientEmail,
         String firstName,
         BigDecimal amount,
         String currency,
