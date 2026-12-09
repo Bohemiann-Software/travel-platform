@@ -1,5 +1,6 @@
 package com.travelplatform.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -27,6 +28,8 @@ public class PackageResponse {
     @Builder
     public static class Hotel {
         private Long hotelId;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private String name;
         private Short nights;
     }
 

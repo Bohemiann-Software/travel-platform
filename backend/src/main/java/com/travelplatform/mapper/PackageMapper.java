@@ -1,12 +1,14 @@
 package com.travelplatform.mapper;
 
 import com.travelplatform.dto.request.PackageRequest;
+import com.travelplatform.dto.response.HotelSummaryResponse;
 import com.travelplatform.dto.response.PackageResponse;
 import com.travelplatform.entity.TravelPackage;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.Map;
 
 @Component
 public class PackageMapper {
@@ -41,6 +43,12 @@ public class PackageMapper {
     }
 
     public PackageResponse toResponse(TravelPackage travelPackage) {
+        return toResponse(travelPackage, Collections.emptyMap());
+    }
+
+    public PackageResponse toResponse(
+            TravelPackage travelPackage,
+            Map<Long, HotelSummaryResponse> hotelDetails) {
         return PackageResponse.builder()
                 .id(travelPackage.getId())
                 .title(travelPackage.getTitle())
@@ -55,10 +63,14 @@ public class PackageMapper {
                 .hotels(travelPackage.getHotels() == null
                         ? Collections.emptyList()
                         : travelPackage.getHotels().stream()
-                                .map(hotel -> PackageResponse.Hotel.builder()
-                                        .hotelId(hotel.getHotelId())
-                                        .nights(hotel.getNights())
-                                        .build())
+                                .map(hotel -> {
+                                    HotelSummaryResponse details = hotelDetails.get(hotel.getHotelId());
+                                    return PackageResponse.Hotel.builder()
+                                            .hotelId(hotel.getHotelId())
+                                            .name(details == null ? null : details.getName())
+                                            .nights(hotel.getNights())
+                                            .build();
+                                })
                                 .toList())
                 .activities(travelPackage.getActivities() == null
                         ? Collections.emptyList()

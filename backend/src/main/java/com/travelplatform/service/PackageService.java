@@ -1,6 +1,7 @@
 package com.travelplatform.service;
 
 import com.travelplatform.dto.request.PackageRequest;
+import com.travelplatform.dto.response.HotelSummaryResponse;
 import com.travelplatform.dto.response.PackageResponse;
 import com.travelplatform.entity.TravelPackage;
 import com.travelplatform.exception.BadRequestException;
@@ -14,9 +15,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -27,6 +30,7 @@ public class PackageService {
     private final TravelPackageRepository travelPackageRepository;
     private final PackageMapper packageMapper;
     private final JdbcTemplate jdbcTemplate;
+    private final HotelService hotelService;
 
     @Value("${app.currency:EUR}")
     private String systemCurrency = "EUR";
@@ -49,7 +53,13 @@ public class PackageService {
     public PackageResponse getById(Long id) {
         TravelPackage travelPackage = travelPackageRepository.findByIdAndActiveTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Package not found with id: " + id));
-        return packageMapper.toResponse(travelPackage);
+        Map<Long, HotelSummaryResponse> hotelDetails = new LinkedHashMap<>();
+        if (travelPackage.getHotels() != null) {
+            for (TravelPackage.PackageHotel hotel : travelPackage.getHotels()) {
+                hotelDetails.put(hotel.getHotelId(), hotelService.getStoredHotel(hotel.getHotelId()));
+            }
+        }
+        return packageMapper.toResponse(travelPackage, hotelDetails);
     }
 
     @Transactional

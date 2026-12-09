@@ -3,7 +3,9 @@ package com.travelplatform.config;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.dto.request.RegisterRequest;
+import com.travelplatform.entity.Hotel;
 import com.travelplatform.entity.TravelPackage;
+import com.travelplatform.repository.HotelRepository;
 import com.travelplatform.repository.TravelPackageRepository;
 import java.math.BigDecimal;
 import java.util.List;
@@ -44,6 +46,9 @@ class JwtSecurityIntegrationTest {
 
     @Autowired
     private TravelPackageRepository travelPackageRepository;
+
+    @Autowired
+    private HotelRepository hotelRepository;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -144,9 +149,14 @@ class JwtSecurityIntegrationTest {
     @Test
     @DisplayName("Only an administrator can create a package")
     void packageCreate_requiresAdminRole() throws Exception {
-        jdbcTemplate.execute("CREATE TABLE hotels (id BIGINT PRIMARY KEY)");
+        Hotel hotel = hotelRepository.saveAndFlush(Hotel.builder()
+                .source("LOCAL")
+                .externalId("package-integration-hotel")
+                .name("Istanbul Grand Hotel")
+                .city("Istanbul")
+                .country("Turkey")
+                .build());
         jdbcTemplate.execute("CREATE TABLE activities (id BIGINT PRIMARY KEY)");
-        jdbcTemplate.update("INSERT INTO hotels (id) VALUES (1)");
         jdbcTemplate.update("INSERT INTO activities (id) VALUES (2)");
 
         String body = """
@@ -156,10 +166,10 @@ class JwtSecurityIntegrationTest {
                   "durationDays": 3,
                   "pricePerPerson": 499.00,
                   "currency": "EUR",
-                  "hotels": [{"hotelId": 1, "nights": 2}],
+                  "hotels": [{"hotelId": %d, "nights": 2}],
                   "activities": [{"activityId": 2, "dayNumber": 2}]
                 }
-                """;
+                """.formatted(hotel.getId());
 
         mockMvc.perform(post("/api/v1/packages")
                         .header("Authorization", "Bearer " + jwtUtils.generateToken(
@@ -181,7 +191,7 @@ class JwtSecurityIntegrationTest {
                         .content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.title").value("Istanbul Weekend"))
-                .andExpect(jsonPath("$.data.hotels[0].hotelId").value(1))
+                .andExpect(jsonPath("$.data.hotels[0].hotelId").value(hotel.getId()))
                 .andExpect(jsonPath("$.data.activities[0].activityId").value(2))
                 .andReturn();
 
@@ -192,6 +202,7 @@ class JwtSecurityIntegrationTest {
 
         mockMvc.perform(get("/api/v1/packages/{id}", packageId))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.hotels[0].name").value("Istanbul Grand Hotel"))
                 .andExpect(jsonPath("$.data.hotels[0].nights").value(2))
                 .andExpect(jsonPath("$.data.activities[0].dayNumber").value(2));
 
