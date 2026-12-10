@@ -62,6 +62,12 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error("Invalid value for parameter '" + ex.getName() + "'"));
     }
 
+    @ExceptionHandler(ReviewRuleException.class)
+    public ResponseEntity<ApiResponse<Void>> handleReviewRule(ReviewRuleException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
     @ExceptionHandler(InvalidBookingStateException.class)
     public ResponseEntity<ApiResponse<Void>> handleInvalidBookingState(InvalidBookingStateException ex) {
         log.warn("Invalid booking state: {}", ex.getMessage());
