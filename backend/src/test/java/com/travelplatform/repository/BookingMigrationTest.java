@@ -27,21 +27,36 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class BookingMigrationTest {
 
+    private DriverManagerDataSource dataSource;
     private JdbcTemplate jdbc;
 
     @BeforeEach
     void runMigration() throws IOException {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource(
+        dataSource = new DriverManagerDataSource(
                 "jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1", "sa", "");
         jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("CREATE TABLE users (id BIGINT PRIMARY KEY)");
         jdbc.execute("INSERT INTO users (id) VALUES (1)");
 
-        String sql = new ClassPathResource("db/migration/V202612071545__booking_create_bookings.sql")
+        run("V202612071545__booking_create_bookings.sql");
+    }
+
+    private void run(String migration) throws IOException {
+        String sql = new ClassPathResource("db/migration/" + migration)
                 .getContentAsString(StandardCharsets.UTF_8)
                 .replace("JSONB", "JSON");
         new ResourceDatabasePopulator(new ByteArrayResource(sql.getBytes(StandardCharsets.UTF_8)))
                 .execute(dataSource);
+    }
+
+    @Test
+    @DisplayName("after the widening migration a 1000 character offer id fits in the column")
+    void longOfferId_fitsAfterWideningMigration() throws IOException {
+        run("V202612101200__booking_widen_external_offer_id.sql");
+        insert("PENDING_PAYMENT", "FLIGHT", null, null, 1, "2027-01-10", "2027-01-12");
+
+        assertThatCode(() -> jdbc.update("UPDATE bookings SET external_offer_id = ?", "G".repeat(1000)))
+                .doesNotThrowAnyException();
     }
 
     private void insert(String status, String itemType, Long hotelId, Long packageId,

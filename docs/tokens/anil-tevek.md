@@ -34,7 +34,9 @@ Each row is the `Token-Usage:` line of a commit: the tokens used since the previ
 | `7fa8c14` | 07 Dec | feat(backend): take booking prices from a price provider | 70 | 21,593 | 34,969 | 7,608,907 | 7,665,539 |
 | `99c3149` | 09 Dec | feat(backend): add payments table and payment entity | 268 | 80,600 | 537,320 | 19,679,192 | 20,297,380 |
 | `9267318` | 09 Dec | feat(backend): add payment gateway contract and mock gateway | 40 | 18,659 | 25,662 | 4,054,925 | 4,099,286 |
-| **Total** | | | 1,980 | 562,308 | 2,978,955 | 142,782,592 | **146,325,835** |
+| `bf9b341` | 10 Dec | feat(backend): add iyzico checkout form gateway | 26 | 19,397 | 263,671 | 2,835,493 | 3,118,587 |
+| `7a827cd` | 10 Dec | fix(backend): accept long provider offer ids | 260 | 63,125 | 270,713 | 19,723,560 | 20,057,658 |
+| **Total** | | | 2,266 | 644,830 | 3,513,339 | 165,341,645 | **169,502,080** |
 
 ## Notes
 

@@ -119,6 +119,23 @@ class BookingApiIntegrationTest {
     }
 
     @Test
+    @DisplayName("a real provider offer id, much longer than 255 characters, is stored and returned unchanged")
+    void longOfferId_isStoredAndReturned() throws Exception {
+        String offerId = "G".repeat(1000);
+
+        MvcResult result = mockMvc.perform(as(token, post("/api/v1/bookings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(flightBody().replace("OFFER-1", offerId))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long id = ((Number) JsonPath.read(result.getResponse().getContentAsString(), "$.data.id")).longValue();
+
+        mockMvc.perform(as(token, get("/api/v1/bookings/" + id)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.externalOfferId").value(offerId));
+    }
+
+    @Test
     @DisplayName("a confirmed booking cannot be cancelled (409) and stays CONFIRMED")
     void confirmedBooking_cancel_returns409() throws Exception {
         long id = createBooking(token);
