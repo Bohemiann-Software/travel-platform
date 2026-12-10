@@ -34,4 +34,15 @@ app:
   mail:
     from: ${APP_MAIL_FROM:no-reply@travelplatform.local}
   frontend-base-url: ${APP_FRONTEND_BASE_URL:http://localhost:5173} # used in password reset links
+  hotels:
+    # mock = seeded data from classpath:mock/mock-hotels.json (default, used by tests and CI)
+    # liteapi = LiteAPI / Nuitee sandbox, needs LITEAPI_KEY
+    provider: ${HOTEL_PROVIDER:mock}
+    base-url: ${LITEAPI_BASE_URL:https://api.liteapi.travel/v3.0}
+    api-key: ${LITEAPI_KEY:}
+    guest-nationality: ${LITEAPI_GUEST_NATIONALITY:TR}
+    default-currency: ${HOTELS_DEFAULT_CURRENCY:EUR}
+    cache-ttl-minutes: 5
+    max-attempts: 3
+    retry-backoff-millis: 250
 

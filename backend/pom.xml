@@ -20,6 +20,7 @@
 		<jjwt.version>0.12.6</jjwt.version>
 		<!-- Spring Boot 3.3.4 ships Testcontainers 1.19.8, which Docker Engine 29+ rejects (API too old) -->
 		<testcontainers.version>1.21.4</testcontainers.version>
+		<flyway.version>11.20.3</flyway.version>
 	</properties>
 
 	<dependencies>
