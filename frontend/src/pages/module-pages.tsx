@@ -14,6 +14,7 @@ import { ModulePlaceholder, PageHeader } from '../components'
 export { TripsPage } from './trips/TripsPage'
 export { TripPlannerPage } from './trips/TripPlannerPage'
 export { TripPrintPage } from './trips/TripPrintPage'
+export { CheckoutPage } from './bookings/CheckoutPage'
 
 export function FlightSearchPage() {
   return (
@@ -75,26 +76,6 @@ export function PackageDetailPage() {
         title="Package detail page"
         description="Design flow screen 10: what is included day by day, what is not, the reviews, and the booking rail with the departure, the travellers and the total (FR-14)."
         screen="10-package-detail.jpeg"
-      />
-    </>
-  )
-}
-
-export function CheckoutPage() {
-  return (
-    <>
-      <PageHeader title="Checkout" subtitle="Review, traveller details and payment" />
-      <ModulePlaceholder
-        wbs="WBS-6.2 / WBS-7.2"
-        owner="Anıl Tevek"
-        title="Booking summary and payment"
-        description="Design flow screen 11: the four steps, who is staying, how payment works, and the booking rail with the held price and the one dark action. The receipt that follows is screen 13."
-        screen="11-checkout.jpeg"
-        nextSteps={[
-          'Use Steps for the four checkout stages',
-          'Card data never reaches our servers (hosted checkout)',
-          'Expired offer: ask the user to search again instead of re-pricing silently',
-        ]}
       />
     </>
   )
