@@ -73,9 +73,16 @@ class CreateBookingRequestValidationTest {
     }
 
     @Test
-    @DisplayName("an external offer id longer than the 255 character column is rejected instead of failing in the database")
+    @DisplayName("a long provider offer id (up to 4000 characters) is accepted")
+    void externalOfferIdOfProviderLength_valid() {
+        assertThat(invalidFields(validRequest().externalOfferId("X".repeat(4000)).build()))
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("an external offer id over 4000 characters is rejected")
     void externalOfferIdTooLong_invalid() {
-        assertThat(invalidFields(validRequest().externalOfferId("X".repeat(256)).build()))
+        assertThat(invalidFields(validRequest().externalOfferId("X".repeat(4001)).build()))
                 .containsExactly("externalOfferId");
     }
 

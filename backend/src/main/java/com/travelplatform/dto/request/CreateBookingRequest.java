@@ -37,8 +37,8 @@ public class CreateBookingRequest {
 
     private Long packageId;
 
-    // 255 matches the database column.
-    @Size(max = 255)
+    // The column is TEXT; this cap only keeps a request from sending an unbounded value.
+    @Size(max = 4000)
     private String externalOfferId;
 
     // Max 32767 because the database column is a smallint.
