@@ -37,7 +37,7 @@ class BookingMigrationTest {
         jdbc.execute("CREATE TABLE users (id BIGINT PRIMARY KEY)");
         jdbc.execute("INSERT INTO users (id) VALUES (1)");
 
-        String sql = new ClassPathResource("db/migration/V202612071545__booking_create_bookings.sql")
+        String sql = new ClassPathResource("db/migration/V202612020000__booking_create_bookings.sql")
                 .getContentAsString(StandardCharsets.UTF_8)
                 .replace("JSONB", "JSON");
         new ResourceDatabasePopulator(new ByteArrayResource(sql.getBytes(StandardCharsets.UTF_8)))
