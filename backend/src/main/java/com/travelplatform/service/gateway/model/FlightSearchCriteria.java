@@ -38,6 +38,18 @@ public record FlightSearchCriteria(
         if (returnDate != null && returnDate.isBefore(departureDate)) {
             throw new BadRequestException("Return date must not be before the departure date");
         }
+        validatePassengers(adults, children, infants);
+        if (cabinClass == null) {
+            cabinClass = CabinClass.ECONOMY;
+        }
+    }
+
+    /**
+     * Checks a passenger mix: 1 to 9 adults, no negative counts, at most 9 seats (adults plus
+     * children) and no more infants than adults. Used by the constructor and by callers that have
+     * no route yet, such as the single-offer lookup.
+     */
+    public static void validatePassengers(int adults, int children, int infants) {
         if (adults < 1 || adults > MAX_SEATS) {
             throw new BadRequestException("Number of adults must be between 1 and " + MAX_SEATS);
         }
@@ -49,9 +61,6 @@ public record FlightSearchCriteria(
         }
         if (infants > adults) {
             throw new BadRequestException("Each infant needs an adult: infants must not exceed adults");
-        }
-        if (cabinClass == null) {
-            cabinClass = CabinClass.ECONOMY;
         }
     }
 

@@ -44,7 +44,7 @@ public class FlightController {
     @GetMapping("/search")
     @Operation(summary = "Search flights by route and date",
             description = "Returns the offers of the route, filtered, sorted and paged, with the numbers "
-                    + "of the filter panel. Prices are per adult in the platform currency. When the "
+                    + "of the filter panel. Prices are per passenger (total divided by everyone who travels) in the platform currency. When the "
                     + "external provider cannot answer, the page is served from sample data and "
                     + "fallbackData is true.")
     public ResponseEntity<ApiResponse<FlightSearchResponse>> search(
@@ -56,11 +56,13 @@ public class FlightController {
     @GetMapping("/offers/{offerId}")
     @Operation(summary = "Get one flight offer",
             description = "Asks the provider for the offer again, so the price and availability are current. "
-                    + "404 when the offer is unknown or has expired (offers expire after 30 minutes); 400 for a number of adults outside 1 to 9.")
+                    + "404 when the offer is unknown or has expired (offers expire after 30 minutes); 400 for a passenger mix that is not allowed (1 to 9 adults, adults plus children at most 9, infants not more than adults).")
     public ResponseEntity<ApiResponse<FlightOfferResponse>> getOffer(
             @PathVariable String offerId,
-            @RequestParam(defaultValue = "1") int adults) {
-        FlightOfferResponse response = flightService.getOffer(offerId, adults);
+            @RequestParam(defaultValue = "1") int adults,
+            @RequestParam(defaultValue = "0") int children,
+            @RequestParam(defaultValue = "0") int infants) {
+        FlightOfferResponse response = flightService.getOffer(offerId, adults, children, infants);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 

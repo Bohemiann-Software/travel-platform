@@ -54,7 +54,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class FlightService {
 
     private static final int CACHE_PRUNE_THRESHOLD = 200;
-    private static final int MAX_ADULTS = 9;
 
     private final FlightProvider provider;
     private final MockFlightProvider fallbackProvider;
@@ -89,11 +88,12 @@ public class FlightService {
     public FlightSearchResponse search(FlightSearchRequest request) {
         FlightSearchCriteria criteria = new FlightSearchCriteria(
                 request.getOrigin(), request.getDestination(), request.getDepartureDate(),
-                request.getReturnDate(), request.getAdults(), request.getCabinClass());
+                request.getReturnDate(), request.getAdults(), request.getChildren(), request.getInfants(),
+                request.getCabinClass());
         ProviderResult result = offersFor(criteria);
 
         List<Candidate> all = result.offers().stream()
-                .map(offer -> toCandidate(offer, criteria.adults()))
+                .map(offer -> toCandidate(offer, criteria.passengerCount()))
                 .toList();
         List<Candidate> matching = all.stream().filter(candidate -> matches(candidate, request)).toList();
         List<Candidate> sorted = sort(matching, request.getSort());
@@ -103,7 +103,7 @@ public class FlightService {
         int from = (int) Math.min((long) page * size, sorted.size());
         int to = Math.min(from + size, sorted.size());
         List<FlightOfferResponse> content = sorted.subList(from, to).stream()
-                .map(candidate -> mapper.toOfferResponse(candidate.offer(), criteria.adults()))
+                .map(candidate -> mapper.toOfferResponse(candidate.offer(), criteria.passengerCount()))
                 .toList();
 
         String dataSource = result.offers().isEmpty() ? null : result.offers().get(0).provider();
@@ -127,12 +127,11 @@ public class FlightService {
      * sample data answers instead when the provider cannot, which only knows sample offers.
      *
      * @throws ResourceNotFoundException when the offer is unknown or has expired
-     * @throws BadRequestException when the number of adults is outside 1 to 9
+     * @throws BadRequestException when the passenger mix is not allowed (see
+     *         {@link FlightSearchCriteria#validatePassengers})
      */
-    public FlightOfferResponse getOffer(String offerId, int adults) {
-        if (adults < 1 || adults > MAX_ADULTS) {
-            throw new BadRequestException("Number of adults must be between 1 and " + MAX_ADULTS);
-        }
+    public FlightOfferResponse getOffer(String offerId, int adults, int children, int infants) {
+        FlightSearchCriteria.validatePassengers(adults, children, infants);
         Optional<FlightOffer> offer;
         try {
             offer = provider.getOffer(offerId);
@@ -142,7 +141,7 @@ public class FlightService {
             offer = fallbackProvider.getOffer(offerId);
         }
         return offer
-                .map(found -> mapper.toOfferResponse(found, adults))
+                .map(found -> mapper.toOfferResponse(found, adults + children + infants))
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "The flight offer was not found or is no longer available"));
     }
@@ -181,14 +180,15 @@ public class FlightService {
     private static String cacheKey(FlightSearchCriteria criteria) {
         return String.join("|", criteria.origin(), criteria.destination(),
                 String.valueOf(criteria.departureDate()), String.valueOf(criteria.returnDate()),
-                String.valueOf(criteria.adults()), criteria.cabinClass().name());
+                String.valueOf(criteria.adults()), String.valueOf(criteria.children()),
+                String.valueOf(criteria.infants()), criteria.cabinClass().name());
     }
 
     // ----------------------------------------------------------------- filters
 
-    private Candidate toCandidate(FlightOffer offer, int adults) {
+    private Candidate toCandidate(FlightOffer offer, int passengers) {
         LocalTime departureTime = mapper.firstDepartureLocal(offer).toLocalTime();
-        return new Candidate(offer, mapper.pricePerAdult(offer, adults),
+        return new Candidate(offer, mapper.pricePerPassenger(offer, passengers),
                 mapper.totalDuration(offer).toMinutes(), mapper.maxStops(offer), departureTime,
                 mapper.carrierCode(offer).toUpperCase(Locale.ROOT), mapper.carrierName(offer));
     }
@@ -202,10 +202,10 @@ public class FlightService {
                 && !airlines.contains(candidate.carrierCode())) {
             return false;
         }
-        if (request.getMinPrice() != null && candidate.pricePerAdult().compareTo(request.getMinPrice()) < 0) {
+        if (request.getMinPrice() != null && candidate.pricePerPassenger().compareTo(request.getMinPrice()) < 0) {
             return false;
         }
-        if (request.getMaxPrice() != null && candidate.pricePerAdult().compareTo(request.getMaxPrice()) > 0) {
+        if (request.getMaxPrice() != null && candidate.pricePerPassenger().compareTo(request.getMaxPrice()) > 0) {
             return false;
         }
         List<DepartureTimeBand> bands = request.getDepartureTimes();
@@ -234,7 +234,7 @@ public class FlightService {
 
     // ----------------------------------------------------------------- sorting
 
-    private static final Comparator<Candidate> BY_PRICE = Comparator.comparing(Candidate::pricePerAdult);
+    private static final Comparator<Candidate> BY_PRICE = Comparator.comparing(Candidate::pricePerPassenger);
     private static final Comparator<Candidate> BY_DURATION = Comparator.comparingLong(Candidate::durationMinutes);
     private static final Comparator<Candidate> BY_DEPARTURE = Comparator.comparing(
             candidate -> candidate.offer().slices().get(0).segments().get(0).departingAt());
@@ -258,12 +258,12 @@ public class FlightService {
         if (candidates.isEmpty()) {
             return BY_PRICE;
         }
-        double minPrice = candidates.stream().mapToDouble(c -> c.pricePerAdult().doubleValue()).min().orElse(0);
-        double maxPrice = candidates.stream().mapToDouble(c -> c.pricePerAdult().doubleValue()).max().orElse(0);
+        double minPrice = candidates.stream().mapToDouble(c -> c.pricePerPassenger().doubleValue()).min().orElse(0);
+        double maxPrice = candidates.stream().mapToDouble(c -> c.pricePerPassenger().doubleValue()).max().orElse(0);
         long minMinutes = candidates.stream().mapToLong(Candidate::durationMinutes).min().orElse(0);
         long maxMinutes = candidates.stream().mapToLong(Candidate::durationMinutes).max().orElse(0);
         return Comparator.<Candidate>comparingDouble(candidate ->
-                        0.5 * scale(candidate.pricePerAdult().doubleValue(), minPrice, maxPrice)
+                        0.5 * scale(candidate.pricePerPassenger().doubleValue(), minPrice, maxPrice)
                                 + 0.5 * scale(candidate.durationMinutes(), minMinutes, maxMinutes))
                 .thenComparing(BY_PRICE)
                 .thenComparing(BY_DURATION);
@@ -286,7 +286,7 @@ public class FlightService {
     }
 
     private static FlightHighlightResponse highlight(Candidate candidate) {
-        return new FlightHighlightResponse(candidate.offer().offerId(), candidate.pricePerAdult(),
+        return new FlightHighlightResponse(candidate.offer().offerId(), candidate.pricePerPassenger(),
                 candidate.durationMinutes());
     }
 
@@ -304,20 +304,20 @@ public class FlightService {
                         entry.getKey(),
                         entry.getValue().get(0).carrierName(),
                         entry.getValue().size(),
-                        entry.getValue().stream().map(Candidate::pricePerAdult)
+                        entry.getValue().stream().map(Candidate::pricePerPassenger)
                                 .min(Comparator.naturalOrder()).orElse(BigDecimal.ZERO)))
-                .sorted(Comparator.comparing(AirlineFacetResponse::cheapestPricePerAdult)
+                .sorted(Comparator.comparing(AirlineFacetResponse::cheapestPricePerPassenger)
                         .thenComparing(AirlineFacetResponse::name))
                 .toList();
 
-        BigDecimal minPrice = all.stream().map(Candidate::pricePerAdult).min(Comparator.naturalOrder()).orElse(null);
-        BigDecimal maxPrice = all.stream().map(Candidate::pricePerAdult).max(Comparator.naturalOrder()).orElse(null);
+        BigDecimal minPrice = all.stream().map(Candidate::pricePerPassenger).min(Comparator.naturalOrder()).orElse(null);
+        BigDecimal maxPrice = all.stream().map(Candidate::pricePerPassenger).max(Comparator.naturalOrder()).orElse(null);
         return new FlightFacetsResponse(direct, oneStop, twoOrMore, airlines, minPrice, maxPrice);
     }
 
     // ----------------------------------------------------------------- records
 
-    private record Candidate(FlightOffer offer, BigDecimal pricePerAdult, long durationMinutes,
+    private record Candidate(FlightOffer offer, BigDecimal pricePerPassenger, long durationMinutes,
                              int stops, LocalTime departureTime, String carrierCode, String carrierName) {
     }
 

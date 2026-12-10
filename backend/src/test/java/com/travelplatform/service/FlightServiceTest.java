@@ -66,7 +66,7 @@ class FlightServiceTest {
     }
 
     @Test
-    @DisplayName("Lists every offer, cheapest first by default, with the price per adult")
+    @DisplayName("Lists every offer, cheapest first by default, with the price per passenger")
     void listsAllOffersCheapestFirst() {
         FlightSearchResponse response = service.search(request().build());
 
@@ -74,20 +74,30 @@ class FlightServiceTest {
         assertThat(response.totalUnfiltered()).isEqualTo(sample.size());
         assertThat(response.fallbackData()).isFalse();
         assertThat(response.currency()).isEqualTo("EUR");
-        assertThat(response.content()).extracting(FlightOfferResponse::pricePerAdult)
+        assertThat(response.content()).extracting(FlightOfferResponse::pricePerPassenger)
                 .isSorted();
         BigDecimal cheapest = sample.stream().map(FlightOffer::totalAmount).min(BigDecimal::compareTo).orElseThrow();
-        assertThat(response.content().get(0).pricePerAdult()).isEqualByComparingTo(cheapest);
+        assertThat(response.content().get(0).pricePerPassenger()).isEqualByComparingTo(cheapest);
     }
 
     @Test
     @DisplayName("Divides the total by the number of adults")
-    void pricePerAdultDividesTotal() {
+    void pricePerPassengerDividesTotal() {
         FlightSearchResponse response = service.search(request().adults(2).build());
 
         FlightOfferResponse first = response.content().get(0);
-        assertThat(first.pricePerAdult())
+        assertThat(first.pricePerPassenger())
                 .isEqualByComparingTo(first.totalAmount().divide(BigDecimal.valueOf(2), 2, java.math.RoundingMode.HALF_UP));
+    }
+
+    @Test
+    @DisplayName("Children and infants count as passengers when the total is divided")
+    void pricePerPassengerCountsChildrenAndInfants() {
+        FlightSearchResponse response = service.search(request().adults(2).children(1).infants(1).build());
+
+        FlightOfferResponse first = response.content().get(0);
+        assertThat(first.pricePerPassenger())
+                .isEqualByComparingTo(first.totalAmount().divide(BigDecimal.valueOf(4), 2, java.math.RoundingMode.HALF_UP));
     }
 
     @Test
@@ -115,7 +125,7 @@ class FlightServiceTest {
     }
 
     @Test
-    @DisplayName("Keeps only offers inside the price range, per adult")
+    @DisplayName("Keeps only offers inside the price range, per passenger")
     void filtersByPrice() {
         FlightSearchResponse all = service.search(request().build());
         BigDecimal low = all.facets().minPrice();
@@ -124,7 +134,7 @@ class FlightServiceTest {
         FlightSearchResponse response = service.search(request().maxPrice(limit).build());
 
         assertThat(response.content()).isNotEmpty();
-        assertThat(response.content()).allMatch(offer -> offer.pricePerAdult().compareTo(limit) <= 0);
+        assertThat(response.content()).allMatch(offer -> offer.pricePerPassenger().compareTo(limit) <= 0);
         assertThat(response.totalElements()).isLessThanOrEqualTo(all.totalElements());
     }
 
@@ -176,12 +186,12 @@ class FlightServiceTest {
     void highlightsFollowTheFilter() {
         FlightSearchResponse response = service.search(request().maxStops(0).build());
 
-        BigDecimal cheapestDirect = response.content().stream().map(FlightOfferResponse::pricePerAdult)
+        BigDecimal cheapestDirect = response.content().stream().map(FlightOfferResponse::pricePerPassenger)
                 .min(BigDecimal::compareTo).orElseThrow();
         long fastestDirect = response.content().stream().mapToLong(FlightOfferResponse::totalDurationMinutes)
                 .min().orElseThrow();
 
-        assertThat(response.highlights().cheapest().pricePerAdult()).isEqualByComparingTo(cheapestDirect);
+        assertThat(response.highlights().cheapest().pricePerPassenger()).isEqualByComparingTo(cheapestDirect);
         assertThat(response.highlights().fastest().durationMinutes()).isEqualTo(fastestDirect);
     }
 
@@ -219,7 +229,7 @@ class FlightServiceTest {
                 + response.facets().twoOrMoreStopsCount()).isEqualTo(sample.size());
         assertThat(response.facets().airlines()).isNotEmpty();
         assertThat(response.facets().airlines().stream().mapToInt(a -> a.count()).sum()).isEqualTo(sample.size());
-        assertThat(response.facets().airlines()).extracting(a -> a.cheapestPricePerAdult()).isSorted();
+        assertThat(response.facets().airlines()).extracting(a -> a.cheapestPricePerPassenger()).isSorted();
     }
 
     @Test
@@ -236,6 +246,18 @@ class FlightServiceTest {
         FlightSearchResponse refreshed = service.search(request().build());
         verify(provider, times(3)).search(any());
         assertThat(refreshed.fetchedAt()).isEqualTo(clock.instant());
+    }
+
+    @Test
+    @DisplayName("A different passenger mix is a different search and is not served from the cache")
+    void passengerMixIsPartOfTheCacheKey() {
+        service.search(request().adults(2).build());
+        service.search(request().adults(2).children(1).build());
+        service.search(request().adults(2).infants(1).build());
+        verify(provider, times(3)).search(any());
+
+        service.search(request().adults(2).children(1).build());
+        verify(provider, times(3)).search(any());
     }
 
     @Test
@@ -280,14 +302,16 @@ class FlightServiceTest {
     void getsOneOffer() {
         FlightOffer known = sample.get(3);
         when(provider.getOffer(known.offerId())).thenReturn(Optional.of(known));
-        assertThat(service.getOffer(known.offerId(), 1).offerId()).isEqualTo(known.offerId());
+        assertThat(service.getOffer(known.offerId(), 1, 0, 0).offerId()).isEqualTo(known.offerId());
 
         when(provider.getOffer(known.offerId())).thenThrow(new ProviderUnavailableException("down"));
-        assertThat(service.getOffer(known.offerId(), 1).source()).isEqualTo("mock");
+        assertThat(service.getOffer(known.offerId(), 1, 0, 0).source()).isEqualTo("mock");
 
         when(provider.getOffer("off_unknown")).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> service.getOffer("off_unknown", 1)).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> service.getOffer(known.offerId(), 0)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.getOffer("off_unknown", 1, 0, 0)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.getOffer(known.offerId(), 0, 0, 0)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.getOffer(known.offerId(), 1, 0, 2)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.getOffer(known.offerId(), 5, 5, 0)).isInstanceOf(BadRequestException.class);
     }
 
     /** A clock the test can move forward. */

@@ -25,7 +25,7 @@ import java.util.List;
 @Component
 public class FlightMapper {
 
-    public FlightOfferResponse toOfferResponse(FlightOffer offer, int adults) {
+    public FlightOfferResponse toOfferResponse(FlightOffer offer, int passengers) {
         List<FlightSliceResponse> slices = offer.slices().stream().map(this::toSliceResponse).toList();
         return new FlightOfferResponse(
                 offer.offerId(),
@@ -33,7 +33,7 @@ public class FlightMapper {
                 carrierName(offer),
                 carrierCode(offer),
                 offer.totalAmount(),
-                pricePerAdult(offer, adults),
+                pricePerPassenger(offer, passengers),
                 offer.currency(),
                 offer.expiresAt(),
                 totalDuration(offer).toMinutes(),
@@ -59,9 +59,13 @@ public class FlightMapper {
         return offer.slices().get(0).segments().get(0);
     }
 
-    /** Total for all adults divided by the number of adults, to the cent. */
-    public BigDecimal pricePerAdult(FlightOffer offer, int adults) {
-        return offer.totalAmount().divide(BigDecimal.valueOf(Math.max(1, adults)), 2, RoundingMode.HALF_UP);
+    /**
+     * The offer total divided by everyone who travels (adults, children and infants), to the cent.
+     * It is an average: children and infants usually pay less than an adult, so it is a guide for
+     * comparing offers, and {@code totalAmount} stays the price to pay.
+     */
+    public BigDecimal pricePerPassenger(FlightOffer offer, int passengers) {
+        return offer.totalAmount().divide(BigDecimal.valueOf(Math.max(1, passengers)), 2, RoundingMode.HALF_UP);
     }
 
     /** Travel time of all legs added together (waiting between two legs of a round trip is not counted). */

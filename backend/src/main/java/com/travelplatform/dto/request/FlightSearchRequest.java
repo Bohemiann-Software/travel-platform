@@ -23,10 +23,10 @@ import java.util.List;
 /**
  * Query parameters of {@code GET /api/v1/flights/search} (FR-07, FR-08).
  *
- * The route, the dates, the number of adults and the cabin go to the provider;
+ * The route, the dates, the passengers and the cabin go to the provider;
  * everything else is applied by the service, so the real provider and the mock
- * filter and sort identically. Prices are per adult, taxes included, as on the
- * results screen.
+ * filter and sort identically. Prices are per passenger (the offer total divided by
+ * everyone who travels), taxes included, as on the results screen.
  */
 @Getter
 @Setter
@@ -56,6 +56,18 @@ public class FlightSearchRequest {
     @Max(value = 9, message = "At most nine adults are supported")
     @Builder.Default
     private int adults = 1;
+
+    /** Children aged 2 to 11, each with a seat. */
+    @Min(value = 0, message = "Children cannot be negative")
+    @Max(value = 8, message = "At most eight children are supported")
+    @Builder.Default
+    private int children = 0;
+
+    /** Infants under 2 on an adult's lap, no seat. */
+    @Min(value = 0, message = "Infants cannot be negative")
+    @Max(value = 9, message = "At most nine infants are supported")
+    @Builder.Default
+    private int infants = 0;
 
     @Builder.Default
     private CabinClass cabinClass = CabinClass.ECONOMY;
@@ -100,6 +112,16 @@ public class FlightSearchRequest {
     @AssertTrue(message = "Return date must not be before the departure date")
     public boolean isReturnDateValid() {
         return returnDate == null || departureDate == null || !returnDate.isBefore(departureDate);
+    }
+
+    @AssertTrue(message = "Adults and children together must not exceed nine")
+    public boolean isSeatCountValid() {
+        return adults + children <= 9;
+    }
+
+    @AssertTrue(message = "Each infant needs an adult: infants must not exceed adults")
+    public boolean isInfantCountValid() {
+        return infants <= adults;
     }
 
     @AssertTrue(message = "Maximum price cannot be below minimum price")

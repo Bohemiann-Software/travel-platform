@@ -163,11 +163,30 @@ class FlightControllerTest {
     }
 
     @Test
+    @DisplayName("more infants than adults, or more than nine seats, is rejected with 400")
+    void search_RejectsBadPassengerMix() throws Exception {
+        mockMvc.perform(get("/api/v1/flights/search")
+                        .param("origin", "IST")
+                        .param("destination", "LIS")
+                        .param("departureDate", DEPARTURE)
+                        .param("adults", "1")
+                        .param("infants", "2"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/flights/search")
+                        .param("origin", "IST")
+                        .param("destination", "LIS")
+                        .param("departureDate", DEPARTURE)
+                        .param("adults", "6")
+                        .param("children", "4"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("GET /api/v1/flights/offers/{id} returns the offer")
     void getOffer_Success() throws Exception {
-        when(flightService.getOffer("off_1", 2)).thenReturn(offer());
+        when(flightService.getOffer("off_1", 2, 1, 0)).thenReturn(offer());
 
-        mockMvc.perform(get("/api/v1/flights/offers/off_1").param("adults", "2"))
+        mockMvc.perform(get("/api/v1/flights/offers/off_1").param("adults", "2").param("children", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.offerId").value("off_1"))
                 .andExpect(jsonPath("$.data.currency").value("EUR"));
@@ -176,7 +195,7 @@ class FlightControllerTest {
     @Test
     @DisplayName("an unknown or expired offer is answered with 404")
     void getOffer_NotFound() throws Exception {
-        when(flightService.getOffer(eq("off_gone"), anyInt())).thenThrow(new ResourceNotFoundException("gone"));
+        when(flightService.getOffer(eq("off_gone"), anyInt(), anyInt(), anyInt())).thenThrow(new ResourceNotFoundException("gone"));
 
         mockMvc.perform(get("/api/v1/flights/offers/off_gone"))
                 .andExpect(status().isNotFound())
@@ -186,7 +205,7 @@ class FlightControllerTest {
     @Test
     @DisplayName("a number of adults the service rejects is answered with 400")
     void getOffer_BadAdults() throws Exception {
-        when(flightService.getOffer(anyString(), eq(0))).thenThrow(new BadRequestException("adults"));
+        when(flightService.getOffer(anyString(), eq(0), anyInt(), anyInt())).thenThrow(new BadRequestException("adults"));
 
         mockMvc.perform(get("/api/v1/flights/offers/off_1").param("adults", "0"))
                 .andExpect(status().isBadRequest());
