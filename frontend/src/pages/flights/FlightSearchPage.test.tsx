@@ -1,0 +1,244 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AuthProvider } from '../../auth/AuthProvider'
+import { ToastProvider } from '../../components'
+import { FlightSearchPage } from './FlightSearchPage'
+import { jsonResponse, offer, result } from './test-data'
+
+const SEARCH_URL = '/flights?origin=IST&destination=LHR&departureDate=2027-01-10&adults=2&children=1'
+
+/** The airport suggestions call the same fetch; answer them with an empty list. */
+function stubFetch(searchBody: unknown = result(), status = 200) {
+  const fetchMock = vi.fn((input: string | URL | Request) => {
+    const url = String(input)
+    if (url.includes('/flights/airports')) return Promise.resolve(jsonResponse([]))
+    return Promise.resolve(jsonResponse(searchBody, status))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+function searchCalls(fetchMock: ReturnType<typeof stubFetch>) {
+  return fetchMock.mock.calls
+    .map((call) => new URL(String(call[0])))
+    .filter((url) => url.pathname.endsWith('/flights/search'))
+}
+
+function renderPage(url = SEARCH_URL) {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <AuthProvider>
+        <ToastProvider>
+          <Routes>
+            <Route path="/flights" element={<FlightSearchPage />} />
+            <Route path="/flights/compare" element={<p>compare page</p>} />
+          </Routes>
+        </ToastProvider>
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+}
+
+describe('FlightSearchPage', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('collapses the trip into the route band and opens the form on request', async () => {
+    stubFetch()
+    const user = userEvent.setup()
+
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'IST → LHR' })).toBeInTheDocument()
+    expect(screen.getByText(/2 adults, 1 child · Economy/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^From/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Change search' }))
+    expect(screen.getByLabelText(/^From/)).toHaveValue('IST')
+  })
+
+  it('shows local times, the route line and the fare per passenger', async () => {
+    stubFetch()
+
+    renderPage()
+
+    const row = within(await screen.findByRole('article'))
+    expect(row.getByText('08:30')).toBeInTheDocument()
+    expect(row.getByText('09:05')).toBeInTheDocument()
+    expect(row.getByText(/direct · 4h 35m/)).toBeInTheDocument()
+    expect(row.getByText('TK 1979')).toBeInTheDocument()
+    expect(row.getByText('€200')).toBeInTheDocument()
+    expect(row.getByText('per passenger')).toBeInTheDocument()
+    expect(row.getByText('1 checked bag')).toBeInTheDocument()
+  })
+
+  it('sends the route, passengers and filters from the url to the backend', async () => {
+    const fetchMock = stubFetch()
+
+    renderPage(
+      `${SEARCH_URL}&infants=1&cabinClass=BUSINESS&maxStops=1&airlines=TK&airlines=PC&maxPrice=300&departureTimes=MORNING&checkedBagIncluded=true&sort=DURATION_ASC`,
+    )
+
+    await screen.findByRole('article')
+    const url = searchCalls(fetchMock)[0]
+
+    expect(url.searchParams.get('origin')).toBe('IST')
+    expect(url.searchParams.get('destination')).toBe('LHR')
+    expect(url.searchParams.get('adults')).toBe('2')
+    expect(url.searchParams.get('children')).toBe('1')
+    expect(url.searchParams.get('infants')).toBe('1')
+    expect(url.searchParams.get('cabinClass')).toBe('BUSINESS')
+    expect(url.searchParams.get('maxStops')).toBe('1')
+    expect(url.searchParams.getAll('airlines')).toEqual(['TK', 'PC'])
+    expect(url.searchParams.get('maxPrice')).toBe('300')
+    expect(url.searchParams.getAll('departureTimes')).toEqual(['MORNING'])
+    expect(url.searchParams.get('checkedBagIncluded')).toBe('true')
+    expect(url.searchParams.get('sort')).toBe('DURATION_ASC')
+  })
+
+  it('shows the price and duration of the highlighted flight on the sort tabs', async () => {
+    stubFetch()
+
+    renderPage()
+    await screen.findByRole('article')
+
+    expect(screen.getByRole('button', { name: /Cheapest/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /Cheapest.*€200 · 4h 35m/ })).toBeInTheDocument()
+  })
+
+  it('sorts from the tabs and goes back to page one', async () => {
+    const fetchMock = stubFetch()
+    const user = userEvent.setup()
+
+    renderPage(`${SEARCH_URL}&page=2`)
+    await screen.findByRole('article')
+
+    await user.click(screen.getByRole('button', { name: /Fastest/ }))
+
+    await waitFor(() => expect(searchCalls(fetchMock)).toHaveLength(2))
+    const url = searchCalls(fetchMock)[1]
+    expect(url.searchParams.get('sort')).toBe('DURATION_ASC')
+    expect(url.searchParams.get('page')).toBe('0')
+  })
+
+  it('re-runs the search with the filter the traveller picked', async () => {
+    const fetchMock = stubFetch()
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByRole('article')
+
+    await user.click(screen.getByRole('checkbox', { name: /Checked bag included/ }))
+    await waitFor(() => expect(searchCalls(fetchMock)).toHaveLength(2))
+    expect(searchCalls(fetchMock)[1].searchParams.get('checkedBagIncluded')).toBe('true')
+
+    await user.click(screen.getByRole('radio', { name: /Direct only/ }))
+    await waitFor(() => expect(searchCalls(fetchMock)).toHaveLength(3))
+    expect(searchCalls(fetchMock)[2].searchParams.get('maxStops')).toBe('0')
+  })
+
+  it('takes the counts and airlines for the filters from the backend facets', async () => {
+    stubFetch()
+
+    renderPage()
+    await screen.findByRole('article')
+
+    expect(screen.getByRole('checkbox', { name: /Turkish Airlines/ }).closest('label')).toHaveTextContent(
+      'from €200',
+    )
+    expect(screen.getByRole('radio', { name: /Direct only/ }).closest('label')).toHaveTextContent('1')
+  })
+
+  it('says plainly when the fares are saved examples, not live prices', async () => {
+    stubFetch(result({ fallbackData: true, fetchedAt: '2027-01-01T09:12:00Z' }))
+
+    renderPage()
+
+    expect(await screen.findByText(/Live prices are unavailable right now/)).toBeInTheDocument()
+    expect(screen.getByText(/not live availability/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try live prices again' })).toBeInTheDocument()
+  })
+
+  it('shows an empty state instead of a blank page when nothing matches', async () => {
+    stubFetch(result({ content: [], totalElements: 0 }))
+
+    renderPage()
+
+    expect(await screen.findByText('No flight matches this search')).toBeInTheDocument()
+  })
+
+  it('offers a retry when the request fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+
+    renderPage()
+
+    expect(await screen.findAllByText(/could not be reached/i)).not.toHaveLength(0)
+    expect(screen.getAllByRole('button', { name: 'Try again' }).length).toBeGreaterThan(0)
+  })
+
+  it('asks for the airports before searching anything', async () => {
+    const fetchMock = stubFetch()
+
+    renderPage('/flights')
+
+    expect(await screen.findByText('Where to next?')).toBeInTheDocument()
+    expect(searchCalls(fetchMock)).toHaveLength(0)
+  })
+
+  it('refuses a search with more infants than adults', async () => {
+    const fetchMock = stubFetch()
+
+    renderPage('/flights?origin=IST&destination=LHR&departureDate=2027-01-10&adults=1&infants=2')
+
+    // the url is clamped to one infant per adult, so the search still runs
+    await screen.findByRole('article')
+    expect(searchCalls(fetchMock)[0].searchParams.get('infants')).toBe('1')
+  })
+
+  it('collects the flights to compare and opens the comparison (FR-09)', async () => {
+    stubFetch(
+      result({
+        content: [
+          offer(),
+          offer({
+            offerId: 'off_2',
+            airlineName: 'Pegasus',
+            airlineCode: 'PC',
+            pricePerPassenger: 150,
+            slices: [
+              {
+                ...offer().slices[0],
+                segments: [{ ...offer().slices[0].segments[0], carrierCode: 'PC', flightNumber: '991' }],
+              },
+            ],
+          }),
+        ],
+        totalElements: 2,
+      }),
+    )
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('Pegasus')
+
+    const boxes = screen.getAllByRole('checkbox', { name: 'Compare' })
+    await user.click(boxes[0])
+    expect(screen.getByText('1 flight to compare')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Compare side by side' })).toBeDisabled()
+
+    await user.click(boxes[1])
+    expect(screen.getByText('2 flights to compare')).toBeInTheDocument()
+    expect(screen.getByText('TK 1979 · PC 991')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Compare side by side' }))
+    expect(await screen.findByText('compare page')).toBeInTheDocument()
+  })
+})

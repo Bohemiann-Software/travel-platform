@@ -15,41 +15,6 @@ export { TripsPage } from './trips/TripsPage'
 export { TripPlannerPage } from './trips/TripPlannerPage'
 export { TripPrintPage } from './trips/TripPrintPage'
 
-export function FlightSearchPage() {
-  return (
-    <>
-      <PageHeader title="Flights" subtitle="Search, filter and compare flight offers" />
-      <ModulePlaceholder
-        wbs="WBS-2.4"
-        owner="Mehmet Berkay Balcı"
-        title="Flight search and detail pages"
-        description="Design flow screen 03: the yellow route band, the filter rail, result rows with departure, route, arrival, carrier and fare, and the compare bar that follows the page."
-        screen="03-flight-results.jpeg"
-        nextSteps={[
-          'Use SearchLayout + FilterPanel + ResultList + Card + PriceTag',
-          'Duffel returns local airport times without an offset: show them as local times',
-          'Offers expire 30 minutes after creation: show the remaining time with a Badge',
-        ]}
-      />
-    </>
-  )
-}
-
-export function FlightDetailPage() {
-  return (
-    <>
-      <PageHeader title="Flight offer" subtitle="Segments, baggage and conditions" />
-      <ModulePlaceholder
-        wbs="WBS-2.4"
-        owner="Mehmet Berkay Balcı"
-        title="Flight detail page"
-        description="Shows airline, segments, times, baggage and the price of one offer, and compares two of them side by side with the better value in each row highlighted (FR-09)."
-        screen="07-compare-flights.jpeg"
-      />
-    </>
-  )
-}
-
 export function PackageListPage() {
   return (
     <>
