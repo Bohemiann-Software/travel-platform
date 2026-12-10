@@ -33,7 +33,8 @@ Each row is the `Token-Usage:` line of a commit: the tokens used since the previ
 | `feb5886` | 07 Dec | fix(backend): address booking task review findings | 268 | 61,655 | 107,193 | 23,856,344 | 24,025,460 |
 | `7fa8c14` | 07 Dec | feat(backend): take booking prices from a price provider | 70 | 21,593 | 34,969 | 7,608,907 | 7,665,539 |
 | `99c3149` | 09 Dec | feat(backend): add payments table and payment entity | 268 | 80,600 | 537,320 | 19,679,192 | 20,297,380 |
-| **Total** | | | 1,940 | 543,649 | 2,953,293 | 138,727,667 | **142,226,549** |
+| `9267318` | 09 Dec | feat(backend): add payment gateway contract and mock gateway | 40 | 18,659 | 25,662 | 4,054,925 | 4,099,286 |
+| **Total** | | | 1,980 | 562,308 | 2,978,955 | 142,782,592 | **146,325,835** |
 
 ## Notes
 

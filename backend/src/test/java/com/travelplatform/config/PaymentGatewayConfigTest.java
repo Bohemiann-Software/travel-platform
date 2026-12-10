@@ -1,11 +1,14 @@
 package com.travelplatform.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.travelplatform.service.gateway.IyzicoPaymentGateway;
 import com.travelplatform.service.gateway.MockPaymentGateway;
 import com.travelplatform.service.gateway.PaymentGateway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,6 +38,28 @@ class PaymentGatewayConfigTest {
             assertThat(context).hasSingleBean(PaymentGateway.class);
             assertThat(context.getBean(PaymentGateway.class)).isInstanceOf(MockPaymentGateway.class);
         });
+    }
+
+    @Test
+    @DisplayName("payment.provider=iyzico with both keys gives the iyzico gateway only")
+    void iyzico_isTheIyzicoGateway() {
+        runner.withBean(ObjectMapper.class)
+                .withBean(RestClient.Builder.class, RestClient::builder)
+                .withPropertyValues("payment.provider=iyzico",
+                        "payment.iyzico.api-key=sandbox-key", "payment.iyzico.secret-key=sandbox-secret")
+                .run(context -> {
+                    assertThat(context).hasSingleBean(PaymentGateway.class);
+                    assertThat(context.getBean(PaymentGateway.class)).isInstanceOf(IyzicoPaymentGateway.class);
+                });
+    }
+
+    @Test
+    @DisplayName("payment.provider=iyzico without keys stops the app instead of falling back to the mock")
+    void iyzico_withoutKeys_failsToStart() {
+        runner.withBean(ObjectMapper.class)
+                .withBean(RestClient.Builder.class, RestClient::builder)
+                .withPropertyValues("payment.provider=iyzico")
+                .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
