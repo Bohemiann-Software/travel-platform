@@ -161,4 +161,37 @@ class DuffelFlightProviderTest {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
+
+    @Test
+    @DisplayName("Sends children and infants as their own passenger types")
+    void sendsChildAndInfantPassengers() throws IOException {
+        FlightSearchCriteria family = new FlightSearchCriteria(
+                "IST", "LHR", LocalDate.of(2026, 12, 20), null, 2, 1, 1, CabinClass.ECONOMY);
+        server.expect(requestTo(BASE + "/air/offer_requests?return_offers=true"))
+                .andExpect(jsonPath("$.data.passengers.length()").value(4))
+                .andExpect(jsonPath("$.data.passengers[0].type").value("adult"))
+                .andExpect(jsonPath("$.data.passengers[1].type").value("adult"))
+                .andExpect(jsonPath("$.data.passengers[2].type").value("child"))
+                .andExpect(jsonPath("$.data.passengers[3].type").value("infant_without_seat"))
+                .andRespond(withSuccess(sampleResponse(), MediaType.APPLICATION_JSON));
+
+        provider.search(family);
+
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("Our own rate limiter stops calls before they reach Duffel")
+    void ownRateLimiterBlocksBeforeCallingDuffel() throws IOException {
+        DuffelFlightProvider limited = new DuffelFlightProvider(
+                restClient, "EUR", new ProviderRateLimiter(1, java.time.Duration.ofMinutes(1)));
+        server.expect(requestTo(BASE + "/air/offer_requests?return_offers=true"))
+                .andRespond(withSuccess(sampleResponse(), MediaType.APPLICATION_JSON));
+
+        limited.search(ONE_WAY);
+
+        // the server expected only one request, so a second HTTP call would fail the test
+        assertThatThrownBy(() -> limited.search(ONE_WAY)).isInstanceOf(ProviderRateLimitException.class);
+        server.verify();
+    }
 }

@@ -42,6 +42,14 @@ public class FlightProperties {
     @NotBlank
     private String currency = "EUR";
 
+    /**
+     * Our own limit on requests sent to the provider per minute, whatever the provider
+     * itself allows (Duffel: about 30 per window). 0 disables the limit. Searches served
+     * from the cache do not count.
+     */
+    @Min(0)
+    private int maxRequestsPerMinute = 20;
+
     public boolean isDuffelConfigured() {
         return accessToken != null && !accessToken.isBlank();
     }

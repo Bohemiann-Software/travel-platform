@@ -35,3 +35,5 @@ app:
     base-url: ${DUFFEL_BASE_URL:https://api.duffel.com}
     access-token: ${DUFFEL_ACCESS_TOKEN:}
     currency: ${FLIGHTS_CURRENCY:EUR}
+    # our own cap on requests sent to Duffel per minute (0 = no cap)
+    max-requests-per-minute: ${FLIGHTS_MAX_REQUESTS_PER_MINUTE:20}

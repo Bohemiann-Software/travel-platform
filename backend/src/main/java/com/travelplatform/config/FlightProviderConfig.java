@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.service.gateway.DuffelFlightProvider;
 import com.travelplatform.service.gateway.FlightProvider;
 import com.travelplatform.service.gateway.MockFlightProvider;
+import com.travelplatform.service.gateway.ProviderRateLimiter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
@@ -57,7 +58,9 @@ public class FlightProviderConfig {
                 .defaultHeader("Duffel-Version", properties.getApiVersion())
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
                 .build();
-        return new DuffelFlightProvider(restClient, properties.getCurrency(), objectMapper);
+        ProviderRateLimiter rateLimiter =
+                new ProviderRateLimiter(properties.getMaxRequestsPerMinute(), Duration.ofMinutes(1));
+        return new DuffelFlightProvider(restClient, properties.getCurrency(), objectMapper, rateLimiter);
     }
 
     static class DuffelEnabledCondition implements Condition {
