@@ -2134,6 +2134,22 @@ img {
   font-size: var(--font-size-sm);
 }
 
+/* label and value pairs of one booking */
+.booking-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.booking-facts dt {
+  color: var(--color-text-muted);
+}
+
+.booking-facts dd {
+  margin: 0;
+}
+
 /* rating distribution */
 .rating-distribution {
   display: grid;

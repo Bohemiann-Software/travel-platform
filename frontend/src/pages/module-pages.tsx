@@ -16,6 +16,7 @@ export { TripPlannerPage } from './trips/TripPlannerPage'
 export { TripPrintPage } from './trips/TripPrintPage'
 export { CheckoutPage } from './bookings/CheckoutPage'
 export { BookingsPage } from './bookings/BookingsPage'
+export { BookingDetailPage } from './bookings/BookingDetailPage'
 
 export function FlightSearchPage() {
   return (
@@ -77,21 +78,6 @@ export function PackageDetailPage() {
         title="Package detail page"
         description="Design flow screen 10: what is included day by day, what is not, the reviews, and the booking rail with the departure, the travellers and the total (FR-14)."
         screen="10-package-detail.jpeg"
-      />
-    </>
-  )
-}
-
-export function BookingDetailPage() {
-  return (
-    <>
-      <PageHeader title="Booking" subtitle="Snapshot, status history and actions" />
-      <ModulePlaceholder
-        wbs="WBS-6.2"
-        owner="Anıl Tevek"
-        title="Booking detail page"
-        description="Shows the booking number, the price snapshot, the payment status and the allowed actions for the current status."
-        screen="13-receipt.jpeg"
       />
     </>
   )
