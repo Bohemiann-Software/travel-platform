@@ -1869,13 +1869,35 @@ img {
   color: var(--color-text-muted);
 }
 
+/* rating and board sit under the name, so the name and address keep the free width */
 @media (min-width: 768px) {
   .stay-row {
-    grid-template-columns: 64px minmax(0, 1fr) 120px 150px 130px 110px;
+    grid-template-columns: 64px minmax(0, 1fr) auto auto;
+    row-gap: var(--space-1);
+    column-gap: var(--space-4);
   }
 
-  .stay-row__price {
+  .stay-row > * {
+    grid-column: 2;
+  }
+
+  .stay-row > .stay-row__tile,
+  .stay-row > .stay-row__price,
+  .stay-row > :last-child {
+    grid-row: 1 / span 3;
+  }
+
+  .stay-row > .stay-row__tile {
+    grid-column: 1;
+  }
+
+  .stay-row > .stay-row__price {
+    grid-column: 3;
     text-align: right;
+  }
+
+  .stay-row > :last-child {
+    grid-column: 4;
   }
 }
 
