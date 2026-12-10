@@ -208,14 +208,6 @@ img {
   font-weight: var(--font-weight-bold);
 }
 
-.footer {
-  background: var(--color-surface-alt);
-  border-top: 1px solid var(--color-border);
-  padding: var(--space-4) 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
 .page-header {
   display: flex;
   align-items: flex-start;
@@ -1546,7 +1538,6 @@ img {
 /* ---------------------------------------------------------------- print */
 @media print {
   .navbar,
-  .footer,
   .no-print {
     display: none !important;
   }
