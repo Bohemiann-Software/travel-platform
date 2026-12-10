@@ -32,6 +32,9 @@ import java.util.Optional;
  * comes from the DUFFEL_ACCESS_TOKEN environment variable and is never logged.
  * Only offers in the platform currency are returned, because the glossary allows a single
  * currency and no conversion.
+ *
+ * Every call to Duffel first passes our own {@link ProviderRateLimiter}, so the provider
+ * quota is protected independently of what Duffel itself answers.
  */
 public class DuffelFlightProvider implements FlightProvider {
 
@@ -41,17 +44,29 @@ public class DuffelFlightProvider implements FlightProvider {
     private final RestClient restClient;
     private final String platformCurrency;
     private final ObjectMapper objectMapper;
+    private final ProviderRateLimiter rateLimiter;
     private final DuffelOfferMapper mapper = new DuffelOfferMapper(PROVIDER_NAME);
 
-    public DuffelFlightProvider(RestClient restClient, String platformCurrency, ObjectMapper objectMapper) {
+    public DuffelFlightProvider(RestClient restClient, String platformCurrency, ObjectMapper objectMapper,
+                                ProviderRateLimiter rateLimiter) {
         this.restClient = restClient;
         this.platformCurrency = platformCurrency;
         this.objectMapper = objectMapper;
+        this.rateLimiter = rateLimiter;
+    }
+
+    public DuffelFlightProvider(RestClient restClient, String platformCurrency, ObjectMapper objectMapper) {
+        this(restClient, platformCurrency, objectMapper, null);
     }
 
     /** For tests: a RestClient bound to MockRestServiceServer. */
     DuffelFlightProvider(RestClient restClient, String platformCurrency) {
-        this(restClient, platformCurrency, new ObjectMapper());
+        this(restClient, platformCurrency, new ObjectMapper(), null);
+    }
+
+    /** For tests: a provider with its own rate limiter. */
+    DuffelFlightProvider(RestClient restClient, String platformCurrency, ProviderRateLimiter rateLimiter) {
+        this(restClient, platformCurrency, new ObjectMapper(), rateLimiter);
     }
 
     @Override
@@ -108,14 +123,23 @@ public class DuffelFlightProvider implements FlightProvider {
                     .put("departure_date", criteria.returnDate().toString());
         }
         ArrayNode passengers = data.putArray("passengers");
-        for (int i = 0; i < criteria.adults(); i++) {
-            passengers.addObject().put("type", "adult");
-        }
+        addPassengers(passengers, "adult", criteria.adults());
+        addPassengers(passengers, "child", criteria.children());
+        addPassengers(passengers, "infant_without_seat", criteria.infants());
         data.put("cabin_class", criteria.cabinClass().providerValue());
         return objectMapper.createObjectNode().set("data", data);
     }
 
+    private static void addPassengers(ArrayNode passengers, String duffelType, int count) {
+        for (int i = 0; i < count; i++) {
+            passengers.addObject().put("type", duffelType);
+        }
+    }
+
     private <T> T call(java.util.function.Supplier<T> request) {
+        if (rateLimiter != null) {
+            rateLimiter.acquire();
+        }
         try {
             return request.get();
         } catch (ProviderUnavailableException | BadRequestException | HttpClientErrorException.NotFound ex) {

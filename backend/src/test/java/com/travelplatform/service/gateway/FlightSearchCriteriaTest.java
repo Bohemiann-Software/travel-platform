@@ -71,4 +71,30 @@ class FlightSearchCriteriaTest {
         assertThatThrownBy(() -> new FlightSearchCriteria("IST", "LHR", DEPARTURE, null, 10, null))
                 .isInstanceOf(BadRequestException.class);
     }
+
+    @Test
+    @DisplayName("Accepts children and infants and counts every traveller")
+    void acceptsChildrenAndInfants() {
+        FlightSearchCriteria criteria =
+                new FlightSearchCriteria("IST", "LHR", DEPARTURE, null, 2, 2, 1, null);
+
+        assertThat(criteria.children()).isEqualTo(2);
+        assertThat(criteria.infants()).isEqualTo(1);
+        assertThat(criteria.passengerCount()).isEqualTo(5);
+        assertThat(new FlightSearchCriteria("IST", "LHR", DEPARTURE, null, 2, null).passengerCount()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Rejects negative counts, more than 9 seats and more infants than adults")
+    void rejectsBadPassengerMix() {
+        assertThatThrownBy(() -> new FlightSearchCriteria("IST", "LHR", DEPARTURE, null, 1, -1, 0, null))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> new FlightSearchCriteria("IST", "LHR", DEPARTURE, null, 1, 0, -1, null))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> new FlightSearchCriteria("IST", "LHR", DEPARTURE, null, 5, 5, 0, null))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> new FlightSearchCriteria("IST", "LHR", DEPARTURE, null, 1, 0, 2, null))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("infant");
+    }
 }

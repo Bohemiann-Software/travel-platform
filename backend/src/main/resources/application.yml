@@ -36,3 +36,5 @@ app:
     access-token: ${DUFFEL_ACCESS_TOKEN:}
     currency: ${FLIGHTS_CURRENCY:EUR}
     cache-ttl-minutes: 5
+    # our own cap on requests sent to Duffel per minute (0 = no cap)
+    max-requests-per-minute: ${FLIGHTS_MAX_REQUESTS_PER_MINUTE:20}
