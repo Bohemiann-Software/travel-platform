@@ -42,6 +42,10 @@ public class FlightProperties {
     @NotBlank
     private String currency = "EUR";
 
+    /** How long an identical search is served from memory (0 disables caching). */
+    @Min(0)
+    private long cacheTtlMinutes = 5;
+
     /**
      * Our own limit on requests sent to the provider per minute, whatever the provider
      * itself allows (Duffel: about 30 per window). 0 disables the limit. Searches served

@@ -98,6 +98,25 @@ class DuffelOfferMapperTest {
     }
 
     @Test
+    @DisplayName("Maps baggage and change/refund conditions of the fare")
+    void mapsFareConditions() {
+        List<FlightOffer> offers = mapper.mapOffers(sample);
+
+        assertThat(offers).allSatisfy(offer -> {
+            assertThat(offer.conditions()).isNotNull();
+            assertThat(offer.conditions().checkedBags()).isBetween(0, 9);
+            assertThat(offer.conditions().carryOnBags()).isBetween(0, 9);
+        });
+        assertThat(offers.stream().filter(o -> o.conditions().checkedBags() >= 1).count()).isEqualTo(13);
+        assertThat(offers.stream().filter(o -> o.conditions().changeAllowed() == null).count()).isEqualTo(1);
+        assertThat(offers.stream()
+                .filter(o -> Boolean.TRUE.equals(o.conditions().changeAllowed()))
+                .filter(o -> o.conditions().changePenalty() != null
+                        && o.conditions().changePenalty().signum() == 0)
+                .count()).isEqualTo(4);
+    }
+
+    @Test
     @DisplayName("Reports direct offers and connecting offers")
     void countsStops() {
         List<FlightOffer> offers = mapper.mapOffers(sample);

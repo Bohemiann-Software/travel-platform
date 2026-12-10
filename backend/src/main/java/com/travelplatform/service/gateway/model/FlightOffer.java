@@ -19,5 +19,6 @@ public record FlightOffer(
         BigDecimal taxAmount,
         String currency,
         Instant expiresAt,
-        List<FlightSlice> slices) {
+        List<FlightSlice> slices,
+        FlightConditions conditions) {
 }

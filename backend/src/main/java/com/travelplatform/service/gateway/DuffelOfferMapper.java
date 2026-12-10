@@ -1,6 +1,7 @@
 package com.travelplatform.service.gateway;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.travelplatform.service.gateway.model.FlightConditions;
 import com.travelplatform.service.gateway.model.FlightOffer;
 import com.travelplatform.service.gateway.model.FlightSegment;
 import com.travelplatform.service.gateway.model.FlightSlice;
@@ -59,10 +60,53 @@ public class DuffelOfferMapper {
                     optionalAmount(offer, "tax_amount"),
                     required(offer, "total_currency"),
                     Instant.parse(required(offer, "expires_at")),
-                    List.copyOf(slices));
+                    List.copyOf(slices),
+                    mapConditions(offer));
         } catch (DateTimeException | NumberFormatException ex) {
             throw new ProviderUnavailableException("Unexpected data in the flight provider response", ex);
         }
+    }
+
+    /**
+     * Baggage is counted per segment on the first passenger (all passengers of one
+     * search are adults on the same fare), and the lowest count over all segments is
+     * kept: a bag that is only included on one leg of a connection is not included.
+     */
+    private FlightConditions mapConditions(JsonNode offer) {
+        int checked = Integer.MAX_VALUE;
+        int carryOn = Integer.MAX_VALUE;
+        for (JsonNode slice : offer.path("slices")) {
+            for (JsonNode segment : slice.path("segments")) {
+                JsonNode baggages = segment.path("passengers").path(0).path("baggages");
+                checked = Math.min(checked, bagCount(baggages, "checked"));
+                carryOn = Math.min(carryOn, bagCount(baggages, "carry_on"));
+            }
+        }
+        JsonNode conditions = offer.path("conditions");
+        JsonNode change = conditions.path("change_before_departure");
+        JsonNode refund = conditions.path("refund_before_departure");
+        return new FlightConditions(
+                checked == Integer.MAX_VALUE ? 0 : checked,
+                carryOn == Integer.MAX_VALUE ? 0 : carryOn,
+                optionalBoolean(change, "allowed"),
+                optionalAmount(change, "penalty_amount"),
+                optionalBoolean(refund, "allowed"),
+                optionalAmount(refund, "penalty_amount"));
+    }
+
+    private static int bagCount(JsonNode baggages, String type) {
+        int count = 0;
+        for (JsonNode bag : baggages) {
+            if (type.equals(bag.path("type").asText())) {
+                count += bag.path("quantity").asInt(0);
+            }
+        }
+        return count;
+    }
+
+    private static Boolean optionalBoolean(JsonNode node, String field) {
+        JsonNode value = node.path(field);
+        return value.isBoolean() ? value.asBoolean() : null;
     }
 
     private FlightSlice mapSlice(JsonNode slice) {
