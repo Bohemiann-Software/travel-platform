@@ -11,6 +11,10 @@
  */
 import { ModulePlaceholder, PageHeader } from '../components'
 
+export { TripsPage } from './trips/TripsPage'
+export { TripPlannerPage } from './trips/TripPlannerPage'
+export { TripPrintPage } from './trips/TripPrintPage'
+
 export function FlightSearchPage() {
   return (
     <>
@@ -71,50 +75,6 @@ export function PackageDetailPage() {
         title="Package detail page"
         description="Design flow screen 10: what is included day by day, what is not, the reviews, and the booking rail with the departure, the travellers and the total (FR-14)."
         screen="10-package-detail.jpeg"
-      />
-    </>
-  )
-}
-
-export function TripsPage() {
-  return (
-    <>
-      <PageHeader title="My trips" subtitle="Your own day-by-day plans" />
-      <ModulePlaceholder
-        wbs="WBS-5.2"
-        owner="Cumali Sarı"
-        title="Trip list"
-        description="Create, open and delete trips; a trip is visible only to its owner (FR-16, FR-18)."
-        screen="06-itinerary-planner.jpeg"
-      />
-    </>
-  )
-}
-
-export function TripPlannerPage() {
-  return (
-    <>
-      <PageHeader title="Trip planner" subtitle="Days, items and notes" />
-      <ModulePlaceholder
-        wbs="WBS-5.2"
-        owner="Cumali Sarı"
-        title="Day-by-day planner"
-        description="Design flow screen 06: the day strip, a timeline with the time gutter and typed items (FLIGHT, HOTEL, ACTIVITY) each carrying a status, the trip cost card and the suggestion rail (FR-16, FR-17)."
-        screen="06-itinerary-planner.jpeg"
-      />
-    </>
-  )
-}
-
-export function TripPrintPage() {
-  return (
-    <>
-      <h1>Trip plan</h1>
-      <ModulePlaceholder
-        wbs="WBS-5.2"
-        owner="Cumali Sarı"
-        title="Print view"
-        description="Printable plan without navigation (FR-19). The navbar and footer are already hidden by the print styles in global.css."
       />
     </>
   )
