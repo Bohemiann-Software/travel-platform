@@ -3,7 +3,7 @@
 BEGIN;
 CREATE SCHEMA activities_schema_test;
 SET LOCAL search_path = activities_schema_test;
-\ir ../../main/resources/db/migration/V202611290031__admin_create_activities.sql
+\ir ../../main/resources/db/migration/V202612020001__admin_create_activities.sql
 
 DO $$
 DECLARE
