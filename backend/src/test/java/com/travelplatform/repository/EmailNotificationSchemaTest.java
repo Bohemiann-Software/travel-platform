@@ -41,7 +41,7 @@ class EmailNotificationSchemaTest extends PostgresTestBase {
     void migrationsCreateEmailNotifications() {
         Integer applied = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE script = ? AND success", Integer.class,
-                "V202611201003__email_create_email_notifications.sql");
+                "V202612101315__email_create_email_notifications.sql");
         assertThat(applied).isOne();
 
         Map<String, Object> id = jdbc.queryForMap("""
