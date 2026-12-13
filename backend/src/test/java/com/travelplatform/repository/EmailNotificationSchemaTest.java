@@ -28,13 +28,21 @@ class EmailNotificationSchemaTest extends PostgresTestBase {
     private JdbcTemplate jdbc;
 
     private long userId;
+    private long bookingId;
 
     @BeforeEach
-    void createUser() {
+    void createUserAndBooking() {
         userId = jdbc.queryForObject(
                 "INSERT INTO users (email, password_hash, first_name, last_name) "
                         + "VALUES ('schema-test@example.com', 'x', 'Ada', 'Test') RETURNING id",
                 Long.class);
+        bookingId = jdbc.queryForObject("""
+                INSERT INTO bookings (booking_number, user_id, item_type, status, traveler_count,
+                    service_start_date, service_end_date, total_amount, currency, expires_at)
+                VALUES ('BK-SCHEMA-01', ?, 'FLIGHT', 'CONFIRMED', 1,
+                    DATE '2026-12-20', DATE '2026-12-22', 100.00, 'TRY', now())
+                RETURNING id
+                """, Long.class, userId);
     }
 
     @Test
@@ -64,16 +72,20 @@ class EmailNotificationSchemaTest extends PostgresTestBase {
     }
 
     @Test
-    void userIdIsIndexed() {
-        Boolean indexed = jdbc.queryForObject("""
+    void userIdAndBookingIdAreIndexed() {
+        assertThat(isColumnIndexed("user_id")).isTrue();
+        assertThat(isColumnIndexed("booking_id")).isTrue();
+    }
+
+    private boolean isColumnIndexed(String columnName) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (
                     SELECT 1 FROM pg_index i JOIN pg_attribute a
                       ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
-                    WHERE i.indrelid = 'email_notifications'::regclass AND a.attname = 'user_id'
+                    WHERE i.indrelid = 'email_notifications'::regclass AND a.attname = ?
                       AND i.indisvalid AND i.indpred IS NULL
                 )
-                """, Boolean.class);
-        assertThat(indexed).isTrue();
+                """, Boolean.class, columnName));
     }
 
     @ParameterizedTest
@@ -114,6 +126,17 @@ class EmailNotificationSchemaTest extends PostgresTestBase {
     void emailNeedsUser() {
         assertThatThrownBy(() -> jdbc.update("INSERT INTO email_notifications (user_id, type, recipient, status) "
                 + "VALUES (-1, 'REGISTRATION', 'a@example.com', 'SENT')"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    @DisplayName("booking_id must reference an existing booking when present")
+    void emailBookingMustExistIfSet() {
+        jdbc.update("INSERT INTO email_notifications (user_id, booking_id, type, recipient, status, sent_at) "
+                + "VALUES (?, ?, 'BOOKING_CONFIRMATION', 'a@example.com', 'SENT', now())", userId, bookingId);
+
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO email_notifications (user_id, booking_id, type, recipient, status) "
+                + "VALUES (?, -1, 'BOOKING_CONFIRMATION', 'a@example.com', 'SENT')", userId))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

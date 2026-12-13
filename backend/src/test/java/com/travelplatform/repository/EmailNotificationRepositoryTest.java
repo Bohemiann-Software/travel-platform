@@ -35,13 +35,21 @@ class EmailNotificationRepositoryTest extends PostgresTestBase {
     private JdbcTemplate jdbc;
 
     private long userId;
+    private long bookingId;
 
     @BeforeEach
-    void createUser() {
+    void createUserAndBooking() {
         userId = jdbc.queryForObject(
                 "INSERT INTO users (email, password_hash, first_name, last_name) "
                         + "VALUES ('repo-test@example.com', 'x', 'Ada', 'Test') RETURNING id",
                 Long.class);
+        bookingId = jdbc.queryForObject("""
+                INSERT INTO bookings (booking_number, user_id, item_type, status, traveler_count,
+                    service_start_date, service_end_date, total_amount, currency, expires_at)
+                VALUES ('BK-TEST-0001', ?, 'FLIGHT', 'CONFIRMED', 1,
+                    DATE '2026-12-20', DATE '2026-12-22', 100.00, 'TRY', now())
+                RETURNING id
+                """, Long.class, userId);
     }
 
     @Test
@@ -53,7 +61,7 @@ class EmailNotificationRepositoryTest extends PostgresTestBase {
                 .userId(userId).type(EmailType.REGISTRATION).recipientEmail(recipient)
                 .status(EmailStatus.SENT).sentAt(sentAt).build());
         emailNotificationRepository.saveAndFlush(EmailNotification.builder()
-                .userId(userId).bookingId(42L).type(EmailType.BOOKING_CONFIRMATION).recipientEmail(recipient)
+                .userId(userId).bookingId(bookingId).type(EmailType.BOOKING_CONFIRMATION).recipientEmail(recipient)
                 .status(EmailStatus.FAILED).errorMessage("Connection refused").build());
         entityManager.clear();
 
@@ -63,7 +71,7 @@ class EmailNotificationRepositoryTest extends PostgresTestBase {
         assertThat(list).extracting(EmailNotification::getRecipientEmail).containsExactly(recipient, recipient);
         assertThat(jdbc.queryForList("SELECT recipient FROM email_notifications WHERE user_id = ?", String.class, userId))
                 .containsExactly(recipient.value(), recipient.value());
-        assertThat(list.get(0).getBookingId()).isEqualTo(42L);
+        assertThat(list.get(0).getBookingId()).isEqualTo(bookingId);
         assertThat(list.get(0).getErrorMessage()).isEqualTo("Connection refused");
         assertThat(list.get(1).getSentAt()).isEqualTo(sentAt);
         assertThat(list.get(1).getCreatedAt()).isNotNull();
