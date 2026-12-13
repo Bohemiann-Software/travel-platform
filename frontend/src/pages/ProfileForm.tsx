@@ -31,6 +31,7 @@ export function ProfileForm({
   requireBillingFields = false,
   submitLabel = 'Save profile',
   showEmail = false,
+  stacked = false,
   idPrefix = 'profile',
   onSaved,
 }: {
@@ -38,6 +39,7 @@ export function ProfileForm({
   requireBillingFields?: boolean
   submitLabel?: string
   showEmail?: boolean
+  stacked?: boolean
   idPrefix?: string
   onSaved?: (updated: UserResponse) => void
 }) {
@@ -121,7 +123,7 @@ export function ProfileForm({
         </FormField>
       ) : null}
 
-      <div className="grid" style={{ ['--grid-columns' as string]: 2 }}>
+      <div className={stacked ? undefined : 'grid'} style={stacked ? undefined : { ['--grid-columns' as string]: 2 }}>
         <FormField
           id={`${idPrefix}-first-name`}
           label="First name"
@@ -157,7 +159,7 @@ export function ProfileForm({
         </FormField>
       </div>
 
-      <div className="grid" style={{ ['--grid-columns' as string]: 2 }}>
+      <div className={stacked ? undefined : 'grid'} style={stacked ? undefined : { ['--grid-columns' as string]: 2 }}>
         <FormField
           id={`${idPrefix}-phone`}
           label="Phone number"
@@ -211,7 +213,7 @@ export function ProfileForm({
         />
       </FormField>
 
-      <div className="grid" style={{ ['--grid-columns' as string]: 2 }}>
+      <div className={stacked ? undefined : 'grid'} style={stacked ? undefined : { ['--grid-columns' as string]: 2 }}>
         <FormField
           id={`${idPrefix}-city`}
           label="City"
@@ -247,7 +249,7 @@ export function ProfileForm({
         </FormField>
       </div>
 
-      <Button type="submit" variant="accent" loading={submitting}>
+      <Button type="submit" variant="accent" loading={submitting} block={stacked}>
         {submitLabel}
       </Button>
     </form>

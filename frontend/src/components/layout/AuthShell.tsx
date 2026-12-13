@@ -14,7 +14,7 @@ export function AuthShell({
   title: string
   subtitle: string
   children: ReactNode
-  switchLink: { prompt: string; to: string; label: string }
+  switchLink?: { prompt: string; to: string; label: string }
 }) {
   return (
     <div className="auth">
@@ -25,9 +25,11 @@ export function AuthShell({
 
       <section className="auth__card" aria-labelledby="auth-title">
         {children}
-        <p className="auth__switch">
-          {switchLink.prompt} <Link to={switchLink.to}>{switchLink.label}</Link>
-        </p>
+        {switchLink ? (
+          <p className="auth__switch">
+            {switchLink.prompt} <Link to={switchLink.to}>{switchLink.label}</Link>
+          </p>
+        ) : null}
       </section>
     </div>
   )
