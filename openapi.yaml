@@ -1,0 +1,1934 @@
+openapi: 3.0.3
+info:
+  title: Travel and Tourism Planning & Booking Platform REST API
+  version: 1.0.0
+  description: >
+    Cloud-hosted RESTful backend service for travel and tourism booking,
+    authentication, and itinerary planning. Follows docs/api-conventions_v1.0.md.
+  contact:
+    name: Murat Toprak
+    email: contact@travelplatform.com
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+  - url: https://travel-platform-backend-m711.onrender.com
+    description: Production server
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Health Check
+    description: Liveness probe for cloud deployments
+  - name: Authentication
+    description: Endpoints for user registration and JWT authentication
+  - name: User Management
+    description: Endpoints for user profile retrieval and management
+  - name: Flights
+    description: Flight search, filtering, comparison and airport lookup
+  - name: Hotels
+    description: Hotel search, filtering, comparison and room options
+  - name: Bookings
+    description: Create, read and cancel the caller's bookings
+  - name: Itinerary Planner
+    description: Manage a traveler's private trips and itinerary items
+
+paths:
+  /api/v1/health:
+    get:
+      tags: [Health Check]
+      summary: Service Health Status
+      description: Returns service health and status.
+      operationId: checkHealth
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseHealthStatus'
+
+  /api/v1/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a new user
+      description: Creates a new user account and returns a JWT access token.
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAuth'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Log in with credentials
+      description: Authenticates user credentials and returns a JWT access token.
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAuth'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/users:
+    get:
+      tags: [User Management]
+      summary: Get all users
+      description: Retrieves all registered user profiles.
+      operationId: getAllUsers
+      responses:
+        '200':
+          description: List of user profiles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/users/{id}:
+    get:
+      tags: [User Management]
+      summary: Get user by ID
+      description: Fetches a user profile by their unique identifier.
+      operationId: getUserById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/flights/search:
+    get:
+      tags: [Flights]
+      summary: Search flights by route and date
+      description: >
+        Returns the offers of the route, filtered, sorted and paged, with filter
+        panel counts. When the external provider cannot answer, the page is served
+        from sample data and fallbackData is true.
+      operationId: searchFlights
+      security: []
+      parameters:
+        - name: origin
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z]{3}$'
+        - name: destination
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z]{3}$'
+        - name: departureDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: returnDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: adults
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 9
+            default: 1
+        - name: children
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 8
+            default: 0
+        - name: infants
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 9
+            default: 0
+        - name: cabinClass
+          in: query
+          schema:
+            $ref: '#/components/schemas/CabinClass'
+        - name: maxStops
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 5
+        - name: airlines
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+        - name: departureTimes
+          in: query
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/DepartureTimeBand'
+        - name: checkedBagIncluded
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: sort
+          in: query
+          schema:
+            $ref: '#/components/schemas/FlightSortOption'
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Paged flight search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseFlightSearch'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/flights/offers/{offerId}:
+    get:
+      tags: [Flights]
+      summary: Get one flight offer
+      description: >
+        Re-fetches a flight offer from the provider for current price and
+        availability. Returns 404 when unknown or expired.
+      operationId: getFlightOffer
+      security: []
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: adults
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 9
+            default: 1
+        - name: children
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 8
+            default: 0
+        - name: infants
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 9
+            default: 0
+      responses:
+        '200':
+          description: Flight offer detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseFlightOffer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/flights/airports:
+    get:
+      tags: [Flights]
+      summary: Find airports
+      description: Searches airports by IATA code, city, name, or country.
+      operationId: searchAirports
+      security: []
+      parameters:
+        - name: query
+          in: query
+          schema:
+            type: string
+            default: ''
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 8
+      responses:
+        '200':
+          description: Matching airports
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAirportList'
+
+  /api/v1/hotels/search:
+    get:
+      tags: [Hotels]
+      summary: Search hotels by city and dates
+      description: >
+        Returns one offer per hotel for the stay, filtered, sorted and paged.
+        When the external provider cannot answer, the page is served from seeded
+        data and fallbackData is true.
+      operationId: searchHotels
+      security: []
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+        - name: countryCode
+          in: query
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 2
+            default: TR
+        - name: checkIn
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: checkOut
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: adults
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 9
+            default: 2
+        - name: rooms
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+            default: 1
+        - name: currency
+          in: query
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 3
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+        - name: minRating
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 5
+        - name: stars
+          in: query
+          schema:
+            type: array
+            items:
+              type: integer
+        - name: amenities
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+        - name: boardType
+          in: query
+          schema:
+            $ref: '#/components/schemas/BoardType'
+        - name: sort
+          in: query
+          schema:
+            $ref: '#/components/schemas/HotelSortOption'
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Paged hotel search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseHotelSearch'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/hotels/offers/{source}/{externalId}:
+    get:
+      tags: [Hotels]
+      summary: Room options of one hotel
+      description: Returns every room option of the hotel for the requested stay, cheapest first.
+      operationId: getHotelOffers
+      security: []
+      parameters:
+        - name: source
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: externalId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: checkIn
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: checkOut
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: adults
+          in: query
+          schema:
+            type: integer
+            default: 2
+        - name: rooms
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: currency
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Hotel detail with room options
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseHotelDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/hotels/{id}:
+    get:
+      tags: [Hotels]
+      summary: Get a stored hotel record
+      description: Returns a locally stored hotel record without provider availability.
+      operationId: getStoredHotel
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Stored hotel summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseHotelSummary'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/bookings:
+    post:
+      tags: [Bookings]
+      summary: Create a booking
+      description: Creates a booking waiting for payment (PENDING_PAYMENT).
+      operationId: createBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
+      responses:
+        '201':
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseBooking'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    get:
+      tags: [Bookings]
+      summary: List my bookings
+      description: Returns the caller's bookings, newest first.
+      operationId: listMyBookings
+      responses:
+        '200':
+          description: List of caller's bookings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseBookingList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/bookings/{id}:
+    get:
+      tags: [Bookings]
+      summary: Get a booking
+      description: Returns one of the caller's bookings.
+      operationId: getBookingById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Booking detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseBooking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/bookings/{id}/cancel:
+    post:
+      tags: [Bookings]
+      summary: Cancel a booking
+      description: Cancels a booking that is still waiting for payment.
+      operationId: cancelBooking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Booking cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseBooking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/trips:
+    get:
+      tags: [Itinerary Planner]
+      summary: List the authenticated user's trips
+      operationId: getTrips
+      responses:
+        '200':
+          description: List of user's trips
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseTripList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Itinerary Planner]
+      summary: Create a trip and its days
+      operationId: createTrip
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripRequest'
+      responses:
+        '201':
+          description: Trip created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseTrip'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/trips/{tripId}:
+    get:
+      tags: [Itinerary Planner]
+      summary: Get a trip and its day-by-day itinerary
+      operationId: getTrip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Trip detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseTrip'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Itinerary Planner]
+      summary: Update an owned trip
+      operationId: updateTrip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripRequest'
+      responses:
+        '200':
+          description: Trip updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseTrip'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Itinerary Planner]
+      summary: Delete an owned trip
+      operationId: deleteTrip
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Trip deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/trips/{tripId}/days/{dayNumber}/items:
+    post:
+      tags: [Itinerary Planner]
+      summary: Add an item to an owned trip day
+      operationId: addItineraryItem
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: dayNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItineraryItemRequest'
+      responses:
+        '201':
+          description: Itinerary item added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseItineraryItem'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/trips/{tripId}/days/{dayNumber}/items/{itemId}:
+    put:
+      tags: [Itinerary Planner]
+      summary: Update an item on an owned trip day
+      operationId: updateItineraryItem
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: dayNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItineraryItemRequest'
+      responses:
+        '200':
+          description: Itinerary item updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseItineraryItem'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Itinerary Planner]
+      summary: Remove an item from an owned trip day
+      operationId: removeItineraryItem
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: dayNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Itinerary item removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/trips/{tripId}/days/{dayNumber}/items/order:
+    patch:
+      tags: [Itinerary Planner]
+      summary: Reorder all items on an owned trip day
+      operationId: reorderItineraryItems
+      parameters:
+        - name: tripId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: dayNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderItemsRequest'
+      responses:
+        '200':
+          description: Reordered itinerary items
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseItineraryItemList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseVoid'
+    ValidationError:
+      description: Validation failed for one or more fields
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseValidationError'
+    Unauthorized:
+      description: Authentication required or invalid credentials
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseVoid'
+    Forbidden:
+      description: Access denied
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseVoid'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseVoid'
+    Conflict:
+      description: Resource or state conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseVoid'
+    TooManyRequests:
+      description: External provider rate limit reached
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: Seconds to wait before retrying
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseVoid'
+    ServiceUnavailable:
+      description: External travel provider temporarily unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseVoid'
+
+  schemas:
+    # --- Shared Enums (Glossary v1.2 §4) ---
+    RoleType:
+      type: string
+      enum: [USER, ADMIN]
+
+    BookingStatus:
+      type: string
+      enum: [PENDING_PAYMENT, CONFIRMED, COMPLETED, CANCELLED, EXPIRED]
+
+    PaymentStatus:
+      type: string
+      enum: [PENDING, SUCCEEDED, FAILED, REFUND_PENDING, REFUNDED, REFUND_FAILED]
+
+    ReviewStatus:
+      type: string
+      enum: [PUBLISHED, DELETED]
+
+    BookingItemType:
+      type: string
+      enum: [FLIGHT, HOTEL, PACKAGE]
+
+    ItineraryItemType:
+      type: string
+      enum: [FLIGHT, HOTEL, ACTIVITY]
+
+    TravelStyle:
+      type: string
+      enum: [RELAX, CULTURE, ADVENTURE, BUSINESS, FAMILY]
+
+    AmenityCode:
+      type: string
+      enum:
+        - WIFI
+        - PARKING
+        - POOL
+        - BREAKFAST
+        - GYM
+        - SPA
+        - RESTAURANT
+        - AIR_CONDITIONING
+        - PET_FRIENDLY
+        - AIRPORT_SHUTTLE
+
+    BoardType:
+      type: string
+      enum: [ROOM_ONLY, BREAKFAST, HALF_BOARD, FULL_BOARD, ALL_INCLUSIVE, UNKNOWN]
+
+    CabinClass:
+      type: string
+      enum: [ECONOMY, PREMIUM_ECONOMY, BUSINESS, FIRST]
+
+    DepartureTimeBand:
+      type: string
+      enum: [NIGHT, MORNING, AFTERNOON, EVENING]
+
+    FlightSortOption:
+      type: string
+      enum: [PRICE_ASC, DURATION_ASC, DEPARTURE_ASC, BEST_VALUE]
+
+    HotelSortOption:
+      type: string
+      enum: [PRICE_ASC, PRICE_DESC, RATING_DESC, STARS_DESC, NAME_ASC]
+
+    # --- Shared Envelope Schemas ---
+    ApiResponseBase:
+      type: object
+      required: [success, message, timestamp]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiResponseVoid:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+
+    ApiResponseValidationError:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: object
+              additionalProperties:
+                type: string
+
+    # --- Health ---
+    HealthStatus:
+      type: object
+      required: [status, service, version]
+      properties:
+        status:
+          type: string
+          example: UP
+        service:
+          type: string
+          example: travel-platform-backend
+        version:
+          type: string
+          example: 1.0.0
+
+    ApiResponseHealthStatus:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/HealthStatus'
+
+    # --- Auth & Users ---
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    RegisterRequest:
+      type: object
+      required: [email, password, firstName, lastName]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        firstName:
+          type: string
+          maxLength: 60
+        lastName:
+          type: string
+          maxLength: 60
+        phoneNumber:
+          type: string
+          maxLength: 30
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phoneNumber:
+          type: string
+          nullable: true
+        active:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AuthResponse:
+      type: object
+      required: [token, tokenType, user]
+      properties:
+        token:
+          type: string
+        tokenType:
+          type: string
+          default: Bearer
+        user:
+          $ref: '#/components/schemas/UserResponse'
+
+    ApiResponseAuth:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AuthResponse'
+
+    ApiResponseUser:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/UserResponse'
+
+    ApiResponseUserList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/UserResponse'
+
+    # --- Flights ---
+    AirportResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        city:
+          type: string
+        countryCode:
+          type: string
+        timeZone:
+          type: string
+
+    FlightSegmentResponse:
+      type: object
+      properties:
+        originCode:
+          type: string
+        originTimeZone:
+          type: string
+        destinationCode:
+          type: string
+        destinationTimeZone:
+          type: string
+        departingAt:
+          type: string
+          format: date-time
+        arrivingAt:
+          type: string
+          format: date-time
+        departingAtLocal:
+          type: string
+        arrivingAtLocal:
+          type: string
+        carrierName:
+          type: string
+        carrierCode:
+          type: string
+        flightNumber:
+          type: string
+        aircraft:
+          type: string
+          nullable: true
+
+    FlightSliceResponse:
+      type: object
+      properties:
+        originCode:
+          type: string
+        destinationCode:
+          type: string
+        departingAt:
+          type: string
+          format: date-time
+        arrivingAt:
+          type: string
+          format: date-time
+        departingAtLocal:
+          type: string
+        arrivingAtLocal:
+          type: string
+        durationMinutes:
+          type: integer
+          format: int64
+        stops:
+          type: integer
+        stopAirports:
+          type: array
+          items:
+            type: string
+        segments:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlightSegmentResponse'
+
+    FlightConditionsResponse:
+      type: object
+      properties:
+        checkedBags:
+          type: integer
+        carryOnBags:
+          type: integer
+        changeAllowed:
+          type: boolean
+          nullable: true
+        changePenalty:
+          type: number
+          nullable: true
+        refundAllowed:
+          type: boolean
+          nullable: true
+        refundPenalty:
+          type: number
+          nullable: true
+
+    FlightOfferResponse:
+      type: object
+      properties:
+        offerId:
+          type: string
+        source:
+          type: string
+        airlineName:
+          type: string
+        airlineCode:
+          type: string
+        totalAmount:
+          type: number
+        pricePerPassenger:
+          type: number
+        currency:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        totalDurationMinutes:
+          type: integer
+          format: int64
+        stops:
+          type: integer
+        slices:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlightSliceResponse'
+        conditions:
+          $ref: '#/components/schemas/FlightConditionsResponse'
+
+    FlightHighlightResponse:
+      type: object
+      properties:
+        offerId:
+          type: string
+        pricePerPassenger:
+          type: number
+        durationMinutes:
+          type: integer
+          format: int64
+
+    FlightHighlightsResponse:
+      type: object
+      properties:
+        cheapest:
+          $ref: '#/components/schemas/FlightHighlightResponse'
+        fastest:
+          $ref: '#/components/schemas/FlightHighlightResponse'
+        bestValue:
+          $ref: '#/components/schemas/FlightHighlightResponse'
+
+    AirlineFacetResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        count:
+          type: integer
+        cheapestPricePerPassenger:
+          type: number
+
+    FlightFacetsResponse:
+      type: object
+      properties:
+        directCount:
+          type: integer
+        oneStopCount:
+          type: integer
+        twoOrMoreStopsCount:
+          type: integer
+        airlines:
+          type: array
+          items:
+            $ref: '#/components/schemas/AirlineFacetResponse'
+        minPrice:
+          type: number
+          nullable: true
+        maxPrice:
+          type: number
+          nullable: true
+
+    FlightSearchResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlightOfferResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        totalUnfiltered:
+          type: integer
+          format: int64
+        currency:
+          type: string
+        dataSource:
+          type: string
+        fallbackData:
+          type: boolean
+        fetchedAt:
+          type: string
+          format: date-time
+        highlights:
+          $ref: '#/components/schemas/FlightHighlightsResponse'
+        facets:
+          $ref: '#/components/schemas/FlightFacetsResponse'
+
+    ApiResponseFlightSearch:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/FlightSearchResponse'
+
+    ApiResponseFlightOffer:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/FlightOfferResponse'
+
+    ApiResponseAirportList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/AirportResponse'
+
+    # --- Hotels ---
+    RatingResponse:
+      type: object
+      properties:
+        average:
+          type: number
+          format: double
+          nullable: true
+        count:
+          type: integer
+          format: int64
+
+    HotelImageResponse:
+      type: object
+      properties:
+        url:
+          type: string
+        caption:
+          type: string
+          nullable: true
+
+    LandmarkResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+          nullable: true
+        distanceKm:
+          type: number
+          format: double
+
+    HotelOfferResponse:
+      type: object
+      properties:
+        offerId:
+          type: string
+        roomName:
+          type: string
+        boardType:
+          $ref: '#/components/schemas/BoardType'
+        boardName:
+          type: string
+          nullable: true
+        maxOccupancy:
+          type: integer
+          nullable: true
+        nightlyAmount:
+          type: number
+        totalAmount:
+          type: number
+        currency:
+          type: string
+        refundable:
+          type: boolean
+        freeCancellationUntil:
+          type: string
+          format: date-time
+          nullable: true
+
+    HotelSummaryResponse:
+      type: object
+      properties:
+        hotelId:
+          type: integer
+          format: int64
+          nullable: true
+        source:
+          type: string
+        externalId:
+          type: string
+        name:
+          type: string
+        city:
+          type: string
+        countryCode:
+          type: string
+        address:
+          type: string
+          nullable: true
+        stars:
+          type: integer
+          nullable: true
+        priceLevel:
+          type: integer
+          nullable: true
+        mainPhotoUrl:
+          type: string
+          nullable: true
+        thumbnailUrl:
+          type: string
+          nullable: true
+        ourRating:
+          $ref: '#/components/schemas/RatingResponse'
+        providerRating:
+          type: number
+          format: double
+          nullable: true
+        providerReviewCount:
+          type: integer
+          nullable: true
+        amenities:
+          type: array
+          items:
+            type: string
+        offer:
+          $ref: '#/components/schemas/HotelOfferResponse'
+
+    HotelDetailResponse:
+      type: object
+      properties:
+        hotelId:
+          type: integer
+          format: int64
+          nullable: true
+        source:
+          type: string
+        externalId:
+          type: string
+        name:
+          type: string
+        city:
+          type: string
+        countryCode:
+          type: string
+        address:
+          type: string
+          nullable: true
+        stars:
+          type: integer
+          nullable: true
+        mainPhotoUrl:
+          type: string
+          nullable: true
+        thumbnailUrl:
+          type: string
+          nullable: true
+        ourRating:
+          $ref: '#/components/schemas/RatingResponse'
+        providerRating:
+          type: number
+          format: double
+          nullable: true
+        providerReviewCount:
+          type: integer
+          nullable: true
+        amenities:
+          type: array
+          items:
+            type: string
+        description:
+          type: string
+          nullable: true
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/HotelImageResponse'
+        landmarks:
+          type: array
+          items:
+            $ref: '#/components/schemas/LandmarkResponse'
+        rooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/HotelOfferResponse'
+        nights:
+          type: integer
+          format: int64
+        fallbackData:
+          type: boolean
+
+    HotelSearchResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/HotelSummaryResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        nights:
+          type: integer
+          format: int64
+        fallbackData:
+          type: boolean
+
+    ApiResponseHotelSearch:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/HotelSearchResponse'
+
+    ApiResponseHotelDetail:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/HotelDetailResponse'
+
+    ApiResponseHotelSummary:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/HotelSummaryResponse'
+
+    # --- Bookings ---
+    CreateBookingRequest:
+      type: object
+      required:
+        - itemType
+        - travelerCount
+        - serviceStartDate
+        - serviceEndDate
+        - totalAmount
+        - currency
+      properties:
+        itemType:
+          $ref: '#/components/schemas/BookingItemType'
+        hotelId:
+          type: integer
+          format: int64
+          nullable: true
+        packageId:
+          type: integer
+          format: int64
+          nullable: true
+        externalOfferId:
+          type: string
+          maxLength: 255
+          nullable: true
+        travelerCount:
+          type: integer
+          minimum: 1
+          maximum: 32767
+        serviceStartDate:
+          type: string
+          format: date
+        serviceEndDate:
+          type: string
+          format: date
+        totalAmount:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        snapshotDetails:
+          type: object
+          additionalProperties: true
+          nullable: true
+
+    BookingResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        bookingNumber:
+          type: string
+        itemType:
+          $ref: '#/components/schemas/BookingItemType'
+        hotelId:
+          type: integer
+          format: int64
+          nullable: true
+        packageId:
+          type: integer
+          format: int64
+          nullable: true
+        externalOfferId:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        travelerCount:
+          type: integer
+        serviceStartDate:
+          type: string
+          format: date
+        serviceEndDate:
+          type: string
+          format: date
+        totalAmount:
+          type: number
+        currency:
+          type: string
+        snapshotDetails:
+          type: object
+          additionalProperties: true
+          nullable: true
+        expiresAt:
+          type: string
+          format: date-time
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    ApiResponseBooking:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/BookingResponse'
+
+    ApiResponseBookingList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/BookingResponse'
+
+    # --- Itinerary Planner (Trips) ---
+    TripRequest:
+      type: object
+      required: [title, destination, startDate, endDate]
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        destination:
+          type: string
+          maxLength: 255
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+
+    ItineraryItemRequest:
+      type: object
+      properties:
+        itemType:
+          $ref: '#/components/schemas/ItineraryItemType'
+        bookingId:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        hotelId:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        activityId:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        title:
+          type: string
+          maxLength: 255
+        startTime:
+          type: string
+          example: '09:30:00'
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+
+    ReorderItemsRequest:
+      type: object
+      required: [itemIds]
+      properties:
+        itemIds:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+
+    ItineraryItemResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        itemType:
+          $ref: '#/components/schemas/ItineraryItemType'
+        bookingId:
+          type: integer
+          format: int64
+          nullable: true
+        hotelId:
+          type: integer
+          format: int64
+          nullable: true
+        activityId:
+          type: integer
+          format: int64
+          nullable: true
+        title:
+          type: string
+        startTime:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        position:
+          type: integer
+
+    TripDayResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        dayNumber:
+          type: integer
+        dayDate:
+          type: string
+          format: date
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItineraryItemResponse'
+
+    TripResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        destination:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripDayResponse'
+
+    ApiResponseTrip:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/TripResponse'
+
+    ApiResponseTripList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/TripResponse'
+
+    ApiResponseItineraryItem:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ItineraryItemResponse'
+
+    ApiResponseItineraryItemList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/ItineraryItemResponse'
