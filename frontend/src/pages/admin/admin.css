@@ -1,0 +1,18 @@
+.admin-overview {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+.admin-chart {
+  position: relative;
+  height: 16rem;
+}
+.admin-overview details {
+  margin-block-start: 1rem;
+}

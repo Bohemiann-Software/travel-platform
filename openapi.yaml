@@ -33,6 +33,8 @@ tags:
     description: Create, read and cancel the caller's bookings
   - name: Itinerary Planner
     description: Manage a traveler's private trips and itinerary items
+  - name: Admin
+    description: Administrator-only endpoints for activity catalog management, user account control, bookings, statistics, reviews, and refund retries
 
 paths:
   /api/v1/health:
@@ -935,6 +937,308 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/activities:
+    get:
+      tags: [Admin]
+      summary: List activities (admin)
+      description: Returns a paginated list of all activities, including inactive ones (ROLE_ADMIN only).
+      operationId: listAdminActivities
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Paginated list of activities
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAdminActivityPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Admin]
+      summary: Create an activity
+      description: Creates a new activity in the catalog (ROLE_ADMIN only).
+      operationId: createActivity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityRequest'
+      responses:
+        '201':
+          description: Activity created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseActivity'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/activities/{id}:
+    put:
+      tags: [Admin]
+      summary: Update an activity
+      description: Updates an existing activity's details (ROLE_ADMIN only).
+      operationId: updateActivity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityRequest'
+      responses:
+        '200':
+          description: Activity updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseActivity'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Admin]
+      summary: Deactivate an activity
+      description: Soft-deactivates an activity (`active = false`) so existing history is preserved (ROLE_ADMIN only).
+      operationId: deactivateActivity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Activity deactivated
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/users:
+    get:
+      tags: [Admin]
+      summary: List users (admin)
+      description: Returns a paginated list of registered user accounts (ROLE_ADMIN only).
+      operationId: listAdminUsers
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Paginated list of users
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAdminUserPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/users/{id}:
+    patch:
+      tags: [Admin]
+      summary: Activate or deactivate a user account
+      description: Updates a user's `active` status. Administrators cannot deactivate their own account (ROLE_ADMIN only).
+      operationId: updateUserActiveStatus
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAccountStatusRequest'
+      responses:
+        '200':
+          description: User account status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/bookings:
+    get:
+      tags: [Admin]
+      summary: List all bookings (admin)
+      description: Returns a paginated list of bookings across all travelers (ROLE_ADMIN only).
+      operationId: listAdminBookings
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Paginated list of bookings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAdminBookingPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/statistics:
+    get:
+      tags: [Admin]
+      summary: Get platform statistics
+      description: Returns user/booking/cancellation counts, 14-day daily activity, and retained payment revenue by currency when payments are available (ROLE_ADMIN only).
+      operationId: getAdminStatistics
+      responses:
+        '200':
+          description: Platform statistics report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAdminStatistics'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/reviews:
+    get:
+      tags: [Admin]
+      summary: List published reviews (admin)
+      description: Returns a paginated list of published reviews when the reviews table is present (ROLE_ADMIN only).
+      operationId: listAdminReviews
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Published reviews report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAdminReviews'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/refunds:
+    get:
+      tags: [Admin]
+      summary: List failed refunds (admin)
+      description: Returns a paginated list of failed payment refunds when the payments table is present (ROLE_ADMIN only).
+      operationId: listAdminRefunds
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Failed refunds report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAdminRefunds'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/refunds/{id}/retry:
+    post:
+      tags: [Admin]
+      summary: Retry a failed refund
+      description: Requests a refund retry for a payment when the payment retry workflow is connected (ROLE_ADMIN only).
+      operationId: retryAdminRefund
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '202':
+          description: Refund retry requested
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
 components:
   securitySchemes:
@@ -1948,3 +2252,277 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ItineraryItemResponse'
+
+    # --- Admin ---
+    ActivityRequest:
+      type: object
+      required: [name, city, durationMinutes, price, currency]
+      properties:
+        name:
+          type: string
+        city:
+          type: string
+        description:
+          type: string
+          nullable: true
+        durationMinutes:
+          type: integer
+          minimum: 15
+        price:
+          type: number
+          minimum: 0
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: TRY
+
+    ActivityResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        city:
+          type: string
+        description:
+          type: string
+          nullable: true
+        durationMinutes:
+          type: integer
+        price:
+          type: number
+        currency:
+          type: string
+        active:
+          type: boolean
+
+    AdminAccountStatusRequest:
+      type: object
+      required: [active]
+      properties:
+        active:
+          type: boolean
+
+    AdminBookingResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        bookingNumber:
+          type: string
+        userId:
+          type: integer
+          format: int64
+        itemType:
+          $ref: '#/components/schemas/BookingItemType'
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        serviceStartDate:
+          type: string
+          format: date
+        serviceEndDate:
+          type: string
+          format: date
+        totalAmount:
+          type: number
+        currency:
+          type: string
+
+    AdminActivityPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityResponse'
+        totalPages:
+          type: integer
+
+    AdminUserPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserResponse'
+        totalPages:
+          type: integer
+
+    AdminBookingPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminBookingResponse'
+        totalPages:
+          type: integer
+
+    AdminReportDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        users:
+          type: integer
+          format: int64
+        bookings:
+          type: integer
+          format: int64
+
+    AdminReportRevenue:
+      type: object
+      properties:
+        currency:
+          type: string
+        amount:
+          type: number
+
+    AdminStatisticsResponse:
+      type: object
+      properties:
+        users:
+          type: integer
+          format: int64
+        bookings:
+          type: integer
+          format: int64
+        cancellations:
+          type: integer
+          format: int64
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReportDay'
+        paymentsAvailable:
+          type: boolean
+        revenue:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReportRevenue'
+
+    AdminReviewRow:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        rating:
+          type: integer
+        comment:
+          type: string
+
+    AdminReviewPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReviewRow'
+        totalPages:
+          type: integer
+
+    AdminReviewsResponse:
+      type: object
+      properties:
+        available:
+          type: boolean
+        page:
+          $ref: '#/components/schemas/AdminReviewPage'
+
+    AdminRefundRow:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        bookingId:
+          type: integer
+          format: int64
+        amount:
+          type: number
+        currency:
+          type: string
+
+    AdminRefundPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminRefundRow'
+        totalPages:
+          type: integer
+
+    AdminRefundsResponse:
+      type: object
+      properties:
+        available:
+          type: boolean
+        retryAvailable:
+          type: boolean
+        page:
+          $ref: '#/components/schemas/AdminRefundPage'
+
+    ApiResponseActivity:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/ActivityResponse'
+
+    ApiResponseAdminActivityPage:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AdminActivityPage'
+
+    ApiResponseAdminUserPage:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AdminUserPage'
+
+    ApiResponseAdminBookingPage:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AdminBookingPage'
+
+    ApiResponseAdminStatistics:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AdminStatisticsResponse'
+
+    ApiResponseAdminReviews:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AdminReviewsResponse'
+
+    ApiResponseAdminRefunds:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AdminRefundsResponse'
