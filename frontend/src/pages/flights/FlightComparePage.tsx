@@ -1,0 +1,191 @@
+import { useMemo } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Badge, Button, EmptyState, ErrorMessage, PriceTag, Skeleton, useToast } from '../../components'
+import { useAsync } from '../../hooks/useAsync'
+import { getFlightOffer, type FlightOffer } from '../../api/flights'
+import { formatDuration, localDay, localTime, money, shortName, stopsLabel } from './flight-format'
+import { backToResultsHref, parseCompareIds, readPassengers } from './flight-search-params'
+
+/**
+ * Side-by-side comparison of up to three offers (FR-09, design screen 07).
+ * The offers and the passengers travel in the URL, so the comparison can be
+ * shared. Each row highlights the better value: cheaper, faster, fewer stops,
+ * more baggage.
+ */
+export function FlightComparePage() {
+  const [searchParams] = useSearchParams()
+  const { showToast } = useToast()
+  const ids = useMemo(() => parseCompareIds(searchParams), [searchParams])
+  const passengers = readPassengers(searchParams)
+  const backHref = backToResultsHref(searchParams)
+
+  const result = useAsync(
+    () => Promise.all(ids.map((id) => getFlightOffer(id, passengers))),
+    [searchParams.toString()],
+    { enabled: ids.length >= 2 },
+  )
+
+  if (ids.length < 2) {
+    return (
+      <>
+        <h1>Compare flights</h1>
+        <EmptyState
+          title="Pick at least two flights to compare"
+          description="Tick Compare on the result list, then choose Compare side by side."
+          action={<Link to={backHref}>Back to flight results</Link>}
+        />
+      </>
+    )
+  }
+
+  if (result.loading) {
+    return (
+      <>
+        <h1>Compare flights</h1>
+        <Skeleton lines={8} height={18} />
+      </>
+    )
+  }
+
+  if (result.error) {
+    return (
+      <>
+        <h1>Compare flights</h1>
+        <ErrorMessage message={result.error} onRetry={result.reload} />
+        <p style={{ marginTop: 'var(--space-4)' }}>
+          <Link to={backHref}>Back to flight results</Link>
+        </p>
+      </>
+    )
+  }
+
+  const offers: FlightOffer[] = result.data ?? []
+  const price = offers.map((offer) => offer.pricePerPassenger)
+  const duration = offers.map((offer) => offer.totalDurationMinutes)
+  const stops = offers.map((offer) => offer.stops)
+  const checked = offers.map((offer) => offer.conditions?.checkedBags ?? 0)
+
+  const lowest = (values: number[]) => Math.min(...values)
+  const allSame = (values: number[]) => values.every((value) => value === values[0])
+
+  const rows: {
+    label: string
+    render: (offer: FlightOffer) => React.ReactNode
+    better: (index: number) => boolean
+  }[] = [
+    {
+      label: 'Departs',
+      render: (offer) =>
+        `${localDay(offer.slices[0].departingAtLocal)} · ${localTime(offer.slices[0].departingAtLocal)} ${offer.slices[0].originCode}`,
+      better: () => false,
+    },
+    {
+      label: 'Arrives',
+      render: (offer) =>
+        `${localDay(offer.slices[0].arrivingAtLocal)} · ${localTime(offer.slices[0].arrivingAtLocal)} ${offer.slices[0].destinationCode}`,
+      better: () => false,
+    },
+    {
+      label: 'Travel time',
+      render: (offer) => formatDuration(offer.totalDurationMinutes),
+      better: (index) => !allSame(duration) && duration[index] === lowest(duration),
+    },
+    {
+      label: 'Stops',
+      render: (offer) => stopsLabel(offer.stops, offer.slices[0].stopAirports),
+      better: (index) => !allSame(stops) && stops[index] === lowest(stops),
+    },
+    {
+      label: 'Carrier',
+      render: (offer) => `${offer.airlineName} · ${shortName(offer)}`,
+      better: () => false,
+    },
+    {
+      label: 'Cabin bag',
+      render: (offer) =>
+        (offer.conditions?.carryOnBags ?? 0) > 0 ? `${offer.conditions?.carryOnBags} included` : 'not included',
+      better: () => false,
+    },
+    {
+      label: 'Checked bag',
+      render: (offer) =>
+        (offer.conditions?.checkedBags ?? 0) > 0 ? `${offer.conditions?.checkedBags} included` : 'not included',
+      better: (index) => !allSame(checked) && checked[index] === Math.max(...checked),
+    },
+    {
+      label: 'Changes',
+      render: (offer) =>
+        offer.conditions?.changeAllowed == null ? 'not stated' : offer.conditions.changeAllowed ? 'allowed' : 'not allowed',
+      better: () => false,
+    },
+    {
+      label: 'Fare per passenger',
+      render: (offer) => <PriceTag amount={offer.pricePerPassenger} currency={offer.currency} />,
+      better: (index) => !allSame(price) && price[index] === lowest(price),
+    },
+  ]
+
+  return (
+    <>
+      <p className="breadcrumb">
+        <Link to={backHref}>Back to flight results</Link>
+      </p>
+      <h1>Compare flights</h1>
+      <p className="hotel-head__meta">
+        <span>Highlighted cells are the better value in that row.</span>
+        {offers.some((offer) => offer.source === 'MOCK') ? (
+          <Badge tone="warning">Includes saved example fares</Badge>
+        ) : null}
+      </p>
+
+      <div className="table-wrap">
+        <table className="table">
+          <caption className="visually-hidden">Comparison of the chosen flights</caption>
+          <thead>
+            <tr>
+              <th scope="col">Detail</th>
+              {offers.map((offer, index) => (
+                <th key={offer.offerId} scope="col">
+                  Option {index + 1} · {shortName(offer)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.label}>
+                <th scope="row">{row.label}</th>
+                {offers.map((offer, index) => (
+                  <td
+                    key={offer.offerId}
+                    data-label={row.label}
+                    className={row.better(index) ? 'is-better' : undefined}
+                  >
+                    {row.render(offer)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)', flexWrap: 'wrap' }}>
+        {offers.map((offer, index) => (
+          <Button
+            key={offer.offerId}
+            variant={index === 0 ? 'accent' : 'secondary'}
+            onClick={() =>
+              showToast(
+                `Booking starts with the booking pages (WBS-6.2). ${shortName(offer)} is carried through.`,
+                'info',
+              )
+            }
+          >
+            Choose {shortName(offer)} · {money(offer.pricePerPassenger, offer.currency)}
+          </Button>
+        ))}
+      </div>
+    </>
+  )
+}
