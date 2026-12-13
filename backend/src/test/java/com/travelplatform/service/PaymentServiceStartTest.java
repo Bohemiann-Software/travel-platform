@@ -27,6 +27,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -65,6 +67,10 @@ class PaymentServiceStartTest {
     private UserRepository userRepository;
     @Mock
     private CurrentUserProvider currentUserProvider;
+    @Mock
+    private BookingService bookingService;
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     private final BuyerInfo buyer = new BuyerInfo("7", "Ada", "Demo", "74300864791", "ada@example.com",
             "+905350000000", "Demo address 1", "Istanbul", "Turkey");
@@ -77,7 +83,7 @@ class PaymentServiceStartTest {
         properties.setCallbackUrl(CALLBACK_URL);
         paymentService = new PaymentService(paymentGateway, buyerInfoProvider, properties, paymentRepository,
                 bookingRepository, userRepository, currentUserProvider, new PaymentMapper(),
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC), bookingService, new TransactionTemplate(transactionManager));
 
         lenient().when(currentUserProvider.currentUserId()).thenReturn(USER_ID);
         lenient().when(userRepository.findById(USER_ID)).thenReturn(Optional.of(User.builder()
