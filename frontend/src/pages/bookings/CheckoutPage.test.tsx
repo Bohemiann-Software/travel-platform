@@ -45,7 +45,21 @@ function jsonResponse(data: unknown, status = 200, message = 'Success'): Respons
 }
 
 function stubBooking(value: Booking) {
-  const fetchMock = vi.fn().mockResolvedValue(jsonResponse(value))
+  const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+    const pathname = new URL(String(input)).pathname
+    if (pathname === '/api/v1/auth/me') {
+      return Promise.resolve(
+        jsonResponse({
+          id: 1,
+          email: 'ada@example.com',
+          firstName: 'Ada',
+          lastName: 'Traveller',
+          roles: ['ROLE_USER'],
+        }),
+      )
+    }
+    return Promise.resolve(jsonResponse(value))
+  })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -75,10 +89,6 @@ describe('CheckoutPage', () => {
   beforeEach(() => {
     window.localStorage.clear()
     setToken('traveller-token')
-    window.localStorage.setItem(
-      'travel-platform.user',
-      JSON.stringify({ id: 1, email: 'ada@example.com', firstName: 'Ada', lastName: 'Traveller' }),
-    )
   })
 
   afterEach(() => {
@@ -90,7 +100,9 @@ describe('CheckoutPage', () => {
     renderPage()
 
     expect(await screen.findByRole('heading', { name: 'Book Casa do Mercado' })).toBeInTheDocument()
-    expect(new URL(String(fetchMock.mock.calls[0][0])).pathname).toBe('/api/v1/bookings/7')
+    expect(
+      fetchMock.mock.calls.some(([url]) => new URL(String(url)).pathname === '/api/v1/bookings/7'),
+    ).toBe(true)
   })
 
   it('shows the four steps, with reviewing as the current one', async () => {
@@ -109,7 +121,7 @@ describe('CheckoutPage', () => {
     renderPage()
     await screen.findByRole('heading', { name: 'Book Casa do Mercado' })
 
-    expect(screen.getByText('Ada Traveller')).toBeInTheDocument()
+    expect(await screen.findByText('Ada Traveller')).toBeInTheDocument()
     expect(screen.getByText('ada@example.com')).toBeInTheDocument()
     expect(screen.getByText(/20 Dec 2026/)).toBeInTheDocument()
     expect(screen.getByText(/23 Dec 2026/)).toBeInTheDocument()

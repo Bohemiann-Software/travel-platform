@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type { LoginRequest, RegisterRequest, UserResponse } from '../api/types'
 
 export interface AuthContextValue {
-  /** `loading` only during the first render while stored credentials are read. */
+  /** `loading` while a stored token is verified via `GET /auth/me`. */
   status: 'loading' | 'authenticated' | 'anonymous'
   user: UserResponse | null
   isAuthenticated: boolean
