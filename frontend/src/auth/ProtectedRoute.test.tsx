@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from './AuthProvider'
 import { ProtectedRoute } from './ProtectedRoute'
 import { RoleRoute } from './RoleRoute'
@@ -26,15 +26,28 @@ function renderAt(path: string) {
 
 function signIn(roles: string[]) {
   window.localStorage.setItem('travel-platform.token', 'jwt-123')
-  window.localStorage.setItem(
-    'travel-platform.user',
-    JSON.stringify({ id: 1, email: 'elif@example.com', firstName: 'Elif', lastName: 'K', roles }),
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          message: 'ok',
+          data: { id: 1, email: 'elif@example.com', firstName: 'Elif', lastName: 'K', roles },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    ),
   )
 }
 
 describe('route guards', () => {
   beforeEach(() => {
     window.localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('sends a guest to the login page', async () => {

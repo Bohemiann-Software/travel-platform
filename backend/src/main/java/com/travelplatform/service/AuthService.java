@@ -13,6 +13,7 @@ import com.travelplatform.mapper.UserMapper;
 import com.travelplatform.repository.RoleRepository;
 import com.travelplatform.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
     private final UserMapper userMapper;
+    private final CurrentUserProvider currentUserProvider;
 
     public AuthResponse register(RegisterRequest request) {
         String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
@@ -100,5 +102,13 @@ public class AuthService {
                 .tokenType("Bearer")
                 .user(userResponse)
                 .build();
+    }
+
+    @Transactional(readOnly = true)
+    public UserResponse getCurrentUser() {
+        Long userId = currentUserProvider.currentUserId();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Authenticated user not found"));
+        return userMapper.toResponse(user);
     }
 }

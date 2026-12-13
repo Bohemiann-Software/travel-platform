@@ -15,6 +15,8 @@ springdoc:
     operationsSorter: method
 
 app:
+  openapi:
+    server-url: ${OPENAPI_SERVER_URL:http://localhost:${PORT:8080}}
   jwt:
     expiration-ms: 86400000 # 24 hours
   hotels:

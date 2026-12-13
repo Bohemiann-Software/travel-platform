@@ -1,49 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { setToken, UNAUTHORIZED_EVENT } from '../api/client'
+import { getToken, setToken, UNAUTHORIZED_EVENT } from '../api/client'
 import * as authApi from '../api/auth'
 import { hasRole } from '../api/types'
 import type { LoginRequest, RegisterRequest, UserResponse } from '../api/types'
 import { AuthContext, type AuthContextValue } from './auth-context'
 
-const USER_STORAGE_KEY = 'travel-platform.user'
-
 /**
- * The backend has no `GET /auth/me` endpoint yet (asked from Murat, WBS-1.1),
- * so the user returned by login/register is cached next to the token and
- * restored on reload. When the endpoint exists, replace the cache with a
- * fetch and keep the rest of this provider unchanged.
+ * Hydrates the authenticated user on mount from `GET /auth/me` whenever a JWT
+ * is stored in localStorage, rather than caching the user object client-side.
  */
-function readStoredUser(): UserResponse | null {
-  try {
-    const raw = window.localStorage.getItem(USER_STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as UserResponse) : null
-  } catch {
-    return null
-  }
-}
-
-function writeStoredUser(user: UserResponse | null): void {
-  try {
-    if (user) {
-      window.localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user))
-    } else {
-      window.localStorage.removeItem(USER_STORAGE_KEY)
-    }
-  } catch {
-    // ignore unavailable storage
-  }
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  // read once during the first render, so no state is written from an effect
-  const [user, setUser] = useState<UserResponse | null>(readStoredUser)
+  const [user, setUser] = useState<UserResponse | null>(null)
   const [status, setStatus] = useState<AuthContextValue['status']>(() =>
-    readStoredUser() ? 'authenticated' : 'anonymous',
+    getToken() ? 'loading' : 'anonymous',
   )
 
   const logout = useCallback(() => {
     setToken(null)
-    writeStoredUser(null)
     setUser(null)
     setStatus('anonymous')
   }, [])
@@ -54,9 +27,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handler)
   }, [logout])
 
+  useEffect(() => {
+    if (!getToken()) return
+    const controller = new AbortController()
+    let active = true
+
+    authApi
+      .me(controller.signal)
+      .then((nextUser) => {
+        if (!active) return
+        setUser(nextUser)
+        setStatus('authenticated')
+      })
+      .catch(() => {
+        if (!active || controller.signal.aborted) return
+        logout()
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [logout])
+
   const applySession = useCallback((token: string, nextUser: UserResponse) => {
     setToken(token)
-    writeStoredUser(nextUser)
     setUser(nextUser)
     setStatus('authenticated')
     return nextUser
