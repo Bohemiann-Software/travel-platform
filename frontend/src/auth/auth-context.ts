@@ -1,5 +1,10 @@
 import { createContext, useContext } from 'react'
-import type { LoginRequest, RegisterRequest, UserResponse } from '../api/types'
+import type {
+  LoginRequest,
+  RegisterRequest,
+  UpdateProfileRequest,
+  UserResponse,
+} from '../api/types'
 
 export interface AuthContextValue {
   /** `loading` while a stored token is verified via `GET /auth/me`. */
@@ -9,6 +14,8 @@ export interface AuthContextValue {
   isAdmin: boolean
   login: (payload: LoginRequest) => Promise<UserResponse>
   register: (payload: RegisterRequest) => Promise<UserResponse>
+  updateProfile: (payload: UpdateProfileRequest) => Promise<UserResponse>
+  refreshUser: () => Promise<UserResponse>
   logout: () => void
 }
 

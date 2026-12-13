@@ -81,7 +81,7 @@ class AuthServiceTest {
                 .build();
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
         when(jwtUtils.generateToken(any(), any())).thenReturn("mockToken");
-        when(userMapper.toResponse(any(User.class))).thenReturn(UserResponse.builder().email("test.user@example.com").build());
+        when(userMapper.toSelfResponse(any(User.class))).thenReturn(UserResponse.builder().email("test.user@example.com").build());
 
         AuthResponse response = authService.register(request);
 
@@ -130,7 +130,7 @@ class AuthServiceTest {
         when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Password123!", "encodedPassword")).thenReturn(true);
         when(jwtUtils.generateToken(any(), any())).thenReturn("mockToken");
-        when(userMapper.toResponse(any(User.class))).thenReturn(UserResponse.builder().email("user@example.com").build());
+        when(userMapper.toSelfResponse(any(User.class))).thenReturn(UserResponse.builder().email("user@example.com").build());
 
         AuthResponse response = authService.login(request);
 
@@ -153,7 +153,7 @@ class AuthServiceTest {
 
         when(currentUserProvider.currentUserId()).thenReturn(42L);
         when(userRepository.findById(42L)).thenReturn(Optional.of(user));
-        when(userMapper.toResponse(user)).thenReturn(expected);
+        when(userMapper.toSelfResponse(user)).thenReturn(expected);
 
         UserResponse actual = authService.getCurrentUser();
 

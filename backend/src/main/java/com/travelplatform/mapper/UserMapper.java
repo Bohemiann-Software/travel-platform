@@ -19,6 +19,25 @@ public class UserMapper {
             return null;
         }
 
+        return baseBuilder(user).build();
+    }
+
+    /** Includes private buyer/billing fields; only for the authenticated user's own session/profile endpoints. */
+    public UserResponse toSelfResponse(User user) {
+        if (user == null) {
+            return null;
+        }
+
+        return baseBuilder(user)
+                .identityNumber(user.getIdentityNumber())
+                .address(user.getAddress())
+                .city(user.getCity())
+                .country(user.getCountry())
+                .paymentProfileComplete(user.hasCompletePaymentProfile())
+                .build();
+    }
+
+    private UserResponse.UserResponseBuilder baseBuilder(User user) {
         return UserResponse.builder()
                 .id(user.getId())
                 .email(user.getEmail())
@@ -33,7 +52,6 @@ public class UserMapper {
                             .collect(Collectors.toSet())
                         : Collections.emptySet())
                 .createdAt(user.getCreatedAt())
-                .updatedAt(user.getUpdatedAt())
-                .build();
+                .updatedAt(user.getUpdatedAt());
     }
 }

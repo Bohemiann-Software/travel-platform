@@ -17,6 +17,7 @@ export { TripPrintPage } from './trips/TripPrintPage'
 export { CheckoutPage } from './bookings/CheckoutPage'
 export { BookingsPage } from './bookings/BookingsPage'
 export { BookingDetailPage } from './bookings/BookingDetailPage'
+export { ProfilePage } from './ProfilePage'
 
 export function PackageListPage() {
   return (
@@ -43,20 +44,6 @@ export function PackageDetailPage() {
         title="Package detail page"
         description="Design flow screen 10: what is included day by day, what is not, the reviews, and the booking rail with the departure, the travellers and the total (FR-14)."
         screen="10-package-detail.jpeg"
-      />
-    </>
-  )
-}
-
-export function ProfilePage() {
-  return (
-    <>
-      <PageHeader title="My profile" subtitle="Account data and travel preferences" />
-      <ModulePlaceholder
-        wbs="WBS-1.2 / WBS-9.1"
-        owner="Murat Toprak / Deniz Sipahi"
-        title="Profile and preferences"
-        description="Figure 14 of the UI design: profile form (FR-05), change password, and the travel preferences that feed the recommender (FR-38)."
       />
     </>
   )

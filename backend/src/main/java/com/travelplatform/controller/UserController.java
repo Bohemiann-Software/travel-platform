@@ -1,14 +1,18 @@
 package com.travelplatform.controller;
 
+import com.travelplatform.dto.request.UpdateProfileRequest;
 import com.travelplatform.dto.response.ApiResponse;
 import com.travelplatform.dto.response.UserResponse;
 import com.travelplatform.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -25,6 +29,20 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+
+    @GetMapping("/me")
+    @Operation(summary = "Get current user profile", description = "Returns the authenticated user's profile including billing fields")
+    public ResponseEntity<ApiResponse<UserResponse>> getMyProfile() {
+        return ResponseEntity.ok(ApiResponse.success(userService.getCurrentUserProfile()));
+    }
+
+    @PutMapping("/me")
+    @Operation(summary = "Update current user profile", description = "Updates the authenticated user's name, contact, and billing details")
+    public ResponseEntity<ApiResponse<UserResponse>> updateMyProfile(
+            @Valid @RequestBody UpdateProfileRequest request) {
+        return ResponseEntity.ok(
+                ApiResponse.success("Profile updated successfully", userService.updateCurrentUserProfile(request)));
+    }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get user by ID", description = "Fetches a user profile by their unique identifier")

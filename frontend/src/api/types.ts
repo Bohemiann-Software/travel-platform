@@ -37,11 +37,37 @@ export interface UserResponse {
   firstName: string
   lastName: string
   phoneNumber?: string | null
+  identityNumber?: string | null
+  address?: string | null
+  city?: string | null
+  country?: string | null
+  paymentProfileComplete?: boolean | null
   active?: boolean
   /** As returned by the backend: ROLE_USER, ROLE_ADMIN. */
   roles?: string[]
   createdAt?: string
   updatedAt?: string
+}
+
+export function isPaymentProfileComplete(user: UserResponse | null | undefined): boolean {
+  if (!user) return false
+  return Boolean(
+    user.phoneNumber?.trim() &&
+      user.identityNumber?.trim() &&
+      user.address?.trim() &&
+      user.city?.trim() &&
+      user.country?.trim(),
+  )
+}
+
+export interface UpdateProfileRequest {
+  firstName: string
+  lastName: string
+  phoneNumber?: string
+  identityNumber?: string
+  address?: string
+  city?: string
+  country?: string
 }
 
 export interface AuthResponse {

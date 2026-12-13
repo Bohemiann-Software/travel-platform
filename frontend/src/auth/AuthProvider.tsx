@@ -2,7 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getToken, setToken, UNAUTHORIZED_EVENT } from '../api/client'
 import * as authApi from '../api/auth'
 import { hasRole } from '../api/types'
-import type { LoginRequest, RegisterRequest, UserResponse } from '../api/types'
+import type {
+  LoginRequest,
+  RegisterRequest,
+  UpdateProfileRequest,
+  UserResponse,
+} from '../api/types'
 import { AuthContext, type AuthContextValue } from './auth-context'
 
 /**
@@ -73,6 +78,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [applySession],
   )
 
+  const updateProfile = useCallback(async (payload: UpdateProfileRequest) => {
+    const updated = await authApi.updateMyProfile(payload)
+    setUser(updated)
+    setStatus('authenticated')
+    return updated
+  }, [])
+
+  const refreshUser = useCallback(async () => {
+    const current = await authApi.me()
+    setUser(current)
+    setStatus('authenticated')
+    return current
+  }, [])
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -81,9 +100,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAdmin: hasRole(user?.roles, 'ADMIN'),
       login,
       register,
+      updateProfile,
+      refreshUser,
       logout,
     }),
-    [status, user, login, register, logout],
+    [status, user, login, register, updateProfile, refreshUser, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

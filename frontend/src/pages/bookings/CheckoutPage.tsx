@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { getBooking, type Booking } from '../../api/bookings'
+import { isPaymentProfileComplete } from '../../api/types'
 import { useAuth } from '../../auth/auth-context'
 import {
+  Badge,
   Button,
+  Card,
   ErrorMessage,
   PageHeader,
   PriceTag,
@@ -12,6 +15,7 @@ import {
   SummaryRail,
 } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
+import { ProfileForm } from '../ProfileForm'
 import { bookingSubtitle, formatDate, isPayable } from './booking-view'
 
 const STEPS = ['Choose room', 'Review details', 'Pay securely', 'Confirmed']
@@ -43,6 +47,7 @@ export function CheckoutPage() {
   )
   // read once, so that rendering stays pure
   const [openedAt] = useState(() => new Date())
+  const [editingBilling, setEditingBilling] = useState(false)
 
   if (loading) {
     return (
@@ -86,6 +91,7 @@ export function CheckoutPage() {
   }
 
   const stay = bookingSubtitle(booking)
+  const billingComplete = isPaymentProfileComplete(user)
 
   return (
     <>
@@ -100,6 +106,59 @@ export function CheckoutPage() {
               {user?.firstName} {user?.lastName}
             </p>
             <p>{user?.email}</p>
+            {user?.phoneNumber ? <p>{user.phoneNumber}</p> : null}
+          </section>
+
+          <section aria-labelledby="billing-details" style={{ marginTop: 'var(--space-6)' }}>
+            <h2 id="billing-details">Billing details for payment</h2>
+            {user && (!billingComplete || editingBilling) ? (
+              <Card
+                header={
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                    <span>
+                      {billingComplete
+                        ? 'Update your billing details'
+                        : 'Complete your billing details to continue'}
+                    </span>
+                    <Badge tone={billingComplete ? 'success' : 'warning'}>
+                      {billingComplete ? 'Complete' : 'Required for iyzico'}
+                    </Badge>
+                  </div>
+                }
+              >
+                <p className="field__hint">
+                  iyzico Checkout Form requires your phone number, identity number, address, city,
+                  and country. Saving here updates your profile without losing your price hold.
+                </p>
+                <ProfileForm
+                  key={user.id}
+                  user={user}
+                  requireBillingFields
+                  idPrefix="checkout-billing"
+                  submitLabel="Save billing details"
+                  onSaved={() => setEditingBilling(false)}
+                />
+                {editingBilling ? (
+                  <p style={{ marginTop: 'var(--space-3)', marginBottom: 0 }}>
+                    <Button variant="ghost" size="sm" onClick={() => setEditingBilling(false)}>
+                      Cancel
+                    </Button>
+                  </p>
+                ) : null}
+              </Card>
+            ) : user ? (
+              <Card>
+                <p>
+                  <strong>ID number:</strong> {user.identityNumber}
+                </p>
+                <p>
+                  <strong>Address:</strong> {user.address}, {user.city}, {user.country}
+                </p>
+                <Button variant="secondary" size="sm" onClick={() => setEditingBilling(true)}>
+                  Edit billing details
+                </Button>
+              </Card>
+            ) : null}
           </section>
 
           <section aria-labelledby="payment" style={{ marginTop: 'var(--space-6)' }}>
@@ -123,6 +182,15 @@ export function CheckoutPage() {
                   Continue to secure payment
                 </Button>
                 <p className="field__hint">Payment is not available yet</p>
+                {!billingComplete ? (
+                  <p className="field__hint">
+                    Complete your billing details above or in{' '}
+                    <Link to={`/profile?next=${encodeURIComponent(`/checkout/${booking.id}`)}`}>
+                      My profile
+                    </Link>
+                    .
+                  </p>
+                ) : null}
                 <p>
                   <Link to={hotelLink(booking)}>Change room or dates</Link>
                 </p>

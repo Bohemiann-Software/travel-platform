@@ -67,7 +67,7 @@ public class AuthService {
                 .collect(Collectors.toList());
 
         String token = jwtUtils.generateToken(savedUser.getEmail(), roleNames);
-        UserResponse userResponse = userMapper.toResponse(savedUser);
+        UserResponse userResponse = userMapper.toSelfResponse(savedUser);
 
         return AuthResponse.builder()
                 .token(token)
@@ -95,7 +95,7 @@ public class AuthService {
                 .collect(Collectors.toList());
 
         String token = jwtUtils.generateToken(user.getEmail(), roleNames);
-        UserResponse userResponse = userMapper.toResponse(user);
+        UserResponse userResponse = userMapper.toSelfResponse(user);
 
         return AuthResponse.builder()
                 .token(token)
@@ -109,6 +109,6 @@ public class AuthService {
         Long userId = currentUserProvider.currentUserId();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Authenticated user not found"));
-        return userMapper.toResponse(user);
+        return userMapper.toSelfResponse(user);
     }
 }

@@ -1,8 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Booking } from '../../api/bookings'
 import { setToken } from '../../api/client'
+import type { UserResponse } from '../../api/types'
 import { AuthProvider } from '../../auth/AuthProvider'
 import { ToastProvider } from '../../components'
 import { CheckoutPage } from './CheckoutPage'
@@ -44,19 +46,30 @@ function jsonResponse(data: unknown, status = 200, message = 'Success'): Respons
   })
 }
 
-function stubBooking(value: Booking) {
-  const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+function stubBooking(value: Booking, userOverrides: Partial<UserResponse> = {}) {
+  let currentUser: UserResponse = {
+    id: 1,
+    email: 'ada@example.com',
+    firstName: 'Ada',
+    lastName: 'Traveller',
+    roles: ['ROLE_USER'],
+    ...userOverrides,
+  }
+  const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
     const pathname = new URL(String(input)).pathname
     if (pathname === '/api/v1/auth/me') {
-      return Promise.resolve(
-        jsonResponse({
-          id: 1,
-          email: 'ada@example.com',
-          firstName: 'Ada',
-          lastName: 'Traveller',
-          roles: ['ROLE_USER'],
-        }),
-      )
+      return Promise.resolve(jsonResponse(currentUser))
+    }
+    if (pathname === '/api/v1/users/me' && init?.method === 'PUT') {
+      const body = JSON.parse(String(init.body ?? '{}'))
+      currentUser = {
+        ...currentUser,
+        ...body,
+        paymentProfileComplete: Boolean(
+          body.phoneNumber && body.identityNumber && body.address && body.city && body.country,
+        ),
+      }
+      return Promise.resolve(jsonResponse(currentUser, 200, 'Profile updated successfully'))
     }
     return Promise.resolve(jsonResponse(value))
   })
@@ -194,5 +207,48 @@ describe('CheckoutPage', () => {
 
     expect(await screen.findByText('Booking not found with id: 7')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'My bookings' })).toHaveAttribute('href', '/bookings')
+  })
+
+  it('requires inline billing details when missing and saves them directly to /users/me', async () => {
+    const user = userEvent.setup()
+    stubBooking(booking())
+    renderPage()
+
+    expect(
+      await screen.findByText('Complete your billing details to continue'),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Save billing details' }))
+    expect(await screen.findByText('Phone number is required for payment')).toBeInTheDocument()
+    expect(screen.getByText('Identity number is required for payment')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/Phone number/i), '+905350000000')
+    await user.type(screen.getByLabelText(/Identity number/i), '74300864791')
+    await user.type(screen.getByLabelText(/Address/i), 'Bagdat Cad. No:1')
+    await user.type(screen.getByLabelText(/City/i), 'Istanbul')
+    await user.type(screen.getByLabelText(/Country/i), 'Turkey')
+    await user.click(screen.getByRole('button', { name: 'Save billing details' }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/74300864791/)).toBeInTheDocument()
+    })
+    expect(screen.getByText(/Bagdat Cad\. No:1, Istanbul, Turkey/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit billing details' })).toBeInTheDocument()
+  })
+
+  it('shows the saved billing summary when profile details are already complete', async () => {
+    stubBooking(booking(), {
+      phoneNumber: '+905350000000',
+      identityNumber: '74300864791',
+      address: 'Bagdat Cad. No:1',
+      city: 'Istanbul',
+      country: 'Turkey',
+      paymentProfileComplete: true,
+    })
+    renderPage()
+
+    expect(await screen.findByText(/74300864791/)).toBeInTheDocument()
+    expect(screen.getByText(/Bagdat Cad\. No:1, Istanbul, Turkey/)).toBeInTheDocument()
+    expect(screen.queryByText('Complete your billing details to continue')).not.toBeInTheDocument()
   })
 })
