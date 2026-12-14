@@ -17,6 +17,7 @@ import { createBooking } from '../../api/bookings'
 import { ApiError } from '../../api/client'
 import { AMENITY_LABELS } from '../../api/types'
 import { BOARD_TYPE_LABELS, getHotelOffers, type RoomOffer } from '../../api/hotels'
+import { ReviewSection } from '../reviews/ReviewSection'
 import { defaultStay, nightsBetween } from './hotel-search-params'
 
 function formatDate(iso: string): string {
@@ -348,24 +349,10 @@ export function HotelDetailPage() {
 
           <section aria-labelledby="reviews" style={{ marginTop: 'var(--space-6)' }}>
             <h2 id="reviews">Reviews</h2>
-            <p className="rating-big">{ourAverage === null ? '—' : ourAverage.toFixed(1)}</p>
-            <p className="field__hint">
-              {ourAverage === null
-                ? 'Our own reviews start once travellers with a completed booking write them.'
-                : `of 5 · ${hotel.ourRating.count} reviews from completed bookings`}
-              {hotel.providerRating
-                ? ` · the provider's own score is ${hotel.providerRating.toFixed(1)} and is a different number`
-                : ''}
-            </p>
-            <ModulePlaceholder
-              wbs="WBS-12.2"
-              owner="Mehmet Berkay Balcı"
-              title="Review list, rating breakdown and review form"
-              description="The design flow shows the average, the 5 to 1 breakdown and the reviews with the room and the stay date, plus the form for a traveller with a completed booking (FR-51 to FR-53)."
-              nextSteps={[
-                'The average above is ours; the provider score stays separate',
-                'The rating breakdown needs counts per star from the reviews endpoint',
-              ]}
+            <ReviewSection
+              hotelId={hotel.hotelId}
+              ourRating={hotel.ourRating}
+              providerRating={hotel.providerRating}
             />
           </section>
         </div>
