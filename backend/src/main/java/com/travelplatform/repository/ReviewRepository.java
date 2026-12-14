@@ -1,0 +1,54 @@
+package com.travelplatform.repository;
+
+import com.travelplatform.entity.Review;
+import com.travelplatform.entity.ReviewStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Collection;
+import java.util.List;
+
+@Repository
+public interface ReviewRepository extends JpaRepository<Review, Long> {
+
+    /** Average and number of reviews of one target. The average is null when there are none. */
+    interface RatingAggregate {
+        Double getAverage();
+
+        Long getReviewCount();
+    }
+
+    /** The same per target, for a list of hotels. */
+    interface TargetRatingAggregate extends RatingAggregate {
+        Long getTargetId();
+    }
+
+    boolean existsByBookingId(Long bookingId);
+
+    boolean existsByUserIdAndHotelId(Long userId, Long hotelId);
+
+    boolean existsByUserIdAndPackageId(Long userId, Long packageId);
+
+    Page<Review> findByHotelIdAndStatus(Long hotelId, ReviewStatus status, Pageable pageable);
+
+    Page<Review> findByPackageIdAndStatus(Long packageId, ReviewStatus status, Pageable pageable);
+
+    List<Review> findByBookingIdIn(Collection<Long> bookingIds);
+
+    @Query("select avg(r.rating) as average, count(r) as reviewCount from Review r "
+            + "where r.hotelId = :hotelId and r.status = :status")
+    RatingAggregate aggregateForHotel(@Param("hotelId") Long hotelId, @Param("status") ReviewStatus status);
+
+    @Query("select avg(r.rating) as average, count(r) as reviewCount from Review r "
+            + "where r.packageId = :packageId and r.status = :status")
+    RatingAggregate aggregateForPackage(@Param("packageId") Long packageId, @Param("status") ReviewStatus status);
+
+    @Query("select r.hotelId as targetId, avg(r.rating) as average, count(r) as reviewCount from Review r "
+            + "where r.hotelId in :hotelIds and r.status = :status group by r.hotelId")
+    List<TargetRatingAggregate> aggregatesForHotels(@Param("hotelIds") Collection<Long> hotelIds,
+                                                    @Param("status") ReviewStatus status);
+}

@@ -1,6 +1,7 @@
 package com.travelplatform.repository;
 
 import com.travelplatform.entity.Booking;
+import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.entity.BookingStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -20,6 +21,14 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     Optional<Booking> findByIdAndUserId(Long id, Long userId);
 
     boolean existsByBookingNumber(String bookingNumber);
+
+    /** Completed bookings of a user for one hotel, oldest first (used to decide who may review it). */
+    List<Booking> findByUserIdAndItemTypeAndHotelIdAndStatusOrderByIdAsc(
+            Long userId, BookingItemType itemType, Long hotelId, BookingStatus status);
+
+    /** Completed bookings of a user for one package, oldest first. */
+    List<Booking> findByUserIdAndItemTypeAndPackageIdAndStatusOrderByIdAsc(
+            Long userId, BookingItemType itemType, Long packageId, BookingStatus status);
 
     @Query("select b.id from Booking b where b.status = :status and b.expiresAt <= :now")
     List<Long> findIdsByStatusAndExpiresAtLessThanEqual(@Param("status") BookingStatus status,
