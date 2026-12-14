@@ -45,6 +45,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/**",
                                 "/api/v1/health",
                                 "/api/v1/hotels/**",
+                                // The traveler's browser comes back from the gateway without our JWT.
+                                "/api/v1/payments/iyzico/callback",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
