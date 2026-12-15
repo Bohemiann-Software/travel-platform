@@ -65,7 +65,11 @@ export function AdminPackagesPage() {
       key: 'price',
       header: 'From',
       render: (packageItem) => (
-        <PriceTag amount={packageItem.pricePerPerson} currency="EUR" unit="per person" />
+        <PriceTag
+          amount={packageItem.pricePerPerson}
+          currency={packageItem.currency}
+          unit="per person"
+        />
       ),
     },
     {

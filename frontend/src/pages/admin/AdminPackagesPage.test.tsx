@@ -58,7 +58,7 @@ describe('AdminPackagesPage', () => {
     expect(screen.getByRole('heading', { name: 'Packages' })).toBeInTheDocument()
     expect(row.getByText('Rome')).toBeInTheDocument()
     expect(row.getByText('3 nights')).toBeInTheDocument()
-    expect(row.getByText(/EUR\s*612\.00/)).toBeInTheDocument()
+    expect(row.getByText(/USD\s*612\.00/)).toBeInTheDocument()
     expect(row.getByRole('link', { name: 'Edit' })).toHaveAttribute(
       'href',
       '/admin/packages?edit=12',

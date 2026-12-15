@@ -153,6 +153,7 @@ export function AdminActivitiesPage() {
             page={page}
             onPage={setPage}
             columns={[
+              { key: 'id', header: 'ID', render: (activity) => activity.id },
               { key: 'name', header: 'Activity', render: (a) => a.name },
               { key: 'city', header: 'City', render: (a) => a.city },
               { key: 'duration', header: 'Duration', render: (a) => `${a.durationMinutes} min` },

@@ -14,6 +14,7 @@ function packageItem(overrides: Partial<PackageResponse> = {}): PackageResponse 
     durationDays: 4,
     pricePerPerson: 612,
     currency: 'USD',
+    ourRating: { average: 4.5, count: 2 },
     flightOrigin: 'IST',
     flightDestination: 'FCO',
     airline: 'ITA Airways',
@@ -51,7 +52,7 @@ describe('PackageListPage', () => {
     vi.restoreAllMocks()
   })
 
-  it('shows package details and always formats prices in euros', async () => {
+  it('shows package details, our rating, and the package currency', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([packageItem()])))
 
     renderPage()
@@ -65,8 +66,9 @@ describe('PackageListPage', () => {
     expect(row.getByText('Rome')).toBeInTheDocument()
     expect(row.getByText(/IST → FCO/)).toBeInTheDocument()
     expect(row.getByText('3 nights')).toBeInTheDocument()
-    expect(row.getByText(/EUR\s*612\.00/)).toBeInTheDocument()
-    expect(row.queryByText(/USD/)).not.toBeInTheDocument()
+    expect(row.getByText('4.5 / 5')).toBeInTheDocument()
+    expect(row.getByText('our reviews (2)')).toBeInTheDocument()
+    expect(row.getByText(/USD\s*612\.00/)).toBeInTheDocument()
   })
 
   it('sends the destination and keyword search to the packages API', async () => {

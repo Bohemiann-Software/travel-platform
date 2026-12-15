@@ -90,7 +90,7 @@ describe('AdminPackageForm', () => {
     })
   })
 
-  it('loads and updates an existing package using its id', async () => {
+  it('loads and updates an existing package using its id and currency', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse(packageItem()))
@@ -101,7 +101,7 @@ describe('AdminPackageForm', () => {
 
     const title = await screen.findByRole('textbox', { name: /Package name/ })
     expect(title).toHaveValue('Rome in four days')
-    expect(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ })).toHaveValue(612)
+    expect(screen.getByRole('spinbutton', { name: /Price per person \(USD\)/ })).toHaveValue(612)
 
     await user.clear(title)
     await user.type(title, 'Rome revised')
@@ -114,7 +114,7 @@ describe('AdminPackageForm', () => {
     expect(options.method).toBe('PUT')
     expect(JSON.parse(String(options.body))).toMatchObject({
       title: 'Rome revised',
-      currency: 'EUR',
+      currency: 'USD',
       hotels: [{ hotelId: 7, nights: 3 }],
       activities: [{ activityId: 9, dayNumber: 2 }],
     })

@@ -5,15 +5,23 @@
  * restricted to admins by the backend and always send the stored JWT.
  */
 import { api } from './client'
+import type { ReviewRating } from './reviews'
 
 export interface PackageHotel {
   hotelId: number
+  name?: string | null
   nights: number
 }
 
 export interface PackageActivity {
   activityId: number
+  name?: string | null
+  city?: string | null
+  description?: string | null
   dayNumber: number
+  durationMinutes?: number | null
+  price?: number | null
+  currency?: string | null
 }
 
 export interface PackageResponse {
@@ -27,6 +35,7 @@ export interface PackageResponse {
   flightOrigin?: string | null
   flightDestination?: string | null
   airline?: string | null
+  ourRating?: ReviewRating | null
   hotels?: PackageHotel[] | null
   activities?: PackageActivity[] | null
 }

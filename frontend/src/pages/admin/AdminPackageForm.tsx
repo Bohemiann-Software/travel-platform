@@ -41,6 +41,7 @@ interface PackageDraft {
   description: string
   durationDays: string
   pricePerPerson: string
+  currency: string
   flightOrigin: string
   flightDestination: string
   airline: string
@@ -55,6 +56,7 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
     description: packageItem?.description ?? '',
     durationDays: packageItem?.durationDays.toString() ?? '',
     pricePerPerson: packageItem?.pricePerPerson.toString() ?? '',
+    currency: packageItem?.currency ?? 'EUR',
     flightOrigin: packageItem?.flightOrigin ?? '',
     flightDestination: packageItem?.flightDestination ?? '',
     airline: packageItem?.airline ?? '',
@@ -89,7 +91,7 @@ function buildPackageRequest(draft: PackageDraft): PackageRequest {
     description: optionalText(draft.description),
     durationDays: Number(draft.durationDays),
     pricePerPerson: Number(draft.pricePerPerson),
-    currency: 'EUR',
+    currency: draft.currency,
     flightOrigin: optionalText(draft.flightOrigin),
     flightDestination: optionalText(draft.flightDestination),
     airline: optionalText(draft.airline),
@@ -271,7 +273,11 @@ function PackageEditor({
                   required
                 />
               </FormField>
-              <FormField id="package-price" label="Price per person (EUR)" required>
+              <FormField
+                id="package-price"
+                label={`Price per person (${draft.currency})`}
+                required
+              >
                 <Input
                   id="package-price"
                   type="number"
@@ -394,7 +400,12 @@ function PackageEditor({
             </div>
             {draft.activities.map((activity, index) => (
               <div className="search-bar__fields" key={`activity-${index}`}>
-                <FormField id={`activity-id-${index}`} label={`Activity ID ${index + 1}`} required>
+                <FormField
+                  id={`activity-id-${index}`}
+                  label={`Activity ID ${index + 1}`}
+                  hint="Use an ID shown in the activity catalog."
+                  required
+                >
                   <Input
                     id={`activity-id-${index}`}
                     type="number"
@@ -450,7 +461,7 @@ function PackageEditor({
             <h2 className="booking-rail__title">Publishing</h2>
             <p className="booking-rail__note">
               The current package API does not include departure dates or publication status.
-              Prices are sent in EUR.
+              Prices use the package currency shown above.
             </p>
             <Button variant="accent" block type="submit" loading={saving}>
               {isEditing ? 'Save changes' : 'Save package'}

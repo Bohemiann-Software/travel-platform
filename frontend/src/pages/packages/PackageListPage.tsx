@@ -8,6 +8,7 @@ import {
   Input,
   PageHeader,
   PriceTag,
+  RatingSummary,
   Skeleton,
   Table,
 } from '../../components'
@@ -74,10 +75,24 @@ export function PackageListPage() {
         render: (packageItem) => `${packageNights(packageItem)} nights`,
       },
       {
+        key: 'rating',
+        header: 'Rating',
+        render: (packageItem) => (
+          <RatingSummary
+            average={packageItem.ourRating?.average ?? null}
+            count={packageItem.ourRating?.count}
+          />
+        ),
+      },
+      {
         key: 'price',
         header: 'From',
         render: (packageItem) => (
-          <PriceTag amount={packageItem.pricePerPerson} currency="EUR" unit="per person" />
+          <PriceTag
+            amount={packageItem.pricePerPerson}
+            currency={packageItem.currency}
+            unit="per person"
+          />
         ),
       },
       {

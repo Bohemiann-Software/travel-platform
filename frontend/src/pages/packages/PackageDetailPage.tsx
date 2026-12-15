@@ -7,10 +7,10 @@ import {
   PriceTag,
   Skeleton,
   SummaryRail,
-  useToast,
 } from '../../components'
-import { getPackageById, type PackageResponse } from '../../api/packages'
+import { getPackageById, type PackageActivity, type PackageResponse } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
+import { ReviewSection } from '../reviews/ReviewSection'
 
 function packageNights(packageItem: PackageResponse): number {
   if (packageItem.hotels && packageItem.hotels.length > 0) {
@@ -19,21 +19,25 @@ function packageNights(packageItem: PackageResponse): number {
   return Math.max(0, packageItem.durationDays - 1)
 }
 
-function activitiesByDay(packageItem: PackageResponse): Array<[number, number[]]> {
-  const grouped = new Map<number, number[]>()
+function activitiesByDay(packageItem: PackageResponse): Array<[number, PackageActivity[]]> {
+  const grouped = new Map<number, PackageActivity[]>()
   for (const activity of packageItem.activities ?? []) {
-    const activityIds = grouped.get(activity.dayNumber) ?? []
-    activityIds.push(activity.activityId)
-    grouped.set(activity.dayNumber, activityIds)
+    const activities = grouped.get(activity.dayNumber) ?? []
+    activities.push(activity)
+    grouped.set(activity.dayNumber, activities)
   }
-  return [...grouped.entries()].sort(([firstDay], [secondDay]) => firstDay - secondDay)
+  return [...grouped.entries()]
+    .map(([dayNumber, activities]): [number, PackageActivity[]] => [
+      dayNumber,
+      activities.sort((first, second) => first.activityId - second.activityId),
+    ])
+    .sort(([firstDay], [secondDay]) => firstDay - secondDay)
 }
 
 export function PackageDetailPage() {
   const { packageId = '' } = useParams()
   const id = Number(packageId)
   const validId = Number.isSafeInteger(id) && id > 0
-  const { showToast } = useToast()
   const detail = useAsync(() => getPackageById(id), [id], { enabled: validId })
 
   if (detail.loading) {
@@ -107,16 +111,21 @@ export function PackageDetailPage() {
               ) : null}
               {(packageItem.hotels ?? []).map((hotel) => (
                 <li key={hotel.hotelId}>
-                  {`Hotel reference #${hotel.hotelId} · ${hotel.nights} ${
+                  {`${hotel.name?.trim() || `Hotel reference #${hotel.hotelId}`} · ${hotel.nights} ${
                     hotel.nights === 1 ? 'night' : 'nights'
                   }`}
                 </li>
               ))}
-              {activities.map(([dayNumber, activityIds]) => (
+              {activities.map(([dayNumber, dayActivities]) => (
                 <li key={dayNumber}>
                   <b>Day {dayNumber}</b>
-                  {activityIds.map((activityId) => (
-                    <span key={activityId}> · Activity reference #{activityId}</span>
+                  {dayActivities.map((activity) => (
+                    <span key={activity.activityId}>
+                      {' · '}
+                      {activity.name?.trim() || `Activity reference #${activity.activityId}`}
+                      {activity.city ? `, ${activity.city}` : ''}
+                      {activity.durationMinutes ? ` · ${activity.durationMinutes} min` : ''}
+                    </span>
                   ))}
                 </li>
               ))}
@@ -128,23 +137,30 @@ export function PackageDetailPage() {
               <p className="field__hint">No included items are listed for this package.</p>
             ) : null}
           </section>
+
+          <section aria-labelledby="package-reviews">
+            <h2 id="package-reviews">Reviews</h2>
+            <ReviewSection
+              packageId={packageItem.id}
+              ourRating={packageItem.ourRating}
+              subject="package"
+            />
+          </section>
         </div>
 
         <div className="hotel-detail__rail">
           <SummaryRail
             title="Your package"
             totalValue={
-              <PriceTag amount={packageItem.pricePerPerson} currency="EUR" unit="per person" />
+              <PriceTag
+                amount={packageItem.pricePerPerson}
+                currency={packageItem.currency}
+                unit="per person"
+              />
             }
-            note="Departure and traveller options will be available when package booking is connected."
+            note="Booking is unavailable until package departures and availability can be verified."
             action={
-              <Button
-                variant="accent"
-                block
-                onClick={() =>
-                  showToast('The package booking flow is not connected yet.', 'info')
-                }
-              >
+              <Button variant="accent" block disabled>
                 Book this package
               </Button>
             }
