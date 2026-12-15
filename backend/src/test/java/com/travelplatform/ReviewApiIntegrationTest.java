@@ -211,6 +211,8 @@ class ReviewApiIntegrationTest {
                 .pricePerPerson(new BigDecimal("499.00"))
                 .currency("EUR")
                 .active(true)
+                .departures(new LinkedHashSet<>(List.of(
+                        new TravelPackage.PackageDeparture(LocalDate.now().plusDays(10), 20))))
                 .activities(new LinkedHashSet<>(List.of(
                         new TravelPackage.PackageActivity(savedActivity.getId(), (short) 2))))
                 .build();
