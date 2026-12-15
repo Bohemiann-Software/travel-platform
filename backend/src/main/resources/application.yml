@@ -29,6 +29,7 @@ springdoc:
     operationsSorter: method
 
 app:
+  currency: ${APP_CURRENCY:EUR}
   openapi:
     server-url: ${OPENAPI_SERVER_URL:http://localhost:${PORT:8080}}
   jwt:
