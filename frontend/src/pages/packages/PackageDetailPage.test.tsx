@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../../auth/AuthProvider'
@@ -19,6 +20,7 @@ function packageItem(overrides: Partial<PackageResponse> = {}): PackageResponse 
     flightOrigin: 'IST',
     flightDestination: 'FCO',
     airline: 'ITA Airways',
+    departures: [{ departureDate: '2030-01-15', capacity: 20 }],
     hotels: [
       { hotelId: 7, name: 'Hotel del Corso', nights: 2 },
       { hotelId: 8, nights: 1 },
@@ -98,12 +100,19 @@ describe('PackageDetailPage', () => {
       .mockResolvedValueOnce(jsonResponse(packageItem()))
       .mockResolvedValueOnce(jsonResponse(reviewResponse()))
     vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
 
     renderPage()
 
     expect(await screen.findByRole('heading', { name: 'Rome in four days' })).toBeInTheDocument()
     expect(screen.getByText('Rome')).toBeInTheDocument()
     expect(screen.getByText(/4 days · 3 nights/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Choose a departure' })).toBeInTheDocument()
+    const departureOption = screen.getByRole('radio', { name: /2030-01-15 · Maximum group size: 20/ })
+    expect(departureOption).not.toBeChecked()
+    await user.click(departureOption)
+    expect(departureOption).toBeChecked()
+    expect(screen.getByText('Departure · 2030-01-15')).toBeInTheDocument()
     expect(screen.getByText('Four days among Rome’s historic sights.')).toBeInTheDocument()
 
     const included = screen.getByRole('region', { name: 'What is included' })
@@ -130,14 +139,14 @@ describe('PackageDetailPage', () => {
     expect(reviewsUrl.searchParams.get('packageId')).toBe('12')
   })
 
-  it('keeps booking disabled until departure availability is supported', async () => {
+  it('keeps booking disabled until reservations can verify remaining capacity', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(packageItem())))
 
     renderPage()
 
     expect(await screen.findByRole('button', { name: 'Book this package' })).toBeDisabled()
     expect(
-      screen.getByText(/Booking is unavailable until package departures and availability can be verified/i),
+      screen.getByText(/Booking is unavailable until the reservation system can verify remaining capacity/i),
     ).toBeInTheDocument()
   })
 

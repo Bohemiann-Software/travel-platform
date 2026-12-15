@@ -1,5 +1,6 @@
 package com.travelplatform.service;
 
+import com.travelplatform.config.BookingProperties;
 import com.travelplatform.dto.request.PackageRequest;
 import com.travelplatform.dto.response.HotelSummaryResponse;
 import com.travelplatform.dto.response.PackageResponse;
@@ -19,6 +20,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -39,6 +43,8 @@ public class PackageService {
     private final HotelService hotelService;
     private final ActivityRepository activityRepository;
     private final ReviewRepository reviewRepository;
+    private final BookingProperties bookingProperties;
+    private final Clock clock;
 
     @Value("${app.currency:EUR}")
     private String systemCurrency = "EUR";
@@ -46,8 +52,10 @@ public class PackageService {
     public List<PackageResponse> search(String destination, String keyword) {
         String normalizedDestination = normalizeFilter(destination);
         String normalizedKeyword = normalizeFilter(keyword);
+        LocalDate today = today();
 
         List<TravelPackage> packages = travelPackageRepository.findByActiveTrueOrderByTitleAsc().stream()
+                .filter(travelPackage -> hasUpcomingDeparture(travelPackage, today))
                 .filter(travelPackage -> normalizedDestination == null
                         || containsIgnoreCase(travelPackage.getDestination(), normalizedDestination))
                 .filter(travelPackage -> normalizedKeyword == null
@@ -58,9 +66,45 @@ public class PackageService {
         return toResponses(packages);
     }
 
+    private void validateDepartures(PackageRequest request) {
+        if (request.getDepartures() == null || request.getDepartures().isEmpty()) {
+            throw new BadRequestException("A package needs at least one departure date and capacity");
+        }
+
+        LocalDate today = today();
+        Set<LocalDate> departureDates = new HashSet<>();
+        for (PackageRequest.DepartureRequest departure : request.getDepartures()) {
+            if (departure == null || departure.getDepartureDate() == null) {
+                throw new BadRequestException("Each package departure needs a departure date");
+            }
+            if (!departure.getDepartureDate().isAfter(today)) {
+                throw new BadRequestException("Package departure dates must be in the future");
+            }
+            if (departure.getCapacity() == null || departure.getCapacity() < 1) {
+                throw new BadRequestException("Package departure capacity must be positive");
+            }
+            if (!departureDates.add(departure.getDepartureDate())) {
+                throw new BadRequestException("A departure date can only be added once to a package");
+            }
+        }
+    }
+
+    private boolean hasUpcomingDeparture(TravelPackage travelPackage, LocalDate today) {
+        Set<TravelPackage.PackageDeparture> departures = travelPackage.getDepartures();
+        return departures != null
+                && departures.stream().anyMatch(departure -> departure.getDepartureDate().isAfter(today));
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(ZoneId.of(bookingProperties.getServiceZone())));
+    }
+
     public PackageResponse getById(Long id) {
         TravelPackage travelPackage = travelPackageRepository.findByIdAndActiveTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Package not found with id: " + id));
+        if (!hasUpcomingDeparture(travelPackage, today())) {
+            throw new ResourceNotFoundException("Package not found with id: " + id);
+        }
         Map<Long, HotelSummaryResponse> hotelDetails = new LinkedHashMap<>();
         if (travelPackage.getHotels() != null) {
             for (TravelPackage.PackageHotel hotel : travelPackage.getHotels()) {
@@ -74,9 +118,15 @@ public class PackageService {
     }
 
     @Transactional
+    public int deactivateDepartedPackages() {
+        return travelPackageRepository.deactivatePackagesWithoutUpcomingDepartures(today());
+    }
+
+    @Transactional
     public PackageResponse create(PackageRequest request) {
         validateCurrency(request);
         validateReferences(request);
+        validateDepartures(request);
         TravelPackage travelPackage = packageMapper.toEntity(request);
         replaceReferences(travelPackage, request);
         TravelPackage saved = travelPackageRepository.save(travelPackage);
@@ -87,6 +137,7 @@ public class PackageService {
     public PackageResponse update(Long id, PackageRequest request) {
         validateCurrency(request);
         validateReferences(request);
+        validateDepartures(request);
         TravelPackage travelPackage = getActiveEntity(id);
         packageMapper.updateEntity(travelPackage, request);
         replaceReferences(travelPackage, request);
@@ -107,6 +158,10 @@ public class PackageService {
     }
 
     private void replaceReferences(TravelPackage travelPackage, PackageRequest request) {
+        travelPackage.setDepartures(request.getDepartures().stream()
+                .map(departure -> new TravelPackage.PackageDeparture(
+                        departure.getDepartureDate(), departure.getCapacity()))
+                .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)));
         travelPackage.setHotels(request.getHotels() == null
                 ? new LinkedHashSet<>()
                 : request.getHotels().stream()

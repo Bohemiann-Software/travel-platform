@@ -8,6 +8,7 @@ import com.travelplatform.entity.TravelPackage;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Set;
 
@@ -63,5 +64,24 @@ class PackageMapperTest {
             assertThat(item.getPrice()).isEqualByComparingTo("35.00");
             assertThat(item.getCurrency()).isEqualTo("EUR");
         });
+    }
+
+    @Test
+    void mapsPackageDeparturesIntoPackageResponse() {
+        TravelPackage travelPackage = TravelPackage.builder()
+                .id(1L)
+                .departures(Set.of(
+                        new TravelPackage.PackageDeparture(LocalDate.of(2030, 1, 10), 20),
+                        new TravelPackage.PackageDeparture(LocalDate.of(2029, 12, 1), 15)))
+                .build();
+
+        PackageResponse response = new PackageMapper().toResponse(travelPackage);
+
+        assertThat(response.getDepartures())
+                .extracting(PackageResponse.Departure::getDepartureDate)
+                .containsExactly(LocalDate.of(2029, 12, 1), LocalDate.of(2030, 1, 10));
+        assertThat(response.getDepartures())
+                .extracting(PackageResponse.Departure::getCapacity)
+                .containsExactly(15, 20);
     }
 }

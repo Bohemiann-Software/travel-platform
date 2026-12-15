@@ -27,6 +27,7 @@ public class PackageMapper {
                 .flightDestination(request.getFlightDestination())
                 .airline(request.getAirline())
                 .active(true)
+                .departures(new LinkedHashSet<>())
                 .hotels(new LinkedHashSet<>())
                 .activities(new LinkedHashSet<>())
                 .build();
@@ -70,6 +71,16 @@ public class PackageMapper {
                 .flightOrigin(travelPackage.getFlightOrigin())
                 .flightDestination(travelPackage.getFlightDestination())
                 .airline(travelPackage.getAirline())
+                .departures(travelPackage.getDepartures() == null
+                        ? Collections.emptyList()
+                        : travelPackage.getDepartures().stream()
+                                .map(departure -> PackageResponse.Departure.builder()
+                                        .departureDate(departure.getDepartureDate())
+                                        .capacity(departure.getCapacity())
+                                        .build())
+                                .sorted(java.util.Comparator.comparing(
+                                        PackageResponse.Departure::getDepartureDate))
+                                .toList())
                 .ourRating(ourRating == null ? noRating() : ourRating)
                 .hotels(travelPackage.getHotels() == null
                         ? Collections.emptyList()

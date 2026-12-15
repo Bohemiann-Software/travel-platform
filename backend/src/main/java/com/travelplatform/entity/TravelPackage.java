@@ -26,6 +26,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -87,6 +88,18 @@ public class TravelPackage {
     @Builder.Default
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
+            name = "package_departures",
+            joinColumns = @JoinColumn(name = "package_id"),
+            uniqueConstraints = @UniqueConstraint(
+                    name = "uk_package_departures_package_date",
+                    columnNames = {"package_id", "departure_date"}
+            )
+    )
+    private Set<PackageDeparture> departures = new LinkedHashSet<>();
+
+    @Builder.Default
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
             name = "package_hotels",
             joinColumns = @JoinColumn(name = "package_id"),
             uniqueConstraints = @UniqueConstraint(
@@ -140,5 +153,22 @@ public class TravelPackage {
         @NotNull
         @Column(name = "day_number", nullable = false)
         private Short dayNumber;
+    }
+
+    @Embeddable
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @EqualsAndHashCode
+    public static class PackageDeparture {
+
+        @NotNull
+        @Column(name = "departure_date", nullable = false)
+        private LocalDate departureDate;
+
+        @NotNull
+        @Column(name = "capacity", nullable = false)
+        private Integer capacity;
     }
 }

@@ -1,5 +1,6 @@
 package com.travelplatform.service;
 
+import com.travelplatform.config.BookingProperties;
 import com.travelplatform.dto.request.PackageRequest;
 import com.travelplatform.dto.response.HotelSummaryResponse;
 import com.travelplatform.dto.response.PackageResponse;
@@ -21,6 +22,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -55,6 +62,12 @@ class PackageServiceTest {
     @Mock
     private ReviewRepository reviewRepository;
 
+    @Mock
+    private BookingProperties bookingProperties;
+
+    @Mock
+    private Clock clock;
+
     @InjectMocks
     private PackageService packageService;
 
@@ -63,6 +76,9 @@ class PackageServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(bookingProperties.getServiceZone()).thenReturn("Europe/Istanbul");
+        lenient().when(clock.withZone(any(ZoneId.class))).thenReturn(
+                Clock.fixed(Instant.parse("2026-12-15T12:00:00Z"), ZoneOffset.UTC));
         travelPackage = TravelPackage.builder()
                 .id(1L)
                 .title("Istanbul Getaway")
@@ -71,6 +87,7 @@ class PackageServiceTest {
                 .pricePerPerson(new BigDecimal("499.00"))
                 .currency("EUR")
                 .active(true)
+                .departures(Set.of(new TravelPackage.PackageDeparture(LocalDate.of(2027, 1, 10), 20)))
                 .build();
         response = PackageResponse.builder().id(1L).title("Istanbul Getaway").build();
     }
@@ -139,6 +156,32 @@ class PackageServiceTest {
     }
 
     @Test
+    void searchHidesPackagesWhenEveryDepartureDateHasArrived() {
+        travelPackage.setDepartures(Set.of(
+                new TravelPackage.PackageDeparture(LocalDate.of(2026, 12, 15), 20)));
+        when(travelPackageRepository.findByActiveTrueOrderByTitleAsc()).thenReturn(List.of(travelPackage));
+
+        assertThat(packageService.search(null, null)).isEmpty();
+    }
+
+    @Test
+    void searchHidesPackagesWithoutDepartureDates() {
+        travelPackage.setDepartures(Set.of());
+        when(travelPackageRepository.findByActiveTrueOrderByTitleAsc()).thenReturn(List.of(travelPackage));
+
+        assertThat(packageService.search(null, null)).isEmpty();
+    }
+
+    @Test
+    void deactivateDepartedPackagesUsesTodayInTheBookingTimeZone() {
+        when(travelPackageRepository.deactivatePackagesWithoutUpcomingDepartures(LocalDate.of(2026, 12, 15)))
+                .thenReturn(1);
+
+        assertThat(packageService.deactivateDepartedPackages()).isEqualTo(1);
+        verify(travelPackageRepository).deactivatePackagesWithoutUpcomingDepartures(LocalDate.of(2026, 12, 15));
+    }
+
+    @Test
     void createRejectsActivityOutsidePackageDateRange() {
         PackageRequest request = new PackageRequest();
         request.setDurationDays((short) 3);
@@ -147,6 +190,7 @@ class PackageServiceTest {
         activity.setActivityId(7L);
         activity.setDayNumber((short) 4);
         request.setActivities(List.of(activity));
+        request.setDepartures(List.of(departure(LocalDate.of(2027, 1, 10), 20)));
 
         assertThatThrownBy(() -> packageService.create(request))
                 .isInstanceOf(BadRequestException.class)
@@ -161,6 +205,30 @@ class PackageServiceTest {
         assertThatThrownBy(() -> packageService.create(request))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Package currency must be EUR");
+    }
+
+    @Test
+    void createRejectsDuplicateDepartureDates() {
+        PackageRequest request = new PackageRequest();
+        request.setCurrency("EUR");
+        request.setDepartures(List.of(
+                departure(LocalDate.of(2027, 1, 10), 20),
+                departure(LocalDate.of(2027, 1, 10), 25)));
+
+        assertThatThrownBy(() -> packageService.create(request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("A departure date can only be added once");
+    }
+
+    @Test
+    void createRejectsDepartureDateThatHasArrived() {
+        PackageRequest request = new PackageRequest();
+        request.setCurrency("EUR");
+        request.setDepartures(List.of(departure(LocalDate.of(2026, 12, 15), 20)));
+
+        assertThatThrownBy(() -> packageService.create(request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("must be in the future");
     }
 
     @Test
@@ -191,5 +259,12 @@ class PackageServiceTest {
                 return count;
             }
         };
+    }
+
+    private static PackageRequest.DepartureRequest departure(LocalDate date, int capacity) {
+        PackageRequest.DepartureRequest departure = new PackageRequest.DepartureRequest();
+        departure.setDepartureDate(date);
+        departure.setCapacity(capacity);
+        return departure;
     }
 }

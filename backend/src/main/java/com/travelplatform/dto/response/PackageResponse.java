@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @Getter
@@ -21,6 +22,7 @@ public class PackageResponse {
     private String flightOrigin;
     private String flightDestination;
     private String airline;
+    private List<Departure> departures;
     private RatingResponse ourRating;
     private List<Hotel> hotels;
     private List<Activity> activities;
@@ -45,5 +47,12 @@ public class PackageResponse {
         private Integer durationMinutes;
         private BigDecimal price;
         private String currency;
+    }
+
+    @Getter
+    @Builder
+    public static class Departure {
+        private LocalDate departureDate;
+        private Integer capacity;
     }
 }

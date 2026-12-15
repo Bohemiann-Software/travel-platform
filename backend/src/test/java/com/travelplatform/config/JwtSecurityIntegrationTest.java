@@ -13,7 +13,9 @@ import com.travelplatform.repository.HotelRepository;
 import com.travelplatform.repository.TravelPackageRepository;
 import com.travelplatform.repository.UserRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -114,6 +116,7 @@ class JwtSecurityIntegrationTest {
                 .pricePerPerson(new BigDecimal("499.00"))
                 .currency("EUR")
                 .active(true)
+                .departures(Set.of(new TravelPackage.PackageDeparture(LocalDate.now().plusDays(10), 20)))
                 .build());
         travelPackageRepository.saveAndFlush(TravelPackage.builder()
                 .title("Rome Break")
@@ -122,6 +125,7 @@ class JwtSecurityIntegrationTest {
                 .pricePerPerson(new BigDecimal("599.00"))
                 .currency("EUR")
                 .active(true)
+                .departures(Set.of(new TravelPackage.PackageDeparture(LocalDate.now().plusDays(20), 30)))
                 .build());
         travelPackageRepository.saveAndFlush(TravelPackage.builder()
                 .title("Archived Istanbul Package")
@@ -183,6 +187,7 @@ class JwtSecurityIntegrationTest {
                   "durationDays": 3,
                   "pricePerPerson": 499.00,
                   "currency": "EUR",
+                  "departures": [{"departureDate": "2030-01-10", "capacity": 20}],
                   "hotels": [{"hotelId": %d, "nights": 2}],
                   "activities": [{"activityId": %d, "dayNumber": 2}]
                 }
@@ -208,6 +213,8 @@ class JwtSecurityIntegrationTest {
                         .content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.title").value("Istanbul Weekend"))
+                .andExpect(jsonPath("$.data.departures[0].departureDate").value("2030-01-10"))
+                .andExpect(jsonPath("$.data.departures[0].capacity").value(20))
                 .andExpect(jsonPath("$.data.hotels[0].hotelId").value(hotel.getId()))
                 .andExpect(jsonPath("$.data.activities[0].activityId").value(savedActivity.getId()))
                 .andReturn();
@@ -237,6 +244,46 @@ class JwtSecurityIntegrationTest {
 
         mockMvc.perform(get("/api/v1/packages/{id}", packageId))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Packages are deactivated after their final departure date")
+    void packagesWithNoUpcomingDepartures_areDeactivated() {
+        LocalDate today = LocalDate.now();
+        TravelPackage departed = travelPackageRepository.saveAndFlush(TravelPackage.builder()
+                .title("Departed Package")
+                .destination("Istanbul")
+                .durationDays((short) 2)
+                .pricePerPerson(new BigDecimal("199.00"))
+                .currency("EUR")
+                .active(true)
+                .departures(Set.of(new TravelPackage.PackageDeparture(today, 10)))
+                .build());
+        TravelPackage upcoming = travelPackageRepository.saveAndFlush(TravelPackage.builder()
+                .title("Upcoming Package")
+                .destination("Rome")
+                .durationDays((short) 2)
+                .pricePerPerson(new BigDecimal("299.00"))
+                .currency("EUR")
+                .active(true)
+                .departures(Set.of(new TravelPackage.PackageDeparture(today.plusDays(1), 10)))
+                .build());
+        TravelPackage unscheduled = travelPackageRepository.saveAndFlush(TravelPackage.builder()
+                .title("Unscheduled Package")
+                .destination("Paris")
+                .durationDays((short) 2)
+                .pricePerPerson(new BigDecimal("249.00"))
+                .currency("EUR")
+                .active(true)
+                .build());
+
+        assertThat(travelPackageRepository.deactivatePackagesWithoutUpcomingDepartures(today)).isEqualTo(2);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT active FROM packages WHERE id = ?", Boolean.class, departed.getId())).isFalse();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT active FROM packages WHERE id = ?", Boolean.class, unscheduled.getId())).isFalse();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT active FROM packages WHERE id = ?", Boolean.class, upcoming.getId())).isTrue();
     }
 
     @Test

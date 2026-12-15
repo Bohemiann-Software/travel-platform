@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   Button,
@@ -11,6 +12,17 @@ import {
 import { getPackageById, type PackageActivity, type PackageResponse } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
 import { ReviewSection } from '../reviews/ReviewSection'
+
+function todayInIstanbul(): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Istanbul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const value = (type: string) => parts.find((part) => part.type === type)?.value
+  return `${value('year')}-${value('month')}-${value('day')}`
+}
 
 function packageNights(packageItem: PackageResponse): number {
   if (packageItem.hotels && packageItem.hotels.length > 0) {
@@ -36,6 +48,10 @@ function activitiesByDay(packageItem: PackageResponse): Array<[number, PackageAc
 
 export function PackageDetailPage() {
   const { packageId = '' } = useParams()
+  const [chosenDeparture, setChosenDeparture] = useState<{
+    packageId: number
+    departureDate: string
+  } | null>(null)
   const id = Number(packageId)
   const validId = Number.isSafeInteger(id) && id > 0
   const detail = useAsync(() => getPackageById(id), [id], { enabled: validId })
@@ -76,6 +92,12 @@ export function PackageDetailPage() {
   }
 
   const activities = activitiesByDay(packageItem)
+  const today = todayInIstanbul()
+  const departures = (packageItem.departures ?? [])
+    .filter((departure) => departure.departureDate > today)
+    .sort((first, second) => first.departureDate.localeCompare(second.departureDate))
+  const selectedDepartureDate =
+    chosenDeparture?.packageId === packageItem.id ? chosenDeparture.departureDate : null
 
   return (
     <>
@@ -97,6 +119,39 @@ export function PackageDetailPage() {
             <section aria-labelledby="package-description">
               <h2 id="package-description">About this package</h2>
               <p>{packageItem.description}</p>
+            </section>
+          ) : null}
+
+          {departures.length > 0 ? (
+            <section aria-labelledby="package-departures">
+              <h2 id="package-departures">Choose a departure</h2>
+              <fieldset>
+                <legend>Departure date</legend>
+                <ul>
+                  {departures.map((departure) => (
+                    <li key={departure.departureDate}>
+                      <label>
+                        <input
+                          type="radio"
+                          name={`package-departure-${packageItem.id}`}
+                          value={departure.departureDate}
+                          checked={selectedDepartureDate === departure.departureDate}
+                          onChange={() =>
+                            setChosenDeparture({
+                              packageId: packageItem.id,
+                              departureDate: departure.departureDate,
+                            })
+                          }
+                        />
+                        {' '}
+                        <time dateTime={departure.departureDate}>{departure.departureDate}</time>
+                        {' · '}
+                        Maximum group size: {departure.capacity}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
             </section>
           ) : null}
 
@@ -158,7 +213,7 @@ export function PackageDetailPage() {
                 unit="per person"
               />
             }
-            note="Booking is unavailable until package departures and availability can be verified."
+            note="Booking is unavailable until the reservation system can verify remaining capacity."
             action={
               <Button variant="accent" block disabled>
                 Book this package
@@ -167,6 +222,11 @@ export function PackageDetailPage() {
           >
             <p className="booking-rail__chosen">
               Package price · {packageItem.durationDays} days
+            </p>
+            <p className="booking-rail__chosen" aria-live="polite">
+              {selectedDepartureDate
+                ? `Departure · ${selectedDepartureDate}`
+                : 'Choose a departure date.'}
             </p>
           </SummaryRail>
         </div>

@@ -28,6 +28,7 @@ function packageResponse(overrides: Partial<PackageResponse> = {}): PackageRespo
     flightOrigin: 'IST',
     flightDestination: 'FCO',
     airline: 'ITA Airways',
+    departures: [{ departureDate: '2030-01-15', capacity: 20 }],
     hotels: [{ hotelId: 7, nights: 3 }],
     activities: [{ activityId: 9, dayNumber: 2 }],
     ...overrides,
@@ -95,6 +96,7 @@ describe('packages API', () => {
       flightOrigin: response.flightOrigin,
       flightDestination: response.flightDestination,
       airline: response.airline,
+      departures: response.departures ?? [],
       hotels: response.hotels,
       activities: response.activities,
     }

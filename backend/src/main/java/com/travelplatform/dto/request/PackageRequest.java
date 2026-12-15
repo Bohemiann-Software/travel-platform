@@ -5,6 +5,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -14,6 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @Getter
@@ -53,6 +55,10 @@ public class PackageRequest {
     @Size(max = 120)
     private String airline;
 
+    @NotEmpty
+    @Valid
+    private List<DepartureRequest> departures;
+
     @Valid
     private List<HotelRequest> hotels;
 
@@ -85,5 +91,18 @@ public class PackageRequest {
         @NotNull
         @Min(1)
         private Short dayNumber;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class DepartureRequest {
+
+        @NotNull
+        private LocalDate departureDate;
+
+        @NotNull
+        @Min(1)
+        private Integer capacity;
     }
 }

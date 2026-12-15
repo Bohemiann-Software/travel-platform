@@ -24,6 +24,11 @@ export interface PackageActivity {
   currency?: string | null
 }
 
+export interface PackageDeparture {
+  departureDate: string
+  capacity: number
+}
+
 export interface PackageResponse {
   id: number
   title: string
@@ -35,6 +40,7 @@ export interface PackageResponse {
   flightOrigin?: string | null
   flightDestination?: string | null
   airline?: string | null
+  departures?: PackageDeparture[] | null
   ourRating?: ReviewRating | null
   hotels?: PackageHotel[] | null
   activities?: PackageActivity[] | null
@@ -50,6 +56,7 @@ export interface PackageRequest {
   flightOrigin?: string | null
   flightDestination?: string | null
   airline?: string | null
+  departures: PackageDeparture[]
   hotels?: PackageHotel[] | null
   activities?: PackageActivity[] | null
 }

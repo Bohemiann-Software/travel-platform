@@ -13,6 +13,7 @@ import {
 import { createPackage, getPackageById, updatePackage } from '../../api/packages'
 import type {
   PackageActivity,
+  PackageDeparture,
   PackageHotel,
   PackageRequest,
   PackageResponse,
@@ -35,6 +36,11 @@ interface ActivityDraft {
   dayNumber: string
 }
 
+interface DepartureDraft {
+  departureDate: string
+  capacity: string
+}
+
 interface PackageDraft {
   title: string
   destination: string
@@ -45,6 +51,7 @@ interface PackageDraft {
   flightOrigin: string
   flightDestination: string
   airline: string
+  departures: DepartureDraft[]
   hotels: HotelDraft[]
   activities: ActivityDraft[]
 }
@@ -60,6 +67,10 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
     flightOrigin: packageItem?.flightOrigin ?? '',
     flightDestination: packageItem?.flightDestination ?? '',
     airline: packageItem?.airline ?? '',
+    departures: (packageItem?.departures ?? []).map((departure) => ({
+      departureDate: departure.departureDate,
+      capacity: departure.capacity.toString(),
+    })),
     hotels: (packageItem?.hotels ?? []).map((hotel) => ({
       hotelId: hotel.hotelId.toString(),
       nights: hotel.nights.toString(),
@@ -75,7 +86,24 @@ function optionalText(value: string): string | null {
   return value.trim() || null
 }
 
+function localToday(): string {
+  const today = new Date()
+  today.setMinutes(today.getMinutes() - today.getTimezoneOffset())
+  return today.toISOString().slice(0, 10)
+}
+
+function localTomorrow(): string {
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  tomorrow.setMinutes(tomorrow.getMinutes() - tomorrow.getTimezoneOffset())
+  return tomorrow.toISOString().slice(0, 10)
+}
+
 function buildPackageRequest(draft: PackageDraft): PackageRequest {
+  const departures: PackageDeparture[] = draft.departures.map((departure) => ({
+    departureDate: departure.departureDate,
+    capacity: Number(departure.capacity),
+  }))
   const hotels: PackageHotel[] = draft.hotels.map((hotel) => ({
     hotelId: Number(hotel.hotelId),
     nights: Number(hotel.nights),
@@ -95,6 +123,7 @@ function buildPackageRequest(draft: PackageDraft): PackageRequest {
     flightOrigin: optionalText(draft.flightOrigin),
     flightDestination: optionalText(draft.flightDestination),
     airline: optionalText(draft.airline),
+    departures,
     hotels,
     activities,
   }
@@ -176,7 +205,10 @@ function PackageEditor({
   const { showToast } = useToast()
   const isEditing = packageId !== null
 
-  const setField = (field: keyof Omit<PackageDraft, 'hotels' | 'activities'>, value: string) => {
+  const setField = (
+    field: keyof Omit<PackageDraft, 'departures' | 'hotels' | 'activities'>,
+    value: string,
+  ) => {
     setDraft((current) => ({ ...current, [field]: value }))
   }
 
@@ -198,12 +230,40 @@ function PackageEditor({
     }))
   }
 
+  const setDepartureField = (
+    index: number,
+    field: keyof DepartureDraft,
+    value: string,
+  ) => {
+    setDraft((current) => ({
+      ...current,
+      departures: current.departures.map((departure, row) =>
+        row === index ? { ...departure, [field]: value } : departure,
+      ),
+    }))
+  }
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setFormError(null)
     const durationDays = Number(draft.durationDays)
     if (draft.activities.some((activity) => Number(activity.dayNumber) > durationDays)) {
       setFormError('Activity day must be within the package duration.')
+      return
+    }
+    if (draft.departures.length === 0) {
+      setFormError('Add at least one departure date and capacity.')
+      return
+    }
+    if (draft.departures.some((departure) => departure.departureDate <= localToday())) {
+      setFormError('Departure dates must be in the future.')
+      return
+    }
+    if (
+      new Set(draft.departures.map((departure) => departure.departureDate)).size
+        !== draft.departures.length
+    ) {
+      setFormError('Each departure date can only be added once.')
       return
     }
 
@@ -327,6 +387,72 @@ function PackageEditor({
                 />
               </FormField>
             </div>
+          </section>
+
+          <section aria-labelledby="package-departures">
+            <div className="filter-panel__header">
+              <h2 id="package-departures">Departure dates and capacity</h2>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setDraft((current) => ({
+                  ...current,
+                  departures: [...current.departures, { departureDate: '', capacity: '' }],
+                }))}
+              >
+                Add departure
+              </Button>
+            </div>
+            {draft.departures.map((departure, index) => (
+              <div className="search-bar__fields" key={`departure-${index}`}>
+                <FormField
+                  id={`departure-date-${index}`}
+                  label={`Departure date ${index + 1}`}
+                  required
+                >
+                  <Input
+                    id={`departure-date-${index}`}
+                    type="date"
+                    min={localTomorrow()}
+                    value={departure.departureDate}
+                    onChange={(event) =>
+                      setDepartureField(index, 'departureDate', event.target.value)
+                    }
+                    required
+                  />
+                </FormField>
+                <FormField
+                  id={`departure-capacity-${index}`}
+                  label={`Maximum travelers ${index + 1}`}
+                  required
+                >
+                  <Input
+                    id={`departure-capacity-${index}`}
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={departure.capacity}
+                    onChange={(event) =>
+                      setDepartureField(index, 'capacity', event.target.value)
+                    }
+                    required
+                  />
+                </FormField>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove departure ${index + 1}`}
+                  onClick={() =>
+                    setDraft((current) => ({
+                      ...current,
+                      departures: current.departures.filter((_, row) => row !== index),
+                    }))
+                  }
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
           </section>
 
           <section aria-labelledby="package-hotels">
@@ -460,7 +586,7 @@ function PackageEditor({
           <div className="booking-rail">
             <h2 className="booking-rail__title">Publishing</h2>
             <p className="booking-rail__note">
-              The current package API does not include departure dates or publication status.
+              Packages are automatically removed from sale when their final departure date arrives.
               Prices use the package currency shown above.
             </p>
             <Button variant="accent" block type="submit" loading={saving}>

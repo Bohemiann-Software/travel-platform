@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../components'
@@ -17,6 +17,7 @@ function packageItem(overrides: Partial<PackageResponse> = {}): PackageResponse 
     flightOrigin: 'IST',
     flightDestination: 'FCO',
     airline: 'ITA Airways',
+    departures: [{ departureDate: '2030-01-15', capacity: 20 }],
     hotels: [{ hotelId: 7, nights: 3 }],
     activities: [{ activityId: 9, dayNumber: 2 }],
     ...overrides,
@@ -61,6 +62,11 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('textbox', { name: 'Flight origin' }), 'IST')
     await user.type(screen.getByRole('textbox', { name: 'Flight destination' }), 'FCO')
     await user.type(screen.getByRole('textbox', { name: 'Airline' }), 'ITA Airways')
+    await user.click(screen.getByRole('button', { name: 'Add departure' }))
+    fireEvent.change(screen.getByLabelText(/Departure date 1/), {
+      target: { value: '2030-01-15' },
+    })
+    await user.type(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ }), '20')
 
     await user.click(screen.getByRole('button', { name: 'Add hotel' }))
     await user.type(screen.getByRole('spinbutton', { name: /Hotel ID 1/ }), '7')
@@ -85,6 +91,7 @@ describe('AdminPackageForm', () => {
       flightOrigin: 'IST',
       flightDestination: 'FCO',
       airline: 'ITA Airways',
+      departures: [{ departureDate: '2030-01-15', capacity: 20 }],
       hotels: [{ hotelId: 7, nights: 3 }],
       activities: [{ activityId: 9, dayNumber: 2 }],
     })
@@ -102,6 +109,8 @@ describe('AdminPackageForm', () => {
     const title = await screen.findByRole('textbox', { name: /Package name/ })
     expect(title).toHaveValue('Rome in four days')
     expect(screen.getByRole('spinbutton', { name: /Price per person \(USD\)/ })).toHaveValue(612)
+    expect(screen.getByLabelText(/Departure date 1/)).toHaveValue('2030-01-15')
+    expect(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ })).toHaveValue(20)
 
     await user.clear(title)
     await user.type(title, 'Rome revised')
@@ -115,6 +124,7 @@ describe('AdminPackageForm', () => {
     expect(JSON.parse(String(options.body))).toMatchObject({
       title: 'Rome revised',
       currency: 'USD',
+      departures: [{ departureDate: '2030-01-15', capacity: 20 }],
       hotels: [{ hotelId: 7, nights: 3 }],
       activities: [{ activityId: 9, dayNumber: 2 }],
     })
@@ -144,6 +154,11 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('textbox', { name: /Destination/ }), 'Rome')
     await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '4')
     await user.type(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ }), '612')
+    await user.click(screen.getByRole('button', { name: 'Add departure' }))
+    fireEvent.change(screen.getByLabelText(/Departure date 1/), {
+      target: { value: '2030-01-15' },
+    })
+    await user.type(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ }), '20')
     await user.click(screen.getByRole('button', { name: 'Save package' }))
 
     expect(await screen.findByText('Package title is already in use')).toBeInTheDocument()
