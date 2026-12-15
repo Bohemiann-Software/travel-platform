@@ -27,6 +27,8 @@ tags:
     description: Endpoints for user profile retrieval and management
   - name: Travel preferences
     description: The current user's preferences for hotel and package recommendations
+  - name: Recommendations
+    description: Ranked for the current traveler, with popular items as a fallback
   - name: Flights
     description: Flight search, filtering, comparison and airport lookup
   - name: Hotels
@@ -192,6 +194,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseUserPreference'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/recommendations/hotels:
+    get:
+      tags: [Recommendations]
+      summary: Recommend stored hotels to the current traveler
+      description: |
+        Returns ranked hotel cards without live prices or availability. Previously booked hotels
+        are excluded. With no usable preferences or history, popular hotels appear first.
+      operationId: getHotelRecommendations
+      parameters:
+        - $ref: '#/components/parameters/RecommendationLimit'
+      responses:
+        '200':
+          description: Ranked hotel cards, or an empty array when no hotels are eligible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseHotelRecommendations'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/recommendations/packages:
+    get:
+      tags: [Recommendations]
+      summary: Recommend active packages to the current traveler
+      description: |
+        Returns ranked package cards, excluding previous bookings and inactive packages.
+        With no usable preferences or history, popular packages appear first.
+      operationId: getPackageRecommendations
+      parameters:
+        - $ref: '#/components/parameters/RecommendationLimit'
+      responses:
+        '200':
+          description: Ranked package cards, or an empty array when no packages are eligible.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePackageRecommendations'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -1322,6 +1372,17 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
 
 components:
+  parameters:
+    RecommendationLimit:
+      name: limit
+      in: query
+      description: Maximum number of recommendations
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 5
+
   securitySchemes:
     bearerAuth:
       type: http
@@ -1609,6 +1670,74 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/UserPreferenceResponse'
+
+    RecommendationRank:
+      type: object
+      required: [id, personalised]
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Local hotel or package ID
+        personalised:
+          type: boolean
+          description: False for the popularity fallback.
+        score:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: Cosine similarity. Only present for personalised results.
+
+    HotelRecommendationResponse:
+      allOf:
+        - $ref: '#/components/schemas/RecommendationRank'
+        - type: object
+          required: [name, source, externalId, city, country]
+          properties:
+            name: { type: string }
+            source: { type: string }
+            externalId: { type: string }
+            city: { type: string }
+            country: { type: string }
+            stars: { type: integer, minimum: 1, maximum: 5 }
+            priceLevel: { type: integer, minimum: 1, maximum: 5 }
+            mainPhotoUrl: { type: string }
+            thumbnailUrl: { type: string }
+
+    PackageRecommendationResponse:
+      allOf:
+        - $ref: '#/components/schemas/RecommendationRank'
+        - type: object
+          required: [title, destination, durationDays, pricePerPerson, currency]
+          properties:
+            title: { type: string }
+            destination: { type: string }
+            durationDays: { type: integer, minimum: 1 }
+            pricePerPerson: { type: number }
+            currency: { type: string, pattern: '^[A-Z]{3}$' }
+
+    ApiResponseHotelRecommendations:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/HotelRecommendationResponse'
+
+    ApiResponsePackageRecommendations:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/PackageRecommendationResponse'
 
     UserResponse:
       type: object

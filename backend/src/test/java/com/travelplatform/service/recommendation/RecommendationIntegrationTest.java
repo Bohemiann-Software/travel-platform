@@ -15,12 +15,14 @@ import com.travelplatform.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -33,12 +35,18 @@ import java.util.UUID;
 import static com.travelplatform.entity.BookingStatus.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:recommendations;MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 @WithMockUser(username = "me@example.org")
 @Transactional
 class RecommendationIntegrationTest {
+    @Autowired private MockMvc mvc;
     @Autowired private RecommendationService service;
     @Autowired private HotelRepository hotels;
     @Autowired private UserRepository users;
@@ -134,8 +142,7 @@ class RecommendationIntegrationTest {
         assertThat(service.recommendHotels(1)).containsExactly(new Recommendation(popular, 1, false));
     }
 
-    @Test
-    void optionalPackageCatalogSupportsPopularityAmenitiesAndBookingHistory() {
+    private void createPackageTables() {
         // Minimal D-04 fixtures in this test's private H2 database until its migration is merged.
         db.sql("""
                 CREATE TABLE IF NOT EXISTS packages (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -145,6 +152,11 @@ class RecommendationIntegrationTest {
         db.sql("""
                 CREATE TABLE IF NOT EXISTS package_hotels (package_id BIGINT, hotel_id BIGINT, nights SMALLINT)
                 """).update();
+    }
+
+    @Test
+    void optionalPackageCatalogSupportsPopularityAmenitiesAndBookingHistory() {
+        createPackageTables();
         long me = account("me");
         long other = account("other");
         long hotel = hotel("Paris", 4, pool());
@@ -171,6 +183,39 @@ class RecommendationIntegrationTest {
         reload();
         assertThat(service.recommendPackages()).extracting(Recommendation::id).containsExactly(popular);
         assertThat(service.recommendHotels()).extracting(Recommendation::id).containsExactly(hotel, stay, secondHotel);
+    }
+
+    @Test
+    void packageCardsReflectPreferenceChangesAndOmitInactiveTrips() throws Exception {
+        createPackageTables();
+        long me = account("me");
+        long popular = trip("Rome", true);
+        long match = trip("Paris", true);
+        trip("Oslo", false);
+        book(account("other"), COMPLETED, null, popular, null);
+        reload();
+        mvc.perform(get("/api/v1/recommendations/packages"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(2)))
+                .andExpect(jsonPath("$.data[0].id").value(popular))
+                .andExpect(jsonPath("$.data[0].title").value("Rome"))
+                .andExpect(jsonPath("$.data[0].destination").value("Rome"))
+                .andExpect(jsonPath("$.data[0].durationDays").value(3))
+                .andExpect(jsonPath("$.data[0].pricePerPerson").value(300))
+                .andExpect(jsonPath("$.data[0].currency").value("EUR"))
+                .andExpect(jsonPath("$.data[0].personalised").value(false))
+                .andExpect(jsonPath("$.data[0].score").doesNotExist());
+
+        var preference = new UserPreference(me);
+        preference.replace(null, null, Set.of("Paris"), Set.of(), Instant.now());
+        preferences.save(preference);
+        reload();
+        mvc.perform(get("/api/v1/recommendations/packages").param("limit", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(1)))
+                .andExpect(jsonPath("$.data[0].id").value(match))
+                .andExpect(jsonPath("$.data[0].personalised").value(true))
+                .andExpect(jsonPath("$.data[0].score").isNumber());
     }
 
     private long account(String name) {

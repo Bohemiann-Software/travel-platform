@@ -35,8 +35,8 @@ public class RecommendationRepository {
                 .getResultList();
     }
 
-    public record PackageRow(long id, String destination, BigDecimal pricePerPerson,
-                             int durationDays, boolean active, Long hotelId) {}
+    public record PackageRow(long id, String title, String destination, BigDecimal pricePerPerson,
+                             String currency, int durationDays, boolean active, Long hotelId) {}
 
     /** The D-04 migration may be pending. An absent catalog must not prevent hotel recommendations. */
     public List<PackageRow> packages() {
@@ -49,7 +49,7 @@ public class RecommendationRepository {
         }
         // Inactive packages still describe past trips. The ranker excludes them from new offers.
         return db.sql("""
-                SELECT p.id, p.destination, p.price_per_person, p.duration_days, p.active, ph.hotel_id
+                SELECT p.id, p.title, p.destination, p.price_per_person, p.currency, p.duration_days, p.active, ph.hotel_id
                 FROM packages p LEFT JOIN package_hotels ph ON ph.package_id = p.id
                 """).query(PackageRow.class).list();
     }

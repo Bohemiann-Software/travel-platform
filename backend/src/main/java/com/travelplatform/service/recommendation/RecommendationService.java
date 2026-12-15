@@ -1,5 +1,7 @@
 package com.travelplatform.service.recommendation;
 
+import com.travelplatform.dto.response.HotelRecommendationResponse;
+import com.travelplatform.dto.response.PackageRecommendationResponse;
 import com.travelplatform.entity.Amenity;
 import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingItemType;
@@ -30,18 +32,52 @@ public class RecommendationService {
     private final RecommendationRepository repository;
     private final Recommender engine = new Recommender();
 
+    // Keep the rows already read for ranking so the API needs no per-item database lookups.
+    private record Ranking<T>(List<Recommendation> results, Map<Long, T> items) {}
+
+    public List<HotelRecommendationResponse> hotelCards(int limit) {
+        var ranking = rankHotels(limit);
+        return ranking.results().stream().map(result -> {
+            Hotel hotel = ranking.items().get(result.id());
+            return new HotelRecommendationResponse(result.id(), hotel.getName(), hotel.getSource(),
+                    hotel.getExternalId(), hotel.getCity(), hotel.getCountry(), hotel.getStars(),
+                    hotel.getPriceLevel(), hotel.getMainPhotoUrl(), hotel.getThumbnailUrl(),
+                    result.personalised(), similarity(result));
+        }).toList();
+    }
+
+    public List<PackageRecommendationResponse> packageCards(int limit) {
+        var ranking = rankPackages(limit);
+        return ranking.results().stream().map(result -> {
+            PackageRow trip = ranking.items().get(result.id());
+            return new PackageRecommendationResponse(result.id(), trip.title(), trip.destination(),
+                    trip.durationDays(), trip.pricePerPerson(), trip.currency(), result.personalised(), similarity(result));
+        }).toList();
+    }
+
+    private static Double similarity(Recommendation result) {
+        // Fallback scores are internal booking counts, not similarity values.
+        return result.personalised() ? result.score() : null;
+    }
+
     public List<Recommendation> recommendHotels() {
         return recommendHotels(Recommender.DEFAULT_LIMIT);
     }
 
     public List<Recommendation> recommendHotels(int limit) {
+        return rankHotels(limit).results();
+    }
+
+    private Ranking<Hotel> rankHotels(int limit) {
         long userId = currentUser.currentUserId();
         var history = repository.history(userId);
-        var hotels = new HotelIndex(repository.hotels());
+        var rows = repository.hotels();
+        var hotels = new HotelIndex(rows);
         Map<Long, PackageFeatures> packages = history.stream().anyMatch(b -> b.getItemType() == BookingItemType.PACKAGE)
                 ? packageFeatures(repository.packages(), hotels) : Map.of();
         var profile = profile(userId, history, hotels, packages);
-        return engine.recommendHotels(profile, List.copyOf(hotels.byId.values()), repository::hotelPopularity, limit);
+        var ranked = engine.recommendHotels(profile, List.copyOf(hotels.byId.values()), repository::hotelPopularity, limit);
+        return new Ranking<>(ranked, rows.stream().collect(Collectors.toMap(Hotel::getId, hotel -> hotel)));
     }
 
     public List<Recommendation> recommendPackages() {
@@ -49,15 +85,21 @@ public class RecommendationService {
     }
 
     public List<Recommendation> recommendPackages(int limit) {
+        return rankPackages(limit).results();
+    }
+
+    private Ranking<PackageRow> rankPackages(int limit) {
         long userId = currentUser.currentUserId();
         var rows = repository.packages();
         if (rows.isEmpty()) {
-            return List.of();
+            return new Ranking<>(List.of(), Map.of());
         }
         var hotels = new HotelIndex(repository.hotels());
         var packages = packageFeatures(rows, hotels);
         var profile = profile(userId, repository.history(userId), hotels, packages);
-        return engine.recommendPackages(profile, List.copyOf(packages.values()), repository::packagePopularity, limit);
+        var ranked = engine.recommendPackages(profile, List.copyOf(packages.values()), repository::packagePopularity, limit);
+        // A multi-hotel package has one row per hotel, with the same package details on every row.
+        return new Ranking<>(ranked, rows.stream().collect(Collectors.toMap(PackageRow::id, p -> p, (a, b) -> a)));
     }
 
     private UserProfile profile(long userId, List<Booking> history, HotelIndex hotels,
