@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -34,7 +35,7 @@ public record UserProfile(Set<String> preferredCities, Integer budgetLevel, Trav
 
     /** Build an immutable snapshot from already loaded data. Repeat bookings contribute once per stay. */
     public static UserProfile from(long userId, UserPreference preference, List<Booking> bookings,
-                                   Map<Long, HotelFeatures> hotels, Map<Long, PackageFeatures> packages) {
+                                   Function<Booking, HotelFeatures> hotelLookup, Map<Long, PackageFeatures> packages) {
         if (preference != null && !Objects.equals(preference.getUserId(), userId)) {
             throw new IllegalArgumentException("Preferences belong to another user");
         }
@@ -45,8 +46,8 @@ public record UserProfile(Set<String> preferredCities, Integer budgetLevel, Trav
                     || (booking.getStatus() != BookingStatus.CONFIRMED && booking.getStatus() != BookingStatus.COMPLETED)) {
                 continue;
             }
-            if (booking.getItemType() == BookingItemType.HOTEL && booking.getHotelId() != null) {
-                HotelFeatures hotel = hotels.get(booking.getHotelId());
+            if (booking.getItemType() == BookingItemType.HOTEL) {
+                HotelFeatures hotel = hotelLookup.apply(booking);
                 if (hotel != null) {
                     stays.add(hotel);
                 }

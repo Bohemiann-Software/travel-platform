@@ -20,11 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class UserProfileTest {
-    private final HotelFeatures hotel = new HotelFeatures(1, "Rome", 2, 3, Set.of("WIFI"));
+    private final HotelFeatures hotel = new HotelFeatures(1L, "Rome", 2, 3, Set.of("WIFI"));
     private final PackageFeatures trip = new PackageFeatures(1, "Oslo", BigDecimal.TEN, 4, Set.of(), true);
 
     private UserProfile profile(UserPreference preference, Booking... history) {
-        return UserProfile.from(7L, preference, List.of(history), Map.of(1L, hotel), Map.of(1L, trip));
+        return UserProfile.from(7L, preference, List.of(history),
+                booking -> hotel.id().equals(booking.getHotelId()) ? hotel : null, Map.of(1L, trip));
     }
 
     @Test

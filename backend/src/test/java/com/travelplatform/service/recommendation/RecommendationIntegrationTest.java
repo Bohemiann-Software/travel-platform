@@ -1,0 +1,212 @@
+package com.travelplatform.service.recommendation;
+
+import com.travelplatform.entity.Amenity;
+import com.travelplatform.entity.Booking;
+import com.travelplatform.entity.BookingItemType;
+import com.travelplatform.entity.BookingStatus;
+import com.travelplatform.entity.Hotel;
+import com.travelplatform.entity.User;
+import com.travelplatform.entity.UserPreference;
+import com.travelplatform.repository.AmenityRepository;
+import com.travelplatform.repository.BookingRepository;
+import com.travelplatform.repository.HotelRepository;
+import com.travelplatform.repository.UserPreferenceRepository;
+import com.travelplatform.repository.UserRepository;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import static com.travelplatform.entity.BookingStatus.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:recommendations;MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
+@ActiveProfiles("test")
+@WithMockUser(username = "me@example.org")
+@Transactional
+class RecommendationIntegrationTest {
+    @Autowired private RecommendationService service;
+    @Autowired private HotelRepository hotels;
+    @Autowired private UserRepository users;
+    @Autowired private BookingRepository bookings;
+    @Autowired private UserPreferenceRepository preferences;
+    @Autowired private AmenityRepository amenities;
+    @Autowired private EntityManager em;
+    @Autowired private JdbcClient db;
+
+    @Test
+    @WithAnonymousUser
+    void requiresAnAuthenticatedAccountEvenForEmptyCatalogs() {
+        assertThatThrownBy(service::recommendHotels).isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+        assertThatThrownBy(service::recommendPackages).isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+    }
+
+    @Test
+    void emptyCatalogsReturnEmptyLists() {
+        account("me");
+        assertThat(service.recommendHotels()).isEmpty();
+        assertThat(service.recommendPackages()).isEmpty();
+    }
+
+    @Test
+    void popularityCountsOnlySuccessfulBookingsAndKeepsHotelAndPackageIdsSeparate() {
+        account("me");
+        long other = account("other");
+        long first = hotel("Paris", 5);
+        long popular = hotel("Rome", 2);
+        book(other, CONFIRMED, popular, null, null);
+        book(other, COMPLETED, popular, null, null);
+        book(other, COMPLETED, first, null, null);
+        book(other, CANCELLED, first, null, null);
+        book(other, EXPIRED, first, null, null);
+        book(other, PENDING_PAYMENT, first, null, null);
+        book(other, COMPLETED, null, first, null);
+        reload();
+
+        assertThat(service.recommendHotels()).containsExactly(
+                new Recommendation(popular, 2, false), new Recommendation(first, 1, false));
+    }
+
+    @Test
+    void personalizesFromOwnHistoryAndExcludesOnlyPreviouslyBookedHotels() {
+        long me = account("me");
+        long stayed = hotel("Rome", 4);
+        long similar = hotel("Rome", 4);
+        long other = hotel("Paris", 5);
+        book(me, CONFIRMED, stayed, null, null);
+        book(me, CANCELLED, similar, null, null);
+        book(account("other"), COMPLETED, other, null, null);
+        reload();
+        var ranked = service.recommendHotels();
+        assertThat(ranked).extracting(Recommendation::id).containsExactly(similar, other);
+        assertThat(ranked).allMatch(Recommendation::personalised);
+        assertThat(ranked.get(0).score()).isEqualTo(1);
+    }
+
+    @Test
+    void externalHotelHistoryUsesProviderAndExternalIdOrJustTheSnapshotCity() {
+        long me = account("me");
+        long stored = hotel("Rome", 4);
+        long another = hotel("Rome", 4);
+        long paris = hotel("Paris", 4);
+        book(me, COMPLETED, null, null, Map.of("source", "LOCAL", "externalId", hotels.findById(stored)
+                .orElseThrow().getExternalId()));
+        book(me, CONFIRMED, null, null, Map.of("source", "OTHER", "externalId", hotels.findById(another)
+                .orElseThrow().getExternalId(), "city", "Paris"));
+        reload();
+        var ranked = service.recommendHotels();
+        assertThat(ranked).extracting(Recommendation::id).containsExactlyInAnyOrder(another, paris);
+        assertThat(ranked.get(0).score()).isEqualTo(ranked.get(1).score());
+        assertThat(ranked).allMatch(Recommendation::personalised);
+    }
+
+    @Test
+    void savedAmenitiesWorkWithoutHistoryAndClearingThemRestoresPopularity() {
+        long me = account("me");
+        var pool = pool();
+        long popular = hotel("Rome", 5);
+        long match = hotel("Paris", 3, pool);
+        book(account("other"), COMPLETED, popular, null, null);
+        var preference = new UserPreference(me);
+        preference.replace(null, null, Set.of(), Set.of(pool), Instant.now());
+        preferences.save(preference);
+        reload();
+        assertThat(service.recommendHotels(1)).singleElement().satisfies(r -> {
+            assertThat(r.id()).isEqualTo(match);
+            assertThat(r.personalised()).isTrue();
+        });
+        preferences.findById(me).orElseThrow().replace(null, null, Set.of(), Set.of(), Instant.now());
+        reload();
+        assertThat(service.recommendHotels(1)).containsExactly(new Recommendation(popular, 1, false));
+    }
+
+    @Test
+    void optionalPackageCatalogSupportsPopularityAmenitiesAndBookingHistory() {
+        // Minimal D-04 fixtures in this test's private H2 database until its migration is merged.
+        db.sql("""
+                CREATE TABLE IF NOT EXISTS packages (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                  title VARCHAR(160), destination VARCHAR(120), duration_days SMALLINT,
+                  price_per_person NUMERIC(10,2), currency CHAR(3), active BOOLEAN)
+                """).update();
+        db.sql("""
+                CREATE TABLE IF NOT EXISTS package_hotels (package_id BIGINT, hotel_id BIGINT, nights SMALLINT)
+                """).update();
+        long me = account("me");
+        long other = account("other");
+        long hotel = hotel("Paris", 4, pool());
+        long secondHotel = hotel("Rome", 4);
+        long popular = trip("Rome", true);
+        long poolTrip = trip("Paris", true);
+        long inactive = trip("Oslo", false);
+        db.sql("INSERT INTO package_hotels(package_id,hotel_id,nights) VALUES (?,?,1),(?,?,1)")
+                .params(poolTrip, secondHotel, poolTrip, hotel).update();
+        book(other, COMPLETED, null, popular, null);
+        book(other, CONFIRMED, null, inactive, null);
+        book(other, CANCELLED, null, poolTrip, null);
+        reload();
+        assertThat(service.recommendPackages()).containsExactly(
+                new Recommendation(popular, 1, false), new Recommendation(poolTrip, 0, false));
+        // Only amenities overlap. The two package destinations are otherwise equally good matches.
+        long stay = hotel("Berlin", 4, pool());
+        book(me, CONFIRMED, stay, null, null);
+        reload();
+        assertThat(service.recommendPackages(1)).extracting(Recommendation::id).containsExactly(poolTrip);
+        // Remove the hotel signal so the next hotel ranking must come from the package alone.
+        db.sql("UPDATE bookings SET status = 'CANCELLED' WHERE user_id = ? AND hotel_id = ?").params(me, stay).update();
+        book(me, CONFIRMED, null, poolTrip, null);
+        reload();
+        assertThat(service.recommendPackages()).extracting(Recommendation::id).containsExactly(popular);
+        assertThat(service.recommendHotels()).extracting(Recommendation::id).containsExactly(hotel, stay, secondHotel);
+    }
+
+    private long account(String name) {
+        return users.save(User.builder().email(name + "@example.org").passwordHash("x")
+                .firstName(name).lastName("Test").build()).getId();
+    }
+
+    private Amenity pool() {
+        return amenities.findByCode("POOL").orElseGet(() ->
+                amenities.save(Amenity.builder().code("POOL").name("Pool").build()));
+    }
+
+    private long hotel(String city, int stars, Amenity... features) {
+        return hotels.save(Hotel.builder().source("LOCAL").externalId(UUID.randomUUID().toString())
+                .city(city).name(city).country("Test").stars((short) stars).amenities(Set.of(features)).build()).getId();
+    }
+
+    private long trip(String city, boolean active) {
+        db.sql("""
+                INSERT INTO packages (title,destination,duration_days,price_per_person,currency,active)
+                VALUES (?,?,3,300,'EUR',?)
+                """).params(city, city, active).update();
+        return db.sql("SELECT id FROM packages WHERE title = ?").param(city).query(Long.class).single();
+    }
+
+    private void book(long userId, BookingStatus status, Long hotelId, Long packageId, Map<String, Object> snapshot) {
+        bookings.save(Booking.builder().bookingNumber(UUID.randomUUID().toString().substring(0, 12))
+                .userId(userId).status(status).hotelId(hotelId).packageId(packageId).snapshotDetails(snapshot)
+                .itemType(packageId == null ? BookingItemType.HOTEL : BookingItemType.PACKAGE)
+                .travelerCount((short) 1).serviceStartDate(LocalDate.of(2026, 11, 1))
+                .serviceEndDate(LocalDate.of(2026, 11, 4)).totalAmount(BigDecimal.TEN).currency("EUR")
+                .expiresAt(Instant.parse("2026-10-01T00:00:00Z")).build());
+    }
+
+    private void reload() {
+        em.flush();
+        em.clear();
+    }
+}

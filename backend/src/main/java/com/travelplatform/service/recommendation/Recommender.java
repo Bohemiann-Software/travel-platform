@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
@@ -57,11 +58,20 @@ public final class Recommender {
 
     public List<Recommendation> recommendHotels(UserProfile user, List<HotelFeatures> candidates,
                                                 Map<Long, Double> popularity, int limit) {
+        return recommendHotels(user, candidates, () -> popularity, limit);
+    }
+
+    List<Recommendation> recommendHotels(UserProfile user, List<HotelFeatures> candidates,
+                                          Supplier<Map<Long, Double>> fallback, int limit) {
         if (limit <= 0 || candidates.isEmpty()) {
             return List.of();
         }
         Set<Long> booked = ids(user.bookedHotels(), HotelFeatures::id);
-        List<HotelFeatures> open = candidates.stream().filter(h -> !booked.contains(h.id())).toList();
+        List<HotelFeatures> open = candidates.stream()
+                .filter(h -> h.id() != null && !booked.contains(h.id())).toList();
+        if (open.isEmpty()) {
+            return List.of();
+        }
 
         Map<Block, Map<String, Double>> history = new EnumMap<>(Block.class);
         user.bookedHotels().forEach(h -> addToHistory(history, hotelBlocks(h)));
@@ -69,6 +79,7 @@ public final class Recommender {
         Map<String, Double> userVector = userVector(user, history);
 
         if (userVector.isEmpty()) {
+            Map<Long, Double> popularity = fallback.get();
             Comparator<HotelFeatures> order = Comparator
                     .comparingDouble((HotelFeatures h) -> popularity.getOrDefault(h.id(), 0.0)).reversed()
                     .thenComparing(HotelFeatures::stars, Comparator.nullsLast(Comparator.reverseOrder()))
@@ -81,6 +92,11 @@ public final class Recommender {
 
     public List<Recommendation> recommendPackages(UserProfile user, List<PackageFeatures> candidates,
                                                   Map<Long, Double> popularity, int limit) {
+        return recommendPackages(user, candidates, () -> popularity, limit);
+    }
+
+    List<Recommendation> recommendPackages(UserProfile user, List<PackageFeatures> candidates,
+                                            Supplier<Map<Long, Double>> fallback, int limit) {
         if (limit <= 0 || candidates.isEmpty()) {
             return List.of();
         }
@@ -98,6 +114,7 @@ public final class Recommender {
         Map<String, Double> userVector = userVector(user, history);
 
         if (userVector.isEmpty()) {
+            Map<Long, Double> popularity = fallback.get();
             Comparator<PackageFeatures> order = Comparator
                     .comparingDouble((PackageFeatures p) -> popularity.getOrDefault(p.id(), 0.0)).reversed()
                     .thenComparingLong(PackageFeatures::id);
