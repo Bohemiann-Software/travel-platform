@@ -2,9 +2,12 @@ package com.travelplatform.mapper;
 
 import com.travelplatform.dto.response.HotelSummaryResponse;
 import com.travelplatform.dto.response.PackageResponse;
+import com.travelplatform.dto.response.RatingResponse;
+import com.travelplatform.entity.Activity;
 import com.travelplatform.entity.TravelPackage;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Set;
 
@@ -28,5 +31,37 @@ class PackageMapperTest {
         assertThat(response.getHotels())
                 .extracting(PackageResponse.Hotel::getName)
                 .containsExactly("Istanbul Grand Hotel");
+    }
+
+    @Test
+    void mapsActivityCatalogDetailsAndOurRatingIntoPackageResponse() {
+        TravelPackage travelPackage = TravelPackage.builder()
+                .id(1L)
+                .activities(Set.of(new TravelPackage.PackageActivity(12L, (short) 2)))
+                .build();
+        Activity activity = new Activity();
+        activity.setId(12L);
+        activity.setName("Bosphorus Cruise");
+        activity.setCity("Istanbul");
+        activity.setDescription("A guided cruise");
+        activity.setDurationMinutes(90);
+        activity.setPrice(new BigDecimal("35.00"));
+        activity.setCurrency("EUR");
+        RatingResponse rating = RatingResponse.builder().average(4.5).count(2).build();
+
+        PackageResponse response = new PackageMapper().toResponse(
+                travelPackage, Map.of(), Map.of(12L, activity), rating);
+
+        assertThat(response.getOurRating().getAverage()).isEqualTo(4.5);
+        assertThat(response.getOurRating().getCount()).isEqualTo(2);
+        assertThat(response.getActivities()).singleElement().satisfies(item -> {
+            assertThat(item.getName()).isEqualTo("Bosphorus Cruise");
+            assertThat(item.getCity()).isEqualTo("Istanbul");
+            assertThat(item.getDescription()).isEqualTo("A guided cruise");
+            assertThat(item.getDayNumber()).isEqualTo((short) 2);
+            assertThat(item.getDurationMinutes()).isEqualTo(90);
+            assertThat(item.getPrice()).isEqualByComparingTo("35.00");
+            assertThat(item.getCurrency()).isEqualTo("EUR");
+        });
     }
 }

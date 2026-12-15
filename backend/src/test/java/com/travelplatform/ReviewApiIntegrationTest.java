@@ -6,10 +6,14 @@ import com.travelplatform.config.JwtUtils;
 import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.entity.BookingStatus;
+import com.travelplatform.entity.Activity;
 import com.travelplatform.entity.Hotel;
+import com.travelplatform.entity.TravelPackage;
 import com.travelplatform.entity.User;
+import com.travelplatform.repository.ActivityRepository;
 import com.travelplatform.repository.BookingRepository;
 import com.travelplatform.repository.HotelRepository;
+import com.travelplatform.repository.TravelPackageRepository;
 import com.travelplatform.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -61,6 +66,12 @@ class ReviewApiIntegrationTest {
 
     @Autowired
     private HotelRepository hotelRepository;
+
+    @Autowired
+    private ActivityRepository activityRepository;
+
+    @Autowired
+    private TravelPackageRepository travelPackageRepository;
 
     @Autowired
     private JwtUtils jwtUtils;
@@ -178,6 +189,48 @@ class ReviewApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content.length()").value(1))
                 .andExpect(jsonPath("$.data.rating.average").value(3.0));
+    }
+
+    @Test
+    @DisplayName("package details include activity catalog data and the published review average")
+    void packageDetail_includesActivityAndPublishedRating() throws Exception {
+        Account elif = traveler("Elif", "Kaya");
+        Activity activity = new Activity();
+        activity.setName("Bosphorus Cruise");
+        activity.setCity("Istanbul");
+        activity.setDescription("A guided cruise");
+        activity.setDurationMinutes(90);
+        activity.setPrice(new BigDecimal("35.00"));
+        activity.setCurrency("EUR");
+        Activity savedActivity = activityRepository.saveAndFlush(activity);
+
+        TravelPackage travelPackage = TravelPackage.builder()
+                .title("Istanbul Escape")
+                .destination("Istanbul")
+                .durationDays((short) 3)
+                .pricePerPerson(new BigDecimal("499.00"))
+                .currency("EUR")
+                .active(true)
+                .activities(new LinkedHashSet<>(List.of(
+                        new TravelPackage.PackageActivity(savedActivity.getId(), (short) 2))))
+                .build();
+        TravelPackage savedPackage = travelPackageRepository.saveAndFlush(travelPackage);
+        createReview(elif, booking(elif, BookingItemType.PACKAGE, BookingStatus.COMPLETED,
+                null, savedPackage.getId()), 4, "Great trip");
+
+        mockMvc.perform(get("/api/v1/packages/{id}", savedPackage.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.ourRating.average").value(4.0))
+                .andExpect(jsonPath("$.data.ourRating.count").value(1))
+                .andExpect(jsonPath("$.data.activities[0].activityId").value(savedActivity.getId()))
+                .andExpect(jsonPath("$.data.activities[0].name").value("Bosphorus Cruise"))
+                .andExpect(jsonPath("$.data.activities[0].city").value("Istanbul"))
+                .andExpect(jsonPath("$.data.activities[0].dayNumber").value(2));
+
+        mockMvc.perform(get("/api/v1/packages"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].ourRating.average").value(4.0))
+                .andExpect(jsonPath("$.data[0].activities[0].name").value("Bosphorus Cruise"));
     }
 
     @Test

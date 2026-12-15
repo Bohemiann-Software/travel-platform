@@ -3,10 +3,14 @@ package com.travelplatform.service;
 import com.travelplatform.dto.request.PackageRequest;
 import com.travelplatform.dto.response.HotelSummaryResponse;
 import com.travelplatform.dto.response.PackageResponse;
+import com.travelplatform.dto.response.RatingResponse;
+import com.travelplatform.entity.ReviewStatus;
 import com.travelplatform.entity.TravelPackage;
 import com.travelplatform.exception.BadRequestException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.PackageMapper;
+import com.travelplatform.repository.ActivityRepository;
+import com.travelplatform.repository.ReviewRepository;
 import com.travelplatform.repository.TravelPackageRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +49,12 @@ class PackageServiceTest {
     @Mock
     private HotelService hotelService;
 
+    @Mock
+    private ActivityRepository activityRepository;
+
+    @Mock
+    private ReviewRepository reviewRepository;
+
     @InjectMocks
     private PackageService packageService;
 
@@ -69,12 +79,15 @@ class PackageServiceTest {
     void searchNormalizesFiltersAndReturnsMappedPackages() {
         when(travelPackageRepository.findByActiveTrueOrderByTitleAsc())
                 .thenReturn(List.of(travelPackage));
-        when(packageMapper.toResponse(travelPackage)).thenReturn(response);
+        when(reviewRepository.aggregatesForPackages(Set.of(1L), ReviewStatus.PUBLISHED)).thenReturn(List.of());
+        when(packageMapper.toResponse(eq(travelPackage), anyMap(), anyMap(), any(RatingResponse.class)))
+                .thenReturn(response);
 
         List<PackageResponse> result = packageService.search(" Istanbul ", " Getaway ");
 
         assertThat(result).containsExactly(response);
         verify(travelPackageRepository).findByActiveTrueOrderByTitleAsc();
+        verify(reviewRepository).aggregatesForPackages(Set.of(1L), ReviewStatus.PUBLISHED);
     }
 
     @Test
@@ -95,15 +108,34 @@ class PackageServiceTest {
                 .build();
         when(travelPackageRepository.findByIdAndActiveTrue(1L)).thenReturn(Optional.of(travelPackage));
         when(hotelService.getStoredHotel(7L)).thenReturn(hotel);
-        when(packageMapper.toResponse(eq(travelPackage), anyMap()))
+        when(reviewRepository.aggregateForPackage(1L, ReviewStatus.PUBLISHED)).thenReturn(aggregate(4.5, 2L));
+        when(packageMapper.toResponse(eq(travelPackage), anyMap(), anyMap(), any(RatingResponse.class)))
                 .thenAnswer(invocation -> {
                     Map<Long, HotelSummaryResponse> hotelDetails = invocation.getArgument(1);
                     assertThat(hotelDetails).containsEntry(7L, hotel);
+                    RatingResponse rating = invocation.getArgument(3);
+                    assertThat(rating.getAverage()).isEqualTo(4.5);
+                    assertThat(rating.getCount()).isEqualTo(2);
                     return response;
                 });
 
         assertThat(packageService.getById(1L)).isSameAs(response);
         verify(hotelService).getStoredHotel(7L);
+    }
+
+    @Test
+    void searchReturnsNoRatingWhenPackageHasNoPublishedReviews() {
+        when(travelPackageRepository.findByActiveTrueOrderByTitleAsc()).thenReturn(List.of(travelPackage));
+        when(reviewRepository.aggregatesForPackages(Set.of(1L), ReviewStatus.PUBLISHED)).thenReturn(List.of());
+        when(packageMapper.toResponse(eq(travelPackage), anyMap(), anyMap(), any(RatingResponse.class)))
+                .thenAnswer(invocation -> {
+                    RatingResponse rating = invocation.getArgument(3);
+                    assertThat(rating.getAverage()).isNull();
+                    assertThat(rating.getCount()).isZero();
+                    return response;
+                });
+
+        assertThat(packageService.search(null, null)).containsExactly(response);
     }
 
     @Test
@@ -140,5 +172,24 @@ class PackageServiceTest {
 
         assertThat(travelPackage.isActive()).isFalse();
         verify(travelPackageRepository).save(travelPackage);
+    }
+
+    private static ReviewRepository.TargetRatingAggregate aggregate(double average, long count) {
+        return new ReviewRepository.TargetRatingAggregate() {
+            @Override
+            public Long getTargetId() {
+                return 1L;
+            }
+
+            @Override
+            public Double getAverage() {
+                return average;
+            }
+
+            @Override
+            public Long getReviewCount() {
+                return count;
+            }
+        };
     }
 }

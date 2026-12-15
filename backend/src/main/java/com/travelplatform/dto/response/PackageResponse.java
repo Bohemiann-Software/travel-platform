@@ -21,6 +21,7 @@ public class PackageResponse {
     private String flightOrigin;
     private String flightDestination;
     private String airline;
+    private RatingResponse ourRating;
     private List<Hotel> hotels;
     private List<Activity> activities;
 
@@ -37,6 +38,12 @@ public class PackageResponse {
     @Builder
     public static class Activity {
         private Long activityId;
+        private String name;
+        private String city;
+        private String description;
         private Short dayNumber;
+        private Integer durationMinutes;
+        private BigDecimal price;
+        private String currency;
     }
 }
