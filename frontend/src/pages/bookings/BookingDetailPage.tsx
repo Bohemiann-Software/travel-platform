@@ -1,0 +1,133 @@
+import { useCallback, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { getBooking } from '../../api/bookings'
+import {
+  Button,
+  Card,
+  ErrorMessage,
+  PageHeader,
+  PriceTag,
+  Skeleton,
+  StatusBadge,
+  SummaryRail,
+} from '../../components'
+import { useAsync } from '../../hooks/useAsync'
+import { bookingSubtitle, bookingTitle, formatDate, isPayable } from './booking-view'
+import { CancelBookingDialog } from './CancelBookingDialog'
+
+/** One booking of the signed-in traveller (WBS-6.2, FR-24, FR-25). */
+export function BookingDetailPage() {
+  const bookingId = Number(useParams().bookingId)
+  const { data: booking, error, reload } = useAsync(() => getBooking(bookingId), [bookingId])
+  const [cancelOpen, setCancelOpen] = useState(false)
+  // read once, so that rendering stays pure
+  const [openedAt] = useState(() => new Date())
+
+  const closeDialog = useCallback(() => setCancelOpen(false), [])
+  const afterCancel = () => {
+    setCancelOpen(false)
+    reload()
+  }
+
+  const back = (
+    <p>
+      <Link to="/bookings">My bookings</Link>
+    </p>
+  )
+
+  if (error) {
+    return (
+      <>
+        <PageHeader title="Booking" />
+        <ErrorMessage message={error} onRetry={reload} />
+        {back}
+      </>
+    )
+  }
+
+  // the old booking stays on screen while it is read again
+  if (!booking) {
+    return (
+      <>
+        <PageHeader title="Booking" />
+        <Skeleton lines={6} height={18} />
+      </>
+    )
+  }
+
+  const city = booking.snapshotDetails?.city
+  const room = bookingSubtitle(booking)
+
+  return (
+    <>
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        <Link to="/bookings">My bookings</Link> / Booking details
+      </nav>
+      <PageHeader
+        title={booking.bookingNumber}
+        subtitle={`${bookingTitle(booking)}${city ? `, ${city}` : ''}`}
+      />
+
+      <div className="hotel-detail">
+        <div className="hotel-detail__main">
+          <section aria-labelledby="stay">
+            <h2 id="stay">Your stay</h2>
+            <Card>
+              <dl className="booking-facts">
+                <dt>Dates</dt>
+                <dd>
+                  {formatDate(booking.serviceStartDate)} – {formatDate(booking.serviceEndDate)}
+                </dd>
+                {room ? (
+                  <>
+                    <dt>Room</dt>
+                    <dd>{room}</dd>
+                  </>
+                ) : null}
+                <dt>Travellers</dt>
+                <dd>{booking.travelerCount}</dd>
+                <dt>Created</dt>
+                <dd>{formatDate(booking.createdAt.slice(0, 10))}</dd>
+                {booking.cancelledAt ? (
+                  <>
+                    <dt>Cancelled on</dt>
+                    <dd>{formatDate(booking.cancelledAt.slice(0, 10))}</dd>
+                  </>
+                ) : null}
+              </dl>
+            </Card>
+          </section>
+        </div>
+
+        <aside className="hotel-detail__rail">
+          <SummaryRail
+            title="Your booking"
+            totalValue={<PriceTag amount={booking.totalAmount} currency={booking.currency} />}
+            action={
+              isPayable(booking, openedAt) ? (
+                <>
+                  <Link className="btn btn--primary btn--block" to={`/checkout/${booking.id}`}>
+                    Continue to checkout
+                  </Link>
+                  <p style={{ marginTop: 'var(--space-2)' }}>
+                    <Button variant="secondary" block onClick={() => setCancelOpen(true)}>
+                      Cancel booking
+                    </Button>
+                  </p>
+                </>
+              ) : null
+            }
+          >
+            <StatusBadge domain="booking" value={booking.status} />
+          </SummaryRail>
+        </aside>
+      </div>
+
+      <CancelBookingDialog
+        booking={cancelOpen ? booking : null}
+        onClose={closeDialog}
+        onDone={afterCancel}
+      />
+    </>
+  )
+}

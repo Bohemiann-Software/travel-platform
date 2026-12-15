@@ -41,6 +41,18 @@ public class User extends BaseEntity {
     @Column(name = "phone_number", length = 30)
     private String phoneNumber;
 
+    @Column(name = "identity_number", length = 32)
+    private String identityNumber;
+
+    @Column(name = "address", length = 255)
+    private String address;
+
+    @Column(name = "city", length = 100)
+    private String city;
+
+    @Column(name = "country", length = 100)
+    private String country;
+
     @Builder.Default
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
@@ -53,4 +65,17 @@ public class User extends BaseEntity {
             inverseJoinColumns = @JoinColumn(name = "role_id")
     )
     private Set<Role> roles = new HashSet<>();
+
+    /** Returns true when every buyer/billing field required by iyzico Checkout Form is filled in. */
+    public boolean hasCompletePaymentProfile() {
+        return hasText(phoneNumber)
+                && hasText(identityNumber)
+                && hasText(address)
+                && hasText(city)
+                && hasText(country);
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
 }

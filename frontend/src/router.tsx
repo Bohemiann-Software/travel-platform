@@ -2,6 +2,9 @@ import { Route, Routes } from 'react-router-dom'
 import { AdminLayout, AppLayout } from './components'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { RoleRoute } from './auth/RoleRoute'
+import { FlightComparePage } from './pages/flights/FlightComparePage'
+import { FlightDetailPage } from './pages/flights/FlightDetailPage'
+import { FlightSearchPage } from './pages/flights/FlightSearchPage'
 import { HomePage } from './pages/HomePage'
 import { HotelComparePage } from './pages/hotels/HotelComparePage'
 import { HotelDetailPage } from './pages/hotels/HotelDetailPage'
@@ -13,8 +16,6 @@ import {
   BookingDetailPage,
   BookingsPage,
   CheckoutPage,
-  FlightDetailPage,
-  FlightSearchPage,
   ForgotPasswordPage,
   PackageDetailPage,
   PackageListPage,
@@ -45,6 +46,7 @@ export function AppRoutes() {
         {/* public */}
         <Route path="/" element={<HomePage />} />
         <Route path="/flights" element={<FlightSearchPage />} />
+        <Route path="/flights/compare" element={<FlightComparePage />} />
         <Route path="/flights/:offerId" element={<FlightDetailPage />} />
         <Route path="/hotels" element={<HotelSearchPage />} />
         <Route path="/hotels/compare" element={<HotelComparePage />} />

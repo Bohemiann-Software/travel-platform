@@ -1,0 +1,70 @@
+/**
+ * Booking endpoints (WBS-6.1 / WBS-6.2).
+ *
+ * The API scopes every booking operation to the authenticated user.
+ */
+import { api } from './client'
+import type { BookingItemType, BookingStatus } from './types'
+
+/** What the traveller saw when booking. Every field is optional: the backend stores it as free JSON. */
+export interface BookingSnapshot {
+  hotelName?: string
+  city?: string
+  source?: string
+  externalId?: string
+  roomName?: string
+  boardType?: string
+  rooms?: number
+  nights?: number
+  nightlyAmount?: number
+  refundable?: boolean
+  fallbackData?: boolean
+  freeCancellationUntil?: string | null
+}
+
+export interface Booking {
+  id: number
+  bookingNumber: string
+  itemType: BookingItemType
+  hotelId: number | null
+  packageId: number | null
+  externalOfferId: string | null
+  status: BookingStatus
+  travelerCount: number
+  serviceStartDate: string
+  serviceEndDate: string
+  totalAmount: number
+  currency: string
+  snapshotDetails: BookingSnapshot | null
+  expiresAt: string
+  cancelledAt: string | null
+  createdAt: string
+}
+
+export interface CreateBookingRequest {
+  itemType: BookingItemType
+  hotelId?: number | null
+  externalOfferId: string
+  travelerCount: number
+  serviceStartDate: string
+  serviceEndDate: string
+  totalAmount: number
+  currency: string
+  snapshotDetails: BookingSnapshot
+}
+
+export function createBooking(request: CreateBookingRequest): Promise<Booking> {
+  return api.post<Booking>('/bookings', request, { auth: true })
+}
+
+export function getBooking(id: number): Promise<Booking> {
+  return api.get<Booking>(`/bookings/${id}`, { auth: true })
+}
+
+export function listBookings(): Promise<Booking[]> {
+  return api.get<Booking[]>('/bookings', { auth: true })
+}
+
+export function cancelBooking(id: number): Promise<Booking> {
+  return api.post<Booking>(`/bookings/${id}/cancel`, undefined, { auth: true })
+}

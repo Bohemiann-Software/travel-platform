@@ -1,0 +1,452 @@
+{
+ "airports": [
+  {
+   "code": "IST",
+   "name": "Istanbul Airport",
+   "city": "Istanbul",
+   "countryCode": "TR",
+   "timeZone": "Europe/Istanbul"
+  },
+  {
+   "code": "SAW",
+   "name": "Sabiha Gökçen International Airport",
+   "city": "Istanbul",
+   "countryCode": "TR",
+   "timeZone": "Europe/Istanbul"
+  },
+  {
+   "code": "ESB",
+   "name": "Esenboğa Airport",
+   "city": "Ankara",
+   "countryCode": "TR",
+   "timeZone": "Europe/Istanbul"
+  },
+  {
+   "code": "ADB",
+   "name": "Adnan Menderes Airport",
+   "city": "İzmir",
+   "countryCode": "TR",
+   "timeZone": "Europe/Istanbul"
+  },
+  {
+   "code": "AYT",
+   "name": "Antalya Airport",
+   "city": "Antalya",
+   "countryCode": "TR",
+   "timeZone": "Europe/Istanbul"
+  },
+  {
+   "code": "DLM",
+   "name": "Dalaman Airport",
+   "city": "Dalaman",
+   "countryCode": "TR",
+   "timeZone": "Europe/Istanbul"
+  },
+  {
+   "code": "BJV",
+   "name": "Milas-Bodrum Airport",
+   "city": "Bodrum",
+   "countryCode": "TR",
+   "timeZone": "Europe/Istanbul"
+  },
+  {
+   "code": "TZX",
+   "name": "Trabzon Airport",
+   "city": "Trabzon",
+   "countryCode": "TR",
+   "timeZone": "Europe/Istanbul"
+  },
+  {
+   "code": "LHR",
+   "name": "Heathrow Airport",
+   "city": "London",
+   "countryCode": "GB",
+   "timeZone": "Europe/London"
+  },
+  {
+   "code": "LGW",
+   "name": "Gatwick Airport",
+   "city": "London",
+   "countryCode": "GB",
+   "timeZone": "Europe/London"
+  },
+  {
+   "code": "STN",
+   "name": "Stansted Airport",
+   "city": "London",
+   "countryCode": "GB",
+   "timeZone": "Europe/London"
+  },
+  {
+   "code": "MAN",
+   "name": "Manchester Airport",
+   "city": "Manchester",
+   "countryCode": "GB",
+   "timeZone": "Europe/London"
+  },
+  {
+   "code": "EDI",
+   "name": "Edinburgh Airport",
+   "city": "Edinburgh",
+   "countryCode": "GB",
+   "timeZone": "Europe/London"
+  },
+  {
+   "code": "DUB",
+   "name": "Dublin Airport",
+   "city": "Dublin",
+   "countryCode": "IE",
+   "timeZone": "Europe/Dublin"
+  },
+  {
+   "code": "CDG",
+   "name": "Charles de Gaulle Airport",
+   "city": "Paris",
+   "countryCode": "FR",
+   "timeZone": "Europe/Paris"
+  },
+  {
+   "code": "ORY",
+   "name": "Orly Airport",
+   "city": "Paris",
+   "countryCode": "FR",
+   "timeZone": "Europe/Paris"
+  },
+  {
+   "code": "FRA",
+   "name": "Frankfurt Airport",
+   "city": "Frankfurt",
+   "countryCode": "DE",
+   "timeZone": "Europe/Berlin"
+  },
+  {
+   "code": "MUC",
+   "name": "Munich Airport",
+   "city": "Munich",
+   "countryCode": "DE",
+   "timeZone": "Europe/Berlin"
+  },
+  {
+   "code": "BER",
+   "name": "Berlin Brandenburg Airport",
+   "city": "Berlin",
+   "countryCode": "DE",
+   "timeZone": "Europe/Berlin"
+  },
+  {
+   "code": "DUS",
+   "name": "Düsseldorf Airport",
+   "city": "Düsseldorf",
+   "countryCode": "DE",
+   "timeZone": "Europe/Berlin"
+  },
+  {
+   "code": "HAM",
+   "name": "Hamburg Airport",
+   "city": "Hamburg",
+   "countryCode": "DE",
+   "timeZone": "Europe/Berlin"
+  },
+  {
+   "code": "AMS",
+   "name": "Schiphol Airport",
+   "city": "Amsterdam",
+   "countryCode": "NL",
+   "timeZone": "Europe/Amsterdam"
+  },
+  {
+   "code": "BRU",
+   "name": "Brussels Airport",
+   "city": "Brussels",
+   "countryCode": "BE",
+   "timeZone": "Europe/Brussels"
+  },
+  {
+   "code": "ZRH",
+   "name": "Zurich Airport",
+   "city": "Zurich",
+   "countryCode": "CH",
+   "timeZone": "Europe/Zurich"
+  },
+  {
+   "code": "GVA",
+   "name": "Geneva Airport",
+   "city": "Geneva",
+   "countryCode": "CH",
+   "timeZone": "Europe/Zurich"
+  },
+  {
+   "code": "VIE",
+   "name": "Vienna International Airport",
+   "city": "Vienna",
+   "countryCode": "AT",
+   "timeZone": "Europe/Vienna"
+  },
+  {
+   "code": "MAD",
+   "name": "Adolfo Suárez Madrid-Barajas Airport",
+   "city": "Madrid",
+   "countryCode": "ES",
+   "timeZone": "Europe/Madrid"
+  },
+  {
+   "code": "BCN",
+   "name": "Barcelona-El Prat Airport",
+   "city": "Barcelona",
+   "countryCode": "ES",
+   "timeZone": "Europe/Madrid"
+  },
+  {
+   "code": "AGP",
+   "name": "Málaga Airport",
+   "city": "Málaga",
+   "countryCode": "ES",
+   "timeZone": "Europe/Madrid"
+  },
+  {
+   "code": "PMI",
+   "name": "Palma de Mallorca Airport",
+   "city": "Palma de Mallorca",
+   "countryCode": "ES",
+   "timeZone": "Europe/Madrid"
+  },
+  {
+   "code": "LIS",
+   "name": "Humberto Delgado Airport",
+   "city": "Lisbon",
+   "countryCode": "PT",
+   "timeZone": "Europe/Lisbon"
+  },
+  {
+   "code": "OPO",
+   "name": "Francisco Sá Carneiro Airport",
+   "city": "Porto",
+   "countryCode": "PT",
+   "timeZone": "Europe/Lisbon"
+  },
+  {
+   "code": "FCO",
+   "name": "Leonardo da Vinci-Fiumicino Airport",
+   "city": "Rome",
+   "countryCode": "IT",
+   "timeZone": "Europe/Rome"
+  },
+  {
+   "code": "MXP",
+   "name": "Milan Malpensa Airport",
+   "city": "Milan",
+   "countryCode": "IT",
+   "timeZone": "Europe/Rome"
+  },
+  {
+   "code": "VCE",
+   "name": "Marco Polo Airport",
+   "city": "Venice",
+   "countryCode": "IT",
+   "timeZone": "Europe/Rome"
+  },
+  {
+   "code": "NAP",
+   "name": "Naples International Airport",
+   "city": "Naples",
+   "countryCode": "IT",
+   "timeZone": "Europe/Rome"
+  },
+  {
+   "code": "ATH",
+   "name": "Athens International Airport",
+   "city": "Athens",
+   "countryCode": "GR",
+   "timeZone": "Europe/Athens"
+  },
+  {
+   "code": "CPH",
+   "name": "Copenhagen Airport",
+   "city": "Copenhagen",
+   "countryCode": "DK",
+   "timeZone": "Europe/Copenhagen"
+  },
+  {
+   "code": "ARN",
+   "name": "Arlanda Airport",
+   "city": "Stockholm",
+   "countryCode": "SE",
+   "timeZone": "Europe/Stockholm"
+  },
+  {
+   "code": "OSL",
+   "name": "Oslo Airport",
+   "city": "Oslo",
+   "countryCode": "NO",
+   "timeZone": "Europe/Oslo"
+  },
+  {
+   "code": "HEL",
+   "name": "Helsinki Airport",
+   "city": "Helsinki",
+   "countryCode": "FI",
+   "timeZone": "Europe/Helsinki"
+  },
+  {
+   "code": "WAW",
+   "name": "Chopin Airport",
+   "city": "Warsaw",
+   "countryCode": "PL",
+   "timeZone": "Europe/Warsaw"
+  },
+  {
+   "code": "PRG",
+   "name": "Václav Havel Airport",
+   "city": "Prague",
+   "countryCode": "CZ",
+   "timeZone": "Europe/Prague"
+  },
+  {
+   "code": "BUD",
+   "name": "Budapest Ferenc Liszt Airport",
+   "city": "Budapest",
+   "countryCode": "HU",
+   "timeZone": "Europe/Budapest"
+  },
+  {
+   "code": "OTP",
+   "name": "Henri Coandă Airport",
+   "city": "Bucharest",
+   "countryCode": "RO",
+   "timeZone": "Europe/Bucharest"
+  },
+  {
+   "code": "SOF",
+   "name": "Sofia Airport",
+   "city": "Sofia",
+   "countryCode": "BG",
+   "timeZone": "Europe/Sofia"
+  },
+  {
+   "code": "BEG",
+   "name": "Nikola Tesla Airport",
+   "city": "Belgrade",
+   "countryCode": "RS",
+   "timeZone": "Europe/Belgrade"
+  },
+  {
+   "code": "ZAG",
+   "name": "Franjo Tuđman Airport",
+   "city": "Zagreb",
+   "countryCode": "HR",
+   "timeZone": "Europe/Zagreb"
+  },
+  {
+   "code": "KEF",
+   "name": "Keflavík Airport",
+   "city": "Reykjavik",
+   "countryCode": "IS",
+   "timeZone": "Atlantic/Reykjavik"
+  },
+  {
+   "code": "DXB",
+   "name": "Dubai International Airport",
+   "city": "Dubai",
+   "countryCode": "AE",
+   "timeZone": "Asia/Dubai"
+  },
+  {
+   "code": "AUH",
+   "name": "Zayed International Airport",
+   "city": "Abu Dhabi",
+   "countryCode": "AE",
+   "timeZone": "Asia/Dubai"
+  },
+  {
+   "code": "DOH",
+   "name": "Hamad International Airport",
+   "city": "Doha",
+   "countryCode": "QA",
+   "timeZone": "Asia/Qatar"
+  },
+  {
+   "code": "CAI",
+   "name": "Cairo International Airport",
+   "city": "Cairo",
+   "countryCode": "EG",
+   "timeZone": "Africa/Cairo"
+  },
+  {
+   "code": "JFK",
+   "name": "John F. Kennedy Airport",
+   "city": "New York",
+   "countryCode": "US",
+   "timeZone": "America/New_York"
+  },
+  {
+   "code": "EWR",
+   "name": "Newark Liberty Airport",
+   "city": "New York",
+   "countryCode": "US",
+   "timeZone": "America/New_York"
+  },
+  {
+   "code": "LAX",
+   "name": "Los Angeles International Airport",
+   "city": "Los Angeles",
+   "countryCode": "US",
+   "timeZone": "America/Los_Angeles"
+  },
+  {
+   "code": "SFO",
+   "name": "San Francisco International Airport",
+   "city": "San Francisco",
+   "countryCode": "US",
+   "timeZone": "America/Los_Angeles"
+  },
+  {
+   "code": "ORD",
+   "name": "O'Hare International Airport",
+   "city": "Chicago",
+   "countryCode": "US",
+   "timeZone": "America/Chicago"
+  },
+  {
+   "code": "YYZ",
+   "name": "Toronto Pearson Airport",
+   "city": "Toronto",
+   "countryCode": "CA",
+   "timeZone": "America/Toronto"
+  },
+  {
+   "code": "NRT",
+   "name": "Narita International Airport",
+   "city": "Tokyo",
+   "countryCode": "JP",
+   "timeZone": "Asia/Tokyo"
+  },
+  {
+   "code": "ICN",
+   "name": "Incheon International Airport",
+   "city": "Seoul",
+   "countryCode": "KR",
+   "timeZone": "Asia/Seoul"
+  },
+  {
+   "code": "SIN",
+   "name": "Changi Airport",
+   "city": "Singapore",
+   "countryCode": "SG",
+   "timeZone": "Asia/Singapore"
+  },
+  {
+   "code": "BKK",
+   "name": "Suvarnabhumi Airport",
+   "city": "Bangkok",
+   "countryCode": "TH",
+   "timeZone": "Asia/Bangkok"
+  },
+  {
+   "code": "DEL",
+   "name": "Indira Gandhi International Airport",
+   "city": "New Delhi",
+   "countryCode": "IN",
+   "timeZone": "Asia/Kolkata"
+  }
+ ]
+}

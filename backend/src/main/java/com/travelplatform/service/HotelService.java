@@ -11,11 +11,13 @@ import com.travelplatform.dto.response.HotelSummaryResponse;
 import com.travelplatform.dto.response.RatingResponse;
 import com.travelplatform.entity.Amenity;
 import com.travelplatform.entity.Hotel;
+import com.travelplatform.entity.ReviewStatus;
 import com.travelplatform.exception.BadRequestException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.HotelMapper;
 import com.travelplatform.repository.AmenityRepository;
 import com.travelplatform.repository.HotelRepository;
+import com.travelplatform.repository.ReviewRepository;
 import com.travelplatform.service.gateway.HotelProvider;
 import com.travelplatform.service.gateway.MockHotelProvider;
 import com.travelplatform.service.gateway.ProviderUnavailableException;
@@ -69,6 +71,7 @@ public class HotelService {
     private final MockHotelProvider fallbackProvider;
     private final HotelRepository hotelRepository;
     private final AmenityRepository amenityRepository;
+    private final ReviewRepository reviewRepository;
     private final HotelMapper hotelMapper;
     private final HotelPriceLevelCalculator priceLevelCalculator;
     private final HotelProperties properties;
@@ -86,10 +89,11 @@ public class HotelService {
                         MockHotelProvider fallbackProvider,
                         HotelRepository hotelRepository,
                         AmenityRepository amenityRepository,
+                        ReviewRepository reviewRepository,
                         HotelMapper hotelMapper,
                         HotelPriceLevelCalculator priceLevelCalculator,
                         HotelProperties properties) {
-        this(provider, fallbackProvider, hotelRepository, amenityRepository, hotelMapper,
+        this(provider, fallbackProvider, hotelRepository, amenityRepository, reviewRepository, hotelMapper,
                 priceLevelCalculator, properties, Clock.systemUTC());
     }
 
@@ -98,6 +102,7 @@ public class HotelService {
                  MockHotelProvider fallbackProvider,
                  HotelRepository hotelRepository,
                  AmenityRepository amenityRepository,
+                 ReviewRepository reviewRepository,
                  HotelMapper hotelMapper,
                  HotelPriceLevelCalculator priceLevelCalculator,
                  HotelProperties properties,
@@ -106,6 +111,7 @@ public class HotelService {
         this.fallbackProvider = fallbackProvider;
         this.hotelRepository = hotelRepository;
         this.amenityRepository = amenityRepository;
+        this.reviewRepository = reviewRepository;
         this.hotelMapper = hotelMapper;
         this.priceLevelCalculator = priceLevelCalculator;
         this.properties = properties;
@@ -404,11 +410,11 @@ public class HotelService {
     }
 
     /**
-     * Our own average is the rating we own, but the reviews module (WBS-12.1)
-     * is not implemented yet. Until it is, a rating filter falls back to the
-     * provider's score converted from its ten point scale, so the filter is
-     * useful instead of dropping every hotel. The two values stay separate
-     * fields in the response, so nothing is presented as ours that is not.
+     * Our own average is the rating we own. A hotel that has no published
+     * review yet falls back to the provider's score converted from its ten
+     * point scale, so the filter is useful instead of dropping every hotel. The
+     * two values stay separate fields in the response, so nothing is presented
+     * as ours that is not.
      */
     private boolean matchesRating(HotelOffer offer, HotelSearchRequest request,
                                   Map<String, RatingResponse> ratings) {
@@ -443,20 +449,36 @@ public class HotelService {
     }
 
     /**
-     * Average of our own published reviews per hotel. The reviews table arrives
-     * with WBS-12.1 (Berkay); until then every hotel reports no ratings, which
-     * is the truth rather than a placeholder number.
+     * Average of our own published reviews per hotel (WBS-12.1), read for all
+     * stored hotels of the result in one grouped query. A hotel that is not
+     * stored locally cannot have a review, so it reports no rating.
      */
     private Map<String, RatingResponse> ourRatings(List<HotelOffer> offers, Map<String, Hotel> stored) {
+        List<Long> storedIds = stored.values().stream().map(Hotel::getId).toList();
+        Map<Long, RatingResponse> byHotelId = new HashMap<>();
+        if (!storedIds.isEmpty()) {
+            for (ReviewRepository.TargetRatingAggregate row
+                    : reviewRepository.aggregatesForHotels(storedIds, ReviewStatus.PUBLISHED)) {
+                byHotelId.put(row.getTargetId(), ReviewService.toRating(row));
+            }
+        }
         Map<String, RatingResponse> ratings = new HashMap<>();
         for (HotelOffer offer : offers) {
-            ratings.put(offer.externalId(), ratingFor(stored.get(offer.externalId())));
+            Hotel hotel = stored.get(offer.externalId());
+            ratings.put(offer.externalId(),
+                    hotel == null ? noRating() : byHotelId.getOrDefault(hotel.getId(), noRating()));
         }
         return ratings;
     }
 
     private RatingResponse ratingFor(Hotel hotel) {
-        // WBS-12.1 replaces this with an aggregate over the reviews of this hotel
+        if (hotel == null) {
+            return noRating();
+        }
+        return ReviewService.toRating(reviewRepository.aggregateForHotel(hotel.getId(), ReviewStatus.PUBLISHED));
+    }
+
+    private static RatingResponse noRating() {
         return RatingResponse.builder().average(null).count(0).build();
     }
 

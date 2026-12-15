@@ -91,6 +91,10 @@ erDiagram
         varchar first_name
         varchar last_name
         varchar phone_number "optional"
+        varchar identity_number "optional, required before payment (iyzico)"
+        varchar address "optional, required before payment (iyzico)"
+        varchar city "optional, required before payment (iyzico)"
+        varchar country "optional, required before payment (iyzico)"
         varchar role "USER | ADMIN"
         boolean is_active "false = cannot log in"
         timestamptz created_at
@@ -269,7 +273,7 @@ erDiagram
 
 | Table | Constraint |
 | --- | --- |
-| `users` | `CHECK (role IN ('USER','ADMIN'))`; `is_active boolean NOT NULL DEFAULT true`; `phone_number` is nullable |
+| `users` | `CHECK (role IN ('USER','ADMIN'))`; `is_active boolean NOT NULL DEFAULT true`; `phone_number`, `identity_number`, `address`, `city`, `country` are nullable on `users` |
 | `user_preferences` | `CHECK (budget_level BETWEEN 1 AND 5)`; `CHECK (travel_style IN ('RELAX','CULTURE','ADVENTURE','BUSINESS','FAMILY'))`. Both columns are nullable: a user may save only some preferences. |
 | `amenities` | `UNIQUE (code)`; codes are `UPPER_SNAKE_CASE`. The reference list is loaded by a seed migration; a new code needs a new migration. |
 | `hotels` | `UNIQUE (source, external_id)` |
