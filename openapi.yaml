@@ -25,6 +25,8 @@ tags:
     description: Endpoints for user registration and JWT authentication
   - name: User Management
     description: Endpoints for user profile retrieval and management
+  - name: Travel preferences
+    description: The current user's preferences for hotel and package recommendations
   - name: Flights
     description: Flight search, filtering, comparison and airport lookup
   - name: Hotels
@@ -155,6 +157,47 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/users/me/preferences:
+    get:
+      tags: [Travel preferences]
+      summary: Read my travel preferences
+      operationId: getMyPreferences
+      responses:
+        '200':
+          description: Current preferences, with null budget and style and empty lists before the first save.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserPreference'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Travel preferences]
+      summary: Replace my travel preferences
+      description: Omitted or null fields are cleared. Send {} to clear all preferences.
+      operationId: replaceMyPreferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePreferencesRequest'
+      responses:
+        '200':
+          description: The saved preferences with distinct cities and amenity codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseUserPreference'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /api/v1/users:
     get:
@@ -1510,6 +1553,62 @@ components:
         country:
           type: string
           maxLength: 100
+
+    UpdatePreferencesRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        budgetLevel:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 5
+        travelStyle:
+          oneOf:
+            - $ref: '#/components/schemas/TravelStyle'
+            - type: string
+              nullable: true
+              enum: [null]
+        preferredCities:
+          type: array
+          nullable: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+            pattern: '\S'
+        preferredAmenities:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/AmenityCode'
+
+    UserPreferenceResponse:
+      type: object
+      required: [budgetLevel, travelStyle, preferredCities, preferredAmenities]
+      properties:
+        budgetLevel:
+          $ref: '#/components/schemas/UpdatePreferencesRequest/properties/budgetLevel'
+        travelStyle:
+          $ref: '#/components/schemas/UpdatePreferencesRequest/properties/travelStyle'
+        preferredCities:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        preferredAmenities:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/AmenityCode'
+
+    ApiResponseUserPreference:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/UserPreferenceResponse'
 
     UserResponse:
       type: object
