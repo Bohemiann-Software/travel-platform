@@ -3,10 +3,15 @@ package com.travelplatform.config;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.dto.request.RegisterRequest;
+import com.travelplatform.dto.request.UpdateProfileRequest;
+import com.travelplatform.entity.Activity;
 import com.travelplatform.entity.Hotel;
 import com.travelplatform.entity.TravelPackage;
+import com.travelplatform.entity.User;
+import com.travelplatform.repository.ActivityRepository;
 import com.travelplatform.repository.HotelRepository;
 import com.travelplatform.repository.TravelPackageRepository;
+import com.travelplatform.repository.UserRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -42,6 +47,9 @@ class JwtSecurityIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Autowired
+    private ActivityRepository activityRepository;
+
+    @Autowired
     private JwtUtils jwtUtils;
 
     @Autowired
@@ -52,6 +60,9 @@ class JwtSecurityIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Test
     @DisplayName("Protected endpoint returns 401 when Authorization header is missing")
@@ -156,8 +167,14 @@ class JwtSecurityIntegrationTest {
                 .city("Istanbul")
                 .country("Turkey")
                 .build());
-        jdbcTemplate.execute("CREATE TABLE activities (id BIGINT PRIMARY KEY)");
-        jdbcTemplate.update("INSERT INTO activities (id) VALUES (2)");
+        Activity activity = new Activity();
+        activity.setName("Istanbul Museum");
+        activity.setCity("Istanbul");
+        activity.setDurationMinutes(60);
+        activity.setPrice(new BigDecimal("25.00"));
+        activity.setCurrency("EUR");
+        activity.setActive(true);
+        Activity savedActivity = activityRepository.saveAndFlush(activity);
 
         String body = """
                 {
@@ -167,9 +184,9 @@ class JwtSecurityIntegrationTest {
                   "pricePerPerson": 499.00,
                   "currency": "EUR",
                   "hotels": [{"hotelId": %d, "nights": 2}],
-                  "activities": [{"activityId": 2, "dayNumber": 2}]
+                  "activities": [{"activityId": %d, "dayNumber": 2}]
                 }
-                """.formatted(hotel.getId());
+                """.formatted(hotel.getId(), savedActivity.getId());
 
         mockMvc.perform(post("/api/v1/packages")
                         .header("Authorization", "Bearer " + jwtUtils.generateToken(
@@ -192,7 +209,7 @@ class JwtSecurityIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.title").value("Istanbul Weekend"))
                 .andExpect(jsonPath("$.data.hotels[0].hotelId").value(hotel.getId()))
-                .andExpect(jsonPath("$.data.activities[0].activityId").value(2))
+                .andExpect(jsonPath("$.data.activities[0].activityId").value(savedActivity.getId()))
                 .andReturn();
 
         long packageId = objectMapper.readTree(createResult.getResponse().getContentAsString())
@@ -220,5 +237,149 @@ class JwtSecurityIntegrationTest {
 
         mockMvc.perform(get("/api/v1/packages/{id}", packageId))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/auth/me returns 401 without token")
+    void authMe_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/me"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/auth/me returns 401 with invalid token")
+    void authMe_withInvalidToken_returns401() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer invalid.jwt.token"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/auth/me returns 200 and user profile with valid token")
+    void authMe_withValidToken_returns200() throws Exception {
+        RegisterRequest registerRequest = RegisterRequest.builder()
+                .email("me.test@travelplatform.com")
+                .password("Password123!")
+                .firstName("Me")
+                .lastName("Tester")
+                .build();
+
+        MvcResult registerResult = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(registerRequest)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        JsonNode root = objectMapper.readTree(registerResult.getResponse().getContentAsString());
+        String token = root.path("data").path("token").asText();
+
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.email").value("me.test@travelplatform.com"))
+                .andExpect(jsonPath("$.data.firstName").value("Me"))
+                .andExpect(jsonPath("$.data.lastName").value("Tester"))
+                .andExpect(jsonPath("$.data.roles[0]").value("ROLE_USER"));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/auth/me returns 401 when user is deactivated")
+    void authMe_deactivatedUser_returns401() throws Exception {
+        RegisterRequest registerRequest = RegisterRequest.builder()
+                .email("deactivated.me@travelplatform.com")
+                .password("Password123!")
+                .firstName("Inactive")
+                .lastName("User")
+                .build();
+
+        MvcResult registerResult = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(registerRequest)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        JsonNode root = objectMapper.readTree(registerResult.getResponse().getContentAsString());
+        String token = root.path("data").path("token").asText();
+
+        User user = userRepository.findByEmail("deactivated.me@travelplatform.com").orElseThrow();
+        user.setActive(false);
+        userRepository.saveAndFlush(user);
+
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("GET/PUT /api/v1/users/me persists buyer fields and keeps /users private fields omitted")
+    void usersMe_partialAndFullUpdate_persistsAndProtectsPrivacy() throws Exception {
+        mockMvc.perform(get("/api/v1/users/me"))
+                .andExpect(status().isUnauthorized());
+
+        RegisterRequest registerRequest = RegisterRequest.builder()
+                .email("profile.buyer@travelplatform.com")
+                .password("Password123!")
+                .firstName("Buyer")
+                .lastName("Tester")
+                .build();
+
+        MvcResult registerResult = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(registerRequest)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.user.paymentProfileComplete").value(false))
+                .andReturn();
+
+        String token = objectMapper.readTree(registerResult.getResponse().getContentAsString())
+                .path("data").path("token").asText();
+
+        UpdateProfileRequest partial = UpdateProfileRequest.builder()
+                .firstName("Buyer")
+                .lastName("Tester")
+                .city("Istanbul")
+                .build();
+
+        mockMvc.perform(put("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(partial)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.city").value("Istanbul"))
+                .andExpect(jsonPath("$.data.paymentProfileComplete").value(false));
+
+        UpdateProfileRequest complete = UpdateProfileRequest.builder()
+                .firstName("Buyer")
+                .lastName("Tester")
+                .phoneNumber("+905350000000")
+                .identityNumber("74300864791")
+                .address("Nidakule Goztepe, Merdivenkoy Mah.")
+                .city("Istanbul")
+                .country("Turkey")
+                .build();
+
+        mockMvc.perform(put("/api/v1/users/me")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(complete)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.phoneNumber").value("+905350000000"))
+                .andExpect(jsonPath("$.data.identityNumber").value("74300864791"))
+                .andExpect(jsonPath("$.data.address").value("Nidakule Goztepe, Merdivenkoy Mah."))
+                .andExpect(jsonPath("$.data.city").value("Istanbul"))
+                .andExpect(jsonPath("$.data.country").value("Turkey"))
+                .andExpect(jsonPath("$.data.paymentProfileComplete").value(true));
+
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.identityNumber").value("74300864791"))
+                .andExpect(jsonPath("$.data.paymentProfileComplete").value(true));
+
+        mockMvc.perform(get("/api/v1/users")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].identityNumber").doesNotExist())
+                .andExpect(jsonPath("$.data[0].address").doesNotExist());
     }
 }

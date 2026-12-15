@@ -19,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Collections;
@@ -49,6 +50,9 @@ class AuthServiceTest {
     @Mock
     private UserMapper userMapper;
 
+    @Mock
+    private CurrentUserProvider currentUserProvider;
+
     @InjectMocks
     private AuthService authService;
 
@@ -77,7 +81,7 @@ class AuthServiceTest {
                 .build();
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
         when(jwtUtils.generateToken(any(), any())).thenReturn("mockToken");
-        when(userMapper.toResponse(any(User.class))).thenReturn(UserResponse.builder().email("test.user@example.com").build());
+        when(userMapper.toSelfResponse(any(User.class))).thenReturn(UserResponse.builder().email("test.user@example.com").build());
 
         AuthResponse response = authService.register(request);
 
@@ -126,12 +130,46 @@ class AuthServiceTest {
         when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Password123!", "encodedPassword")).thenReturn(true);
         when(jwtUtils.generateToken(any(), any())).thenReturn("mockToken");
-        when(userMapper.toResponse(any(User.class))).thenReturn(UserResponse.builder().email("user@example.com").build());
+        when(userMapper.toSelfResponse(any(User.class))).thenReturn(UserResponse.builder().email("user@example.com").build());
 
         AuthResponse response = authService.login(request);
 
         assertThat(response).isNotNull();
         verify(userRepository).findByEmail("user@example.com");
+    }
+
+    @Test
+    @DisplayName("getCurrentUser returns mapped UserResponse for currentUserProvider user")
+    void getCurrentUser_returnsMappedUser() {
+        User user = User.builder()
+                .email("me@example.com")
+                .firstName("Me")
+                .lastName("User")
+                .active(true)
+                .roles(new HashSet<>())
+                .build();
+        user.setId(42L);
+        UserResponse expected = UserResponse.builder().id(42L).email("me@example.com").build();
+
+        when(currentUserProvider.currentUserId()).thenReturn(42L);
+        when(userRepository.findById(42L)).thenReturn(Optional.of(user));
+        when(userMapper.toSelfResponse(user)).thenReturn(expected);
+
+        UserResponse actual = authService.getCurrentUser();
+
+        assertThat(actual).isSameAs(expected);
+        verify(currentUserProvider).currentUserId();
+        verify(userRepository).findById(42L);
+    }
+
+    @Test
+    @DisplayName("getCurrentUser throws AuthenticationCredentialsNotFoundException when user is missing")
+    void getCurrentUser_missingUser_throws() {
+        when(currentUserProvider.currentUserId()).thenReturn(99L);
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.getCurrentUser())
+                .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
     }
 }
 

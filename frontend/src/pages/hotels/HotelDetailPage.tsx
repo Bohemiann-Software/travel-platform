@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Badge,
   Button,
@@ -12,8 +12,12 @@ import {
   useToast,
 } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
+import { useAuth } from '../../auth/auth-context'
+import { createBooking } from '../../api/bookings'
+import { ApiError } from '../../api/client'
 import { AMENITY_LABELS } from '../../api/types'
 import { BOARD_TYPE_LABELS, getHotelOffers, type RoomOffer } from '../../api/hotels'
+import { ReviewSection } from '../reviews/ReviewSection'
 import { defaultStay, nightsBetween } from './hotel-search-params'
 
 function formatDate(iso: string): string {
@@ -57,9 +61,13 @@ export function HotelDetailPage() {
   const { source = '', externalId = '' } = useParams()
   const [searchParams] = useSearchParams()
   const { showToast } = useToast()
-  // null means "nothing picked yet", and then the cheapest room is the chosen
-  // one, which is what the design flow shows when the page opens
-  const [chosenOfferId, setChosenOfferId] = useState<string | null>(null)
+  // the row number, because one provider offer id can cover several rates; the
+  // first row is the cheapest, which is what the design flow shows on opening
+  const [chosenIndex, setChosenIndex] = useState(0)
+  const [booking, setBooking] = useState(false)
+  const { isAuthenticated } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
 
   const stay = defaultStay()
   const checkIn = searchParams.get('checkIn') || stay.checkIn
@@ -110,8 +118,7 @@ export function HotelDetailPage() {
     )
   }
 
-  const chosen: RoomOffer | undefined =
-    hotel.rooms.find((room) => room.offerId === chosenOfferId) ?? hotel.rooms[0]
+  const chosen: RoomOffer | undefined = hotel.rooms[chosenIndex] ?? hotel.rooms[0]
   const ourAverage = hotel.ourRating?.average ?? null
   // the provider gallery when there is one, otherwise the two photos a search returns
   const gallery =
@@ -123,6 +130,47 @@ export function HotelDetailPage() {
   const landmarks = hotel.landmarks ?? []
   const nearest = landmarks[0]
   const searchBack = `/hotels?city=${encodeURIComponent(hotel.city ?? '')}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${adults}&rooms=${rooms}&currency=${currency}`
+
+  const book = async (room: RoomOffer) => {
+    if (!isAuthenticated) {
+      navigate(`/login?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`)
+      return
+    }
+    setBooking(true)
+    try {
+      const created = await createBooking({
+        itemType: 'HOTEL',
+        hotelId: hotel.hotelId,
+        externalOfferId: room.offerId,
+        travelerCount: adults,
+        serviceStartDate: checkIn,
+        serviceEndDate: checkOut,
+        totalAmount: room.totalAmount,
+        currency: room.currency,
+        snapshotDetails: {
+          hotelName: hotel.name,
+          city: hotel.city ?? undefined,
+          source: hotel.source,
+          externalId: hotel.externalId,
+          roomName: room.roomName,
+          boardType: room.boardType,
+          rooms,
+          nights,
+          nightlyAmount: room.nightlyAmount,
+          refundable: room.refundable,
+          freeCancellationUntil: room.freeCancellationUntil,
+          fallbackData: hotel.fallbackData,
+        },
+      })
+      navigate(`/checkout/${created.id}`)
+    } catch (cause) {
+      showToast(
+        cause instanceof ApiError ? cause.message : 'The booking could not be created.',
+        'error',
+      )
+      setBooking(false)
+    }
+  }
 
   return (
     <>
@@ -255,11 +303,11 @@ export function HotelDetailPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {hotel.rooms.map((room) => {
+                    {hotel.rooms.map((room, index) => {
                       const deadline = formatDeadline(room.freeCancellationUntil)
-                      const isChosen = room.offerId === chosen?.offerId
+                      const isChosen = room === chosen
                       return (
-                        <tr key={room.offerId} className={isChosen ? 'is-chosen' : undefined}>
+                        <tr key={`${room.offerId}-${index}`} className={isChosen ? 'is-chosen' : undefined}>
                           <td data-label="Room">
                             {room.roomName}
                             <span className="stay-row__per">
@@ -283,9 +331,9 @@ export function HotelDetailPage() {
                               <input
                                 type="radio"
                                 name="room"
-                                value={room.offerId}
+                                value={index}
                                 checked={isChosen}
-                                onChange={() => setChosenOfferId(room.offerId)}
+                                onChange={() => setChosenIndex(index)}
                               />
                               <span>{isChosen ? 'Chosen' : 'Choose'}</span>
                             </label>
@@ -301,24 +349,10 @@ export function HotelDetailPage() {
 
           <section aria-labelledby="reviews" style={{ marginTop: 'var(--space-6)' }}>
             <h2 id="reviews">Reviews</h2>
-            <p className="rating-big">{ourAverage === null ? '—' : ourAverage.toFixed(1)}</p>
-            <p className="field__hint">
-              {ourAverage === null
-                ? 'Our own reviews start once travellers with a completed booking write them.'
-                : `of 5 · ${hotel.ourRating.count} reviews from completed bookings`}
-              {hotel.providerRating
-                ? ` · the provider's own score is ${hotel.providerRating.toFixed(1)} and is a different number`
-                : ''}
-            </p>
-            <ModulePlaceholder
-              wbs="WBS-12.2"
-              owner="Mehmet Berkay Balcı"
-              title="Review list, rating breakdown and review form"
-              description="The design flow shows the average, the 5 to 1 breakdown and the reviews with the room and the stay date, plus the form for a traveller with a completed booking (FR-51 to FR-53)."
-              nextSteps={[
-                'The average above is ours; the provider score stays separate',
-                'The rating breakdown needs counts per star from the reviews endpoint',
-              ]}
+            <ReviewSection
+              hotelId={hotel.hotelId}
+              ourRating={hotel.ourRating}
+              providerRating={hotel.providerRating}
             />
           </section>
         </div>
@@ -352,12 +386,8 @@ export function HotelDetailPage() {
                 <Button
                   variant="accent"
                   block
-                  onClick={() =>
-                    showToast(
-                      `Booking starts with the booking pages (WBS-6.2). Offer ${chosen.offerId.slice(0, 12)}… is carried through.`,
-                      'info',
-                    )
-                  }
+                  loading={booking}
+                  onClick={() => book(chosen)}
                 >
                   Book this room
                 </Button>

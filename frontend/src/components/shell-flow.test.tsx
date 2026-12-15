@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { useState } from 'react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppLayout } from './layout/AppLayout'
 import { AdminLayout } from './layout/AdminLayout'
 import { SegmentedTabs } from './data/SegmentedTabs'
@@ -33,24 +33,37 @@ function travellerShell(path: string) {
   )
 }
 
-/** Signs a user in the way AuthProvider reads them back on the first render. */
+/** Signs a user in by storing a token and stubbing GET /auth/me. */
 function signIn(role: string) {
   window.localStorage.setItem('travel-platform.token', 'jwt-123')
-  window.localStorage.setItem(
-    'travel-platform.user',
-    JSON.stringify({
-      id: 1,
-      firstName: 'İnci',
-      lastName: 'Ganbarlı',
-      email: 'inci@example.com',
-      roles: [role],
-    }),
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          message: 'ok',
+          data: {
+            id: 1,
+            firstName: 'İnci',
+            lastName: 'Ganbarlı',
+            email: 'inci@example.com',
+            roles: [role],
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    ),
   )
 }
 
 describe('navigation of the design flow', () => {
   beforeEach(() => {
     window.localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('carries the four items of the flow, with the member ones hidden from a guest', () => {
@@ -63,12 +76,12 @@ describe('navigation of the design flow', () => {
     expect(within(nav).queryByRole('link', { name: 'Bookings' })).not.toBeInTheDocument()
   })
 
-  it('shows the member items and the user chip once signed in', () => {
+  it('shows the member items and the user chip once signed in', async () => {
     signIn('ROLE_USER')
     travellerShell('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
 
-    expect(within(nav).getByRole('link', { name: 'My trips' })).toBeInTheDocument()
+    expect(await within(nav).findByRole('link', { name: 'My trips' })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'Bookings' })).toBeInTheDocument()
     // the chip is the initials beside the first name, and it opens the profile
     expect(within(nav).getByRole('link', { name: /İnci/ })).toHaveAttribute('href', '/profile')
@@ -85,15 +98,16 @@ describe('navigation of the design flow', () => {
     expect(within(nav).getByRole('link', { name: 'Packages' })).not.toHaveAttribute('aria-current')
   })
 
-  it('offers the admin area only to an admin', () => {
+  it('offers the admin area only to an admin', async () => {
     signIn('ROLE_USER')
     const traveller = travellerShell('/')
+    await within(screen.getByRole('navigation', { name: 'Main' })).findByRole('link', { name: 'My trips' })
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
     traveller.unmount()
 
     signIn('ROLE_ADMIN')
     travellerShell('/')
-    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin')
+    expect(await screen.findByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin')
   })
 })
 

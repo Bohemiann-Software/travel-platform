@@ -14,6 +14,8 @@ import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.HotelMapper;
 import com.travelplatform.repository.AmenityRepository;
 import com.travelplatform.repository.HotelRepository;
+import com.travelplatform.repository.ReviewRepository;
+import com.travelplatform.entity.ReviewStatus;
 import com.travelplatform.service.gateway.HotelProvider;
 import com.travelplatform.service.gateway.MockHotelProvider;
 import com.travelplatform.service.gateway.ProviderUnavailableException;
@@ -59,6 +61,7 @@ class HotelServiceTest {
     private MockHotelProvider seeded;
     private HotelRepository hotelRepository;
     private AmenityRepository amenityRepository;
+    private ReviewRepository reviewRepository;
     private HotelProperties properties;
     private Clock clock;
 
@@ -67,6 +70,7 @@ class HotelServiceTest {
         seeded = new MockHotelProvider(new ObjectMapper());
         hotelRepository = mock(HotelRepository.class);
         amenityRepository = mock(AmenityRepository.class);
+        reviewRepository = mock(ReviewRepository.class);
         properties = new HotelProperties();
         properties.setCacheTtlMinutes(0);
         clock = Clock.fixed(Instant.parse("2026-11-29T10:00:00Z"), ZoneOffset.UTC);
@@ -75,7 +79,7 @@ class HotelServiceTest {
     }
 
     private HotelService serviceWith(HotelProvider provider) {
-        return new HotelService(provider, seeded, hotelRepository, amenityRepository,
+        return new HotelService(provider, seeded, hotelRepository, amenityRepository, reviewRepository,
                 new HotelMapper(), new HotelPriceLevelCalculator(), properties, clock);
     }
 
@@ -219,7 +223,7 @@ class HotelServiceTest {
     }
 
     @Test
-    @DisplayName("our own rating is reported as unknown until the reviews module exists")
+    @DisplayName("a hotel without published reviews reports no rating of our own")
     void ourRatingIsSeparateFromTheProviderRating() {
         List<HotelSummaryResponse> content = service().search(request().build()).getContent();
 
@@ -229,6 +233,73 @@ class HotelServiceTest {
             assertThat(hotel.getOurRating().getCount()).isZero();
         });
         assertThat(content).anySatisfy(hotel -> assertThat(hotel.getProviderRating()).isNotNull());
+    }
+
+    private static ReviewRepository.TargetRatingAggregate row(long hotelId, double average, long count) {
+        return new ReviewRepository.TargetRatingAggregate() {
+            @Override
+            public Long getTargetId() {
+                return hotelId;
+            }
+
+            @Override
+            public Double getAverage() {
+                return average;
+            }
+
+            @Override
+            public Long getReviewCount() {
+                return count;
+            }
+        };
+    }
+
+    @Test
+    @DisplayName("a stored hotel carries the average of its published reviews, the others stay unrated (WBS-12.1)")
+    void ourRatingComesFromThePublishedReviews() {
+        HotelService service = service();
+        String reviewedId = service.search(request().build()).getContent().get(0).getExternalId();
+        Hotel stored = Hotel.builder().source("MOCK").externalId(reviewedId).build();
+        stored.setId(42L);
+        when(hotelRepository.findBySourceAndExternalId("MOCK", reviewedId)).thenReturn(Optional.of(stored));
+        when(reviewRepository.aggregatesForHotels(List.of(42L), ReviewStatus.PUBLISHED))
+                .thenReturn(List.of(row(42L, 4.5, 2)));
+
+        List<HotelSummaryResponse> content = service.search(request().build()).getContent();
+
+        HotelSummaryResponse reviewed = content.stream()
+                .filter(hotel -> hotel.getExternalId().equals(reviewedId)).findFirst().orElseThrow();
+        assertThat(reviewed.getOurRating().getAverage()).isEqualTo(4.5);
+        assertThat(reviewed.getOurRating().getCount()).isEqualTo(2L);
+        assertThat(content).filteredOn(hotel -> !hotel.getExternalId().equals(reviewedId))
+                .allSatisfy(hotel -> assertThat(hotel.getOurRating().getAverage()).isNull());
+    }
+
+    @Test
+    @DisplayName("the detail page of a stored hotel shows its average too")
+    void detailCarriesOurRating() {
+        HotelService service = service();
+        String externalId = service.search(request().build()).getContent().get(0).getExternalId();
+        Hotel stored = Hotel.builder().source("MOCK").externalId(externalId).build();
+        stored.setId(42L);
+        when(hotelRepository.findBySourceAndExternalId("MOCK", externalId)).thenReturn(Optional.of(stored));
+        when(reviewRepository.aggregateForHotel(42L, ReviewStatus.PUBLISHED))
+                .thenReturn(new ReviewRepository.RatingAggregate() {
+                    @Override
+                    public Double getAverage() {
+                        return 3.0;
+                    }
+
+                    @Override
+                    public Long getReviewCount() {
+                        return 1L;
+                    }
+                });
+
+        HotelDetailResponse detail = service.getDetail("MOCK", externalId, CHECK_IN, CHECK_OUT, 2, 1, "EUR");
+
+        assertThat(detail.getOurRating().getAverage()).isEqualTo(3.0);
+        assertThat(detail.getOurRating().getCount()).isEqualTo(1L);
     }
 
     @Test
