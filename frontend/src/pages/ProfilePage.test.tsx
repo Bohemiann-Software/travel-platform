@@ -93,12 +93,9 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('heading', { name: 'Billing & checkout details' })).toBeInTheDocument()
     expect(screen.getByText('Ada Traveller · ada@example.com')).toBeInTheDocument()
     expect(screen.getByText('Billing details incomplete')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'My bookings' })).toHaveAttribute('href', '/bookings')
-    expect(screen.getByRole('link', { name: 'My trips' })).toHaveAttribute('href', '/trips')
-    expect(screen.getByRole('link', { name: 'Reset password' })).toHaveAttribute(
-      'href',
-      '/forgot-password',
-    )
+    expect(screen.queryByRole('link', { name: 'My bookings' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'My trips' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Reset password' })).toBeNull()
     expect(screen.getAllByRole('button', { name: 'Save profile' })).toHaveLength(1)
     expect(container.querySelector('.auth__card')).toBeNull()
     expect(container.querySelectorAll('.profile-grid > .card')).toHaveLength(2)
