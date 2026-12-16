@@ -35,7 +35,11 @@ app:
     expiration-ms: 86400000 # 24 hours
   mail:
     from: ${APP_MAIL_FROM:no-reply@travelplatform.local}
+    resend-api-key: ${RESEND_API_KEY:}
+    resend-base-url: ${RESEND_BASE_URL:https://api.resend.com}
   frontend-base-url: ${APP_FRONTEND_BASE_URL:http://localhost:5173} # used in password reset links
+  password-reset:
+    expiration-minutes: ${PASSWORD_RESET_EXPIRATION_MINUTES:30}
   hotels:
     # mock = seeded data from classpath:mock/mock-hotels.json (default, used by tests and CI)
     # liteapi = LiteAPI / Nuitee sandbox, needs LITEAPI_KEY

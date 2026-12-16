@@ -2,8 +2,10 @@
 import { api } from './client'
 import type {
   AuthResponse,
+  ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
+  ResetPasswordRequest,
   UpdateProfileRequest,
   UserResponse,
 } from './types'
@@ -14,6 +16,14 @@ export function login(payload: LoginRequest): Promise<AuthResponse> {
 
 export function register(payload: RegisterRequest): Promise<AuthResponse> {
   return api.post<AuthResponse>('/auth/register', payload, { auth: false })
+}
+
+export function forgotPassword(payload: ForgotPasswordRequest): Promise<null> {
+  return api.post<null>('/auth/forgot-password', payload, { auth: false })
+}
+
+export function resetPassword(payload: ResetPasswordRequest): Promise<null> {
+  return api.post<null>('/auth/reset-password', payload, { auth: false })
 }
 
 export function me(signal?: AbortSignal): Promise<UserResponse> {
