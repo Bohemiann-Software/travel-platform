@@ -62,8 +62,8 @@ class PasswordResetSchemaTest extends PostgresTestBase {
     }
 
     @Test
-    @DisplayName("rejects duplicate token_hash and unknown user_id")
-    void rejectsDuplicateHashAndUnknownUser() {
+    @DisplayName("rejects duplicate token_hash")
+    void rejectsDuplicateTokenHash() {
         String hash = "c".repeat(64);
         jdbc.update("INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES (?, ?, now())",
                 userId, hash);
@@ -72,7 +72,11 @@ class PasswordResetSchemaTest extends PostgresTestBase {
                 "INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES (?, ?, now())",
                 userId, hash))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
 
+    @Test
+    @DisplayName("rejects unknown user_id")
+    void rejectsUnknownUserId() {
         assertThatThrownBy(() -> jdbc.update(
                 "INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES (-1, ?, now())",
                 "d".repeat(64)))
