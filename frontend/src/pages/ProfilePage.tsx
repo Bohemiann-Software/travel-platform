@@ -1,8 +1,9 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { isPaymentProfileComplete } from '../api/types'
 import { useAuth } from '../auth/auth-context'
-import { AuthShell, Badge, PageHeader, Skeleton } from '../components'
+import { Badge, PageHeader, Skeleton } from '../components'
 import { ProfileForm } from './ProfileForm'
+import { ProfileSections } from './ProfileSections'
 
 function safeInternalPath(value: string | null): string | null {
   if (!value || !value.startsWith('/') || value.startsWith('//')) return null
@@ -30,7 +31,8 @@ export function ProfilePage() {
   const readyForPayment = isPaymentProfileComplete(user)
 
   return (
-    <AuthShell
+    <ProfileSections
+      key={user.id}
       title="My profile"
       subtitle="Account data and billing details required at checkout"
       switchLink={
@@ -76,6 +78,6 @@ export function ProfilePage() {
           }
         }}
       />
-    </AuthShell>
+    </ProfileSections>
   )
 }
