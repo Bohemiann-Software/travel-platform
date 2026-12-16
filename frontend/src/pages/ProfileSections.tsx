@@ -1,4 +1,5 @@
 import { useState, type ComponentProps } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { getPreferences } from '../api/preferences'
 import { AuthShell, ErrorMessage, Skeleton, Tabs } from '../components'
 import { useAsync } from '../hooks/useAsync'
@@ -12,12 +13,16 @@ const sections = [
 
 /** Keep both drafts mounted, but skip the preference request for billing-only visits. */
 export function ProfileSections({ children, subtitle, ...shell }: ComponentProps<typeof AuthShell>) {
-  const [active, setActive] = useState('account')
-  const [opened, setOpened] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const active = params.get('tab') === 'preferences' ? 'preferences' : 'account'
+  const [opened, setOpened] = useState(active === 'preferences')
   const { data, loading, error, reload } = useAsync(getPreferences, [], { enabled: opened })
 
   function selectTab(id: string) {
-    setActive(id)
+    const next = new URLSearchParams(params)
+    if (id === 'preferences') next.set('tab', id)
+    else next.delete('tab')
+    setParams(next, { replace: true })
     if (id === 'preferences') setOpened(true)
   }
 

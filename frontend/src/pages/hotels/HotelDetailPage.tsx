@@ -5,7 +5,6 @@ import {
   Button,
   EmptyState,
   ErrorMessage,
-  ModulePlaceholder,
   PageHeader,
   PriceTag,
   Skeleton,
@@ -18,6 +17,7 @@ import { ApiError } from '../../api/client'
 import { AMENITY_LABELS } from '../../api/types'
 import { BOARD_TYPE_LABELS, getHotelOffers, type RoomOffer } from '../../api/hotels'
 import { ReviewSection } from '../reviews/ReviewSection'
+import { Recommendations } from '../recommendations/Recommendations'
 import { defaultStay, nightsBetween } from './hotel-search-params'
 
 function formatDate(iso: string): string {
@@ -50,9 +50,7 @@ function formatDistance(distanceKm?: number | null): string {
  *
  * The layout follows the design flow: photos, what the stay includes, the
  * rooms table for the chosen dates, the booking rail on the right that adds up
- * the stay, then reviews and similar stays. Reviews (WBS-12.2) and
- * recommendations (WBS-9.1) belong to other members, so their place is held
- * open instead of being filled with something that would be thrown away.
+ * the stay, then reviews and similar stays.
  *
  * The stay comes from the query string, because availability and prices only
  * mean something for specific dates.
@@ -395,15 +393,7 @@ export function HotelDetailPage() {
             ) : null}
           </div>
 
-          <div style={{ marginTop: 'var(--space-4)' }}>
-            <h2 style={{ fontSize: 'var(--font-size-lg)' }}>Similar stays you may like</h2>
-            <ModulePlaceholder
-              wbs="WBS-9.1"
-              owner="Deniz Sipahi"
-              title="Recommendations"
-              description="The design flow shows similar stays with their nightly price next to the booking box, ranked for this traveller (FR-41)."
-            />
-          </div>
+          <Recommendations catalog="hotels" />
         </aside>
       </div>
     </>

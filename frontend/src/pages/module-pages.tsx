@@ -10,6 +10,7 @@
  * file name long.
  */
 import { ModulePlaceholder, PageHeader } from '../components'
+import { Recommendations } from './recommendations/Recommendations'
 
 export { TripsPage } from './trips/TripsPage'
 export { TripPlannerPage } from './trips/TripPlannerPage'
@@ -30,6 +31,7 @@ export function PackageListPage() {
         description="Design flow screen 05: the filter row, then one table of packages with what each includes, its nights, next departure, rating and price from (FR-14, FR-15)."
         screen="05-packages-list.jpeg"
       />
+      <Recommendations catalog="packages" />
     </>
   )
 }
@@ -45,6 +47,7 @@ export function PackageDetailPage() {
         description="Design flow screen 10: what is included day by day, what is not, the reviews, and the booking rail with the departure, the travellers and the total (FR-14)."
         screen="10-package-detail.jpeg"
       />
+      <Recommendations catalog="packages" />
     </>
   )
 }

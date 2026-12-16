@@ -5,6 +5,7 @@ import { getHealth } from '../api/health'
 import { getApiBaseUrl } from '../api/client'
 import { useAuth } from '../auth/auth-context'
 import { useAsync } from '../hooks/useAsync'
+import { Recommendations } from './recommendations/Recommendations'
 import {
   Badge,
   DateInput,
@@ -41,11 +42,7 @@ const NIGHT_OPTIONS = [
  * "Where to next?" and the three searches, then the trip the traveller is
  * about to take, the packages leaving soon and the rail of suggestions.
  *
- * Only the search is wired, and that is on purpose. The three panels below it
- * are fed by endpoints that belong to other activities and do not exist yet
- * (the gaps listed in docs/ui/flow/README.md), so each one states which
- * activity fills it instead of showing invented rows. The member who builds
- * that endpoint replaces the panel; the layout around it is already right.
+ * The recommendations rail loads separately from search and the trip panels.
  *
  * The page also reports the backend health, which is the completion condition
  * of WBS-13.6: the Vite app calls the health endpoint.
@@ -183,15 +180,9 @@ export function HomePage() {
           </HomePanel>
         </div>
 
-        <HomePanel
-          as="aside"
-          title="Picked for you"
-          owner="WBS-8.1 · Deniz Sipahi"
-          screen="02-home-and-search.jpeg"
-        >
-          Stays and packages close to what was booked before. Until the recommendation endpoint
-          exists, the flow says to show the most popular stays instead.
-        </HomePanel>
+        <aside aria-label="Travel recommendations">
+          <Recommendations />
+        </aside>
       </div>
 
       <section className="home-health" aria-labelledby="backend-status">

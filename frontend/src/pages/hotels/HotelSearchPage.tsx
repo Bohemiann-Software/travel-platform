@@ -21,6 +21,7 @@ import {
 } from '../../api/hotels'
 import { HotelFilters } from './HotelFilters'
 import { StayRow } from './StayRow'
+import { Recommendations } from '../recommendations/Recommendations'
 import {
   compareHref,
   detailHref,
@@ -291,6 +292,7 @@ export function HotelSearchPage() {
           {result.error ? <ErrorMessage message={result.error} onRetry={result.reload} /> : null}
         </SearchLayout>
       )}
+      <Recommendations catalog="hotels" />
     </>
   )
 }
