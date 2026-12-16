@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * iyzico needs national ID, phone, address, city and country for the buyer. We only have name, e-mail and
- * an optional phone, so the rest comes from fixed demo values in the settings (payment.demo-buyer.*).
+ * iyzico needs national ID, phone, address, city and country for the buyer. The traveller enters these in
+ * their profile; a field that is still empty falls back to the demo value (payment.demo-buyer.*).
  */
 class BuyerInfoProviderTest {
 
@@ -57,7 +57,24 @@ class BuyerInfoProviderTest {
     }
 
     @Test
-    @DisplayName("national ID, address, city and country are the demo values")
+    @DisplayName("national ID, address, city and country are the user's own when the profile has them")
+    void billingFields_comeFromTheUser() {
+        User user = user("+905551112233");
+        user.setIdentityNumber("10000000146");
+        user.setAddress("Bagdat Cad. No:1");
+        user.setCity("Izmir");
+        user.setCountry("Turkiye");
+
+        BuyerInfo buyer = provider.buyerFor(user);
+
+        assertThat(buyer.identityNumber()).isEqualTo("10000000146");
+        assertThat(buyer.address()).isEqualTo("Bagdat Cad. No:1");
+        assertThat(buyer.city()).isEqualTo("Izmir");
+        assertThat(buyer.country()).isEqualTo("Turkiye");
+    }
+
+    @Test
+    @DisplayName("national ID, address, city and country are the demo values when the profile is empty")
     void otherFields_areDemoValues() {
         BuyerInfo buyer = provider.buyerFor(user("+905551112233"));
 

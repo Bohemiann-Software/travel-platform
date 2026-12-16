@@ -17,8 +17,10 @@ import {
   BookingsPage,
   CheckoutPage,
   ForgotPasswordPage,
+  MockPaymentPage,
   PackageDetailPage,
   PackageListPage,
+  PaymentResultPage,
   ProfilePage,
   ResetPasswordPage,
   TripPlannerPage,
@@ -60,6 +62,8 @@ export function AppRoutes() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/forbidden" element={<ForbiddenPage />} />
+        {/* stands in for the gateway's own page while the backend runs the mock gateway */}
+        <Route path="/mock-payment/:token" element={<MockPaymentPage />} />
 
         {/* traveller only */}
         <Route element={<ProtectedRoute />}>
@@ -67,6 +71,7 @@ export function AppRoutes() {
           <Route path="/trips/:tripId" element={<TripPlannerPage />} />
           <Route path="/trips/:tripId/print" element={<TripPrintPage />} />
           <Route path="/checkout/:bookingId" element={<CheckoutPage />} />
+          <Route path="/payment-result" element={<PaymentResultPage />} />
           <Route path="/bookings" element={<BookingsPage />} />
           <Route path="/bookings/:bookingId" element={<BookingDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />

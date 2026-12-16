@@ -23,9 +23,9 @@ public class PaymentGatewayConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "payment", name = "provider", havingValue = "mock", matchIfMissing = true)
-    public PaymentGateway mockPaymentGateway() {
+    public PaymentGateway mockPaymentGateway(PaymentProperties properties) {
         log.info("Payment gateway: mock, no money moves");
-        return new MockPaymentGateway();
+        return new MockPaymentGateway(properties.getMockPageUrl());
     }
 
     /**

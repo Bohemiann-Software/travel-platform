@@ -63,6 +63,17 @@ class PaymentGatewayConfigTest {
     }
 
     @Test
+    @DisplayName("by default the browser is sent to the frontend dev server, port 5173")
+    void frontendUrls_defaultToTheDevServer() {
+        runner.run(context -> {
+            PaymentProperties properties = context.getBean(PaymentProperties.class);
+
+            assertThat(properties.getFrontendReturnUrl()).isEqualTo("http://localhost:5173/payment-result");
+            assertThat(properties.getMockPageUrl()).isEqualTo("http://localhost:5173/mock-payment");
+        });
+    }
+
+    @Test
     @DisplayName("PaymentProperties reads payment.* settings and keeps the sandbox URL as default")
     void properties_areBound() {
         runner.withPropertyValues(

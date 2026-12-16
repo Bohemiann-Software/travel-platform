@@ -16,6 +16,12 @@ public class MockPaymentGateway implements PaymentGateway {
 
     private final Map<String, CheckoutRequest> openCheckouts = new ConcurrentHashMap<>();
 
+    private final String paymentPageUrl;
+
+    public MockPaymentGateway(String paymentPageUrl) {
+        this.paymentPageUrl = paymentPageUrl;
+    }
+
     @Override
     public String name() {
         return "MOCK";
@@ -25,7 +31,9 @@ public class MockPaymentGateway implements PaymentGateway {
     public CheckoutSession initialize(CheckoutRequest request) {
         String token = "mock-" + UUID.randomUUID();
         openCheckouts.put(token, request);
-        return new CheckoutSession(token, "http://localhost:8080/mock-payment/" + token);
+        // the page stands in for the gateway's, so it is told which booking it shows
+        return new CheckoutSession(token,
+                paymentPageUrl + "/" + token + "?bookingNumber=" + request.conversationId());
     }
 
     @Override

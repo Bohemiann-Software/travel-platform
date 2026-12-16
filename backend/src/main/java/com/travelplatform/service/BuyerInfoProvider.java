@@ -7,10 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * Builds the buyer data the payment gateway requires. We only hold name, e-mail and an optional phone, so
- * national ID, address, city and country (and the phone when empty) are fixed demo values from
- * {@code payment.demo-buyer.*}. The payment code does not know that: when real data is collected at sign
- * up, only this class changes.
+ * Builds the buyer data the payment gateway requires from the traveller's profile. A field the profile does
+ * not have yet is filled with the fixed demo value from {@code payment.demo-buyer.*}.
  */
 @Service
 @RequiredArgsConstructor
@@ -20,11 +18,15 @@ public class BuyerInfoProvider {
 
     public BuyerInfo buyerFor(User user) {
         PaymentProperties.DemoBuyer demo = properties.getDemoBuyer();
-        String phone = user.getPhoneNumber() == null || user.getPhoneNumber().isBlank()
-                ? demo.getGsmNumber()
-                : user.getPhoneNumber();
         return new BuyerInfo(String.valueOf(user.getId()), user.getFirstName(), user.getLastName(),
-                demo.getIdentityNumber(), user.getEmail(), phone,
-                demo.getAddress(), demo.getCity(), demo.getCountry());
+                orDemo(user.getIdentityNumber(), demo.getIdentityNumber()), user.getEmail(),
+                orDemo(user.getPhoneNumber(), demo.getGsmNumber()),
+                orDemo(user.getAddress(), demo.getAddress()),
+                orDemo(user.getCity(), demo.getCity()),
+                orDemo(user.getCountry(), demo.getCountry()));
+    }
+
+    private static String orDemo(String own, String demo) {
+        return own == null || own.isBlank() ? demo : own;
     }
 }

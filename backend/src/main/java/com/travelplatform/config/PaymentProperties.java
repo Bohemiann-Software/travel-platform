@@ -23,7 +23,10 @@ public class PaymentProperties {
     private String callbackUrl = "http://localhost:8080/api/v1/payments/iyzico/callback";
 
     /** Frontend page the traveler is sent to after the callback was handled. */
-    private String frontendReturnUrl = "http://localhost:3000/payment-result";
+    private String frontendReturnUrl = "http://localhost:5173/payment-result";
+
+    /** Frontend page that stands in for the gateway's payment page when the provider is the mock. */
+    private String mockPageUrl = "http://localhost:5173/mock-payment";
 
     private Iyzico iyzico = new Iyzico();
 

@@ -14,7 +14,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MockPaymentGatewayTest {
 
-    private final MockPaymentGateway gateway = new MockPaymentGateway();
+    private static final String PAGE_URL = "http://localhost:5173/mock-payment";
+
+    private final MockPaymentGateway gateway = new MockPaymentGateway(PAGE_URL);
 
     private CheckoutRequest request(String conversationId, String price) {
         BuyerInfo buyer = new BuyerInfo("7", "Ada", "Lovelace", "11111111111", "ada@example.com",
@@ -30,12 +32,13 @@ class MockPaymentGatewayTest {
     }
 
     @Test
-    @DisplayName("initialize returns a token and a payment page URL that contains the token")
+    @DisplayName("initialize returns a token and the configured payment page URL with the token and booking number")
     void initialize_returnsTokenAndPageUrl() {
         CheckoutSession session = gateway.initialize(request("PRN-ABC234", "1500.00"));
 
         assertThat(session.token()).isNotBlank();
-        assertThat(session.paymentPageUrl()).contains(session.token());
+        assertThat(session.paymentPageUrl())
+                .isEqualTo(PAGE_URL + "/" + session.token() + "?bookingNumber=PRN-ABC234");
     }
 
     @Test
