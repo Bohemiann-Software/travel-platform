@@ -3,6 +3,7 @@ package com.travelplatform.dto.response;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -54,5 +55,9 @@ public class PackageResponse {
     public static class Departure {
         private LocalDate departureDate;
         private Integer capacity;
+        /** Seats still free; only filled in on the detail of one package. */
+        @Setter
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private Integer remainingCapacity;
     }
 }

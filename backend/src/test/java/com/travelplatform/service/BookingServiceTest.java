@@ -58,6 +58,8 @@ class BookingServiceTest {
     private BookingNumberGenerator bookingNumberGenerator;
     @Mock
     private BookingPriceResolver bookingPriceResolver;
+    @Mock
+    private PackageCapacityService packageCapacityService;
 
     private BookingService bookingService;
 
@@ -66,7 +68,8 @@ class BookingServiceTest {
         lenient().when(currentUserProvider.currentUserId()).thenReturn(USER_ID);
         bookingService = new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
-                Clock.fixed(NOW, ZoneOffset.UTC), bookingPriceResolver);
+                Clock.fixed(NOW, ZoneOffset.UTC), bookingPriceResolver,
+                packageCapacityService);
         // Unless a test says otherwise, the price is the one in the request.
         lenient().when(bookingPriceResolver.quote(any(CreateBookingRequest.class))).thenAnswer(inv -> {
             CreateBookingRequest request = inv.getArgument(0);
@@ -162,7 +165,8 @@ class BookingServiceTest {
     @Test
     @DisplayName("create accepts a package booking with a package id")
     void create_packageWithPackageId_ok() {
-        stubSaveAndNumber();
+        when(bookingNumberGenerator.next()).thenReturn("PRN-AAAA");
+        when(packageCapacityService.saveIfSeatsLeft(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
 
         BookingResponse response = bookingService.create(CreateBookingRequest.builder()
                 .itemType(BookingItemType.PACKAGE).packageId(4L).travelerCount(2)
@@ -315,7 +319,7 @@ class BookingServiceTest {
     private BookingService serviceAt(String instant) {
         return new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
-                Clock.fixed(Instant.parse(instant), ZoneOffset.UTC), bookingPriceResolver);
+                Clock.fixed(Instant.parse(instant), ZoneOffset.UTC), bookingPriceResolver, packageCapacityService);
     }
 
     @Test

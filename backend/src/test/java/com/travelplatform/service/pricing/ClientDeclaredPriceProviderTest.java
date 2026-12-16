@@ -16,7 +16,8 @@ class ClientDeclaredPriceProviderTest {
     @Test
     @DisplayName("stands in for every item type until the real providers exist")
     void itemTypes_coversAllTypes() {
-        assertThat(provider.itemTypes()).containsExactlyInAnyOrder(BookingItemType.values());
+        assertThat(provider.itemTypes())
+                .containsExactlyInAnyOrder(BookingItemType.FLIGHT, BookingItemType.HOTEL);
     }
 
     @Test

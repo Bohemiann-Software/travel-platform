@@ -68,6 +68,9 @@ class PackageServiceTest {
     @Mock
     private Clock clock;
 
+    @Mock
+    private com.travelplatform.service.PackageCapacityService packageCapacityService;
+
     @InjectMocks
     private PackageService packageService;
 
