@@ -1,0 +1,174 @@
+/* Flight pages (WBS-2.4): result row, route line, detail page.
+   Reuses stay-bar, sort-tabs, result-meta and compare-bar from the hotel flow. */
+
+.sort-tabs__detail {
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+  margin-left: var(--space-1);
+}
+
+.flight-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.flight-row--selected {
+  background: var(--color-highlight);
+  border-color: var(--color-accent);
+}
+
+.flight-row__slices {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.flight-row__name {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.flight-row__name a {
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+
+.flight-row__name a:hover {
+  text-decoration: underline;
+}
+
+.flight-row__numbers {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.flight-row__price {
+  margin: 0;
+  font-weight: var(--font-weight-display);
+  font-size: var(--font-size-lg);
+  white-space: nowrap;
+}
+
+.flight-row__per {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.flight-row__actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.flight-slice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.flight-slice__point {
+  display: grid;
+}
+
+.flight-slice__time {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.flight-slice__code {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.flight-slice__route {
+  display: grid;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.flight-slice__line {
+  height: 2px;
+  background: var(--color-border-strong);
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+}
+
+.flight-slice__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.flight-slice__meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 768px) {
+  .flight-row {
+    grid-template-columns: minmax(0, 1fr) 170px 120px 110px;
+  }
+
+  .flight-row__price {
+    text-align: right;
+  }
+}
+
+.flight-detail {
+  display: grid;
+  gap: var(--space-5);
+}
+
+@media (min-width: 960px) {
+  .flight-detail {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+}
+
+.flight-detail__heading {
+  font-size: var(--font-size-lg);
+  margin: 0 0 var(--space-3);
+}
+
+.flight-segments {
+  list-style: none;
+  margin: var(--space-3) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.flight-segments__item {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--color-accent);
+}
+
+.flight-conditions {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.flight-conditions dt {
+  font-weight: var(--font-weight-bold);
+}
+
+.flight-conditions dd {
+  margin: 0;
+}

@@ -38,7 +38,7 @@ class BookingMigrationTest {
         jdbc.execute("CREATE TABLE users (id BIGINT PRIMARY KEY)");
         jdbc.execute("INSERT INTO users (id) VALUES (1)");
 
-        run("V202612071545__booking_create_bookings.sql");
+        run("V202612020000__booking_create_bookings.sql");
     }
 
     private void run(String migration) throws IOException {
@@ -52,7 +52,7 @@ class BookingMigrationTest {
     @Test
     @DisplayName("after the widening migration a 1000 character offer id fits in the column")
     void longOfferId_fitsAfterWideningMigration() throws IOException {
-        run("V202612101200__booking_widen_external_offer_id.sql");
+        run("V202612161001__booking_widen_external_offer_id.sql");
         insert("PENDING_PAYMENT", "FLIGHT", null, null, 1, "2027-01-10", "2027-01-12");
 
         assertThatCode(() -> jdbc.update("UPDATE bookings SET external_offer_id = ?", "G".repeat(1000)))

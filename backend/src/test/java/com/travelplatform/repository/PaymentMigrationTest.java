@@ -35,8 +35,8 @@ class PaymentMigrationTest {
         jdbc.execute("CREATE TABLE users (id BIGINT PRIMARY KEY)");
         jdbc.execute("INSERT INTO users (id) VALUES (1)");
 
-        run(dataSource, "db/migration/V202612071545__booking_create_bookings.sql");
-        run(dataSource, "db/migration/V202612091200__payment_create_payments.sql");
+        run(dataSource, "db/migration/V202612020000__booking_create_bookings.sql");
+        run(dataSource, "db/migration/V202612161000__payment_create_payments.sql");
 
         jdbc.update("""
                 INSERT INTO bookings (id, booking_number, user_id, item_type, status, traveler_count,

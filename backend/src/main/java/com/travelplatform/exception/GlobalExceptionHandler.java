@@ -2,10 +2,12 @@ package com.travelplatform.exception;
 
 import com.travelplatform.dto.response.ApiResponse;
 import com.travelplatform.service.gateway.PaymentGatewayException;
+import com.travelplatform.service.gateway.ProviderRateLimitException;
 import com.travelplatform.service.gateway.ProviderUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -19,6 +21,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -65,6 +69,12 @@ public class GlobalExceptionHandler {
         log.warn("Invalid value for parameter {}: {}", ex.getName(), ex.getValue());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error("Invalid value for parameter '" + ex.getName() + "'"));
+    }
+
+    @ExceptionHandler(ReviewRuleException.class)
+    public ResponseEntity<ApiResponse<Void>> handleReviewRule(ReviewRuleException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(ex.getMessage()));
     }
 
     @ExceptionHandler(InvalidBookingStateException.class)
@@ -121,6 +131,22 @@ public class GlobalExceptionHandler {
                         .message("Validation failed for one or more fields")
                         .data(errors)
                         .build());
+    }
+
+    /**
+     * An external provider rate limited us (HTTP 429). Answered with 429 and, when
+     * the provider said when its window resets, a {@code Retry-After} header in
+     * seconds. Declared next to the 503 handler below, which it is a subclass of.
+     */
+    @ExceptionHandler(ProviderRateLimitException.class)
+    public ResponseEntity<ApiResponse<Void>> handleProviderRateLimit(ProviderRateLimitException ex) {
+        log.warn("External provider rate limit reached: {}", ex.getMessage());
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS);
+        if (ex.getRetryAfter() != null) {
+            long seconds = Math.max(1, Duration.between(Instant.now(), ex.getRetryAfter()).toSeconds());
+            response.header(HttpHeaders.RETRY_AFTER, Long.toString(seconds));
+        }
+        return response.body(ApiResponse.error("Too many requests to the travel provider. Please try again shortly."));
     }
 
     /**

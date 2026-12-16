@@ -1,10 +1,9 @@
 import { Outlet } from 'react-router-dom'
 import { Container } from './Container'
-import { Footer } from './Footer'
 import { Navbar } from './Navbar'
 import { SkipLink } from './SkipLink'
 
-/** Frame every route renders in: navbar, page content, footer (Figure 1). */
+/** Frame every route renders in: navbar, page content (Figure 1). */
 export function AppLayout() {
   return (
     <div className="app-shell">
@@ -16,7 +15,6 @@ export function AppLayout() {
           <Outlet />
         </Container>
       </main>
-      <Footer />
     </div>
   )
 }

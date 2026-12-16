@@ -158,12 +158,14 @@ describe('HotelDetailPage', () => {
     expect(await screen.findByText(/did not report facilities we can map/)).toBeInTheDocument()
   })
 
-  it('holds the review and the recommendation slots open for the other modules', async () => {
+  it('shows the review section and holds the recommendation slot open', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
 
     renderPage()
 
-    expect(await screen.findByText('WBS-12.2')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Reviews' })).toBeInTheDocument()
+    // a hotel that is not stored locally cannot have reviews, so none are requested
+    expect(screen.getByText(/has no booking with us yet/)).toBeInTheDocument()
     expect(screen.getByText('WBS-9.1')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Similar stays you may like' })).toBeInTheDocument()
   })

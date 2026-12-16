@@ -3,6 +3,20 @@ spring:
     name: travel-platform-backend
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:1025}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SPRING_MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${SPRING_MAIL_STARTTLS:false}
+          connectiontimeout: 5000 # ms; a slow mail server must not hold the request
+          timeout: 5000
+          writetimeout: 5000
 
 server:
   port: ${PORT:8080}
@@ -15,8 +29,13 @@ springdoc:
     operationsSorter: method
 
 app:
+  openapi:
+    server-url: ${OPENAPI_SERVER_URL:http://localhost:${PORT:8080}}
   jwt:
     expiration-ms: 86400000 # 24 hours
+  mail:
+    from: ${APP_MAIL_FROM:no-reply@travelplatform.local}
+  frontend-base-url: ${APP_FRONTEND_BASE_URL:http://localhost:5173} # used in password reset links
   hotels:
     # mock = seeded data from classpath:mock/mock-hotels.json (default, used by tests and CI)
     # liteapi = LiteAPI / Nuitee sandbox, needs LITEAPI_KEY
@@ -28,6 +47,16 @@ app:
     cache-ttl-minutes: 5
     max-attempts: 3
     retry-backoff-millis: 250
+  flights:
+    # mock = sample data from classpath:mock/flights (default, used by tests and CI)
+    # duffel = Duffel API (test-mode token), needs DUFFEL_ACCESS_TOKEN
+    provider: ${FLIGHT_PROVIDER:mock}
+    base-url: ${DUFFEL_BASE_URL:https://api.duffel.com}
+    access-token: ${DUFFEL_ACCESS_TOKEN:}
+    currency: ${FLIGHTS_CURRENCY:EUR}
+    cache-ttl-minutes: 5
+    # our own cap on requests sent to Duffel per minute (0 = no cap)
+    max-requests-per-minute: ${FLIGHTS_MAX_REQUESTS_PER_MINUTE:20}
 
 booking:
   payment-window-minutes: 30 # minutes a booking waits for payment before it expires
