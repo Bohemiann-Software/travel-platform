@@ -50,7 +50,8 @@ public class Booking extends BaseEntity {
     @Column(name = "package_id")
     private Long packageId;
 
-    @Column(name = "external_offer_id")
+    // TEXT: provider offer ids run to hundreds of characters and have no documented limit.
+    @Column(name = "external_offer_id", columnDefinition = "TEXT")
     private String externalOfferId;
 
     @Enumerated(EnumType.STRING)

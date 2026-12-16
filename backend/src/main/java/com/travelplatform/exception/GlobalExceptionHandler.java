@@ -1,6 +1,7 @@
 package com.travelplatform.exception;
 
 import com.travelplatform.dto.response.ApiResponse;
+import com.travelplatform.service.gateway.PaymentGatewayException;
 import com.travelplatform.service.gateway.ProviderRateLimitException;
 import com.travelplatform.service.gateway.ProviderUnavailableException;
 import org.slf4j.Logger;
@@ -39,6 +40,14 @@ public class GlobalExceptionHandler {
         log.warn("Resource not found: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    @ExceptionHandler(PaymentGatewayException.class)
+    public ResponseEntity<ApiResponse<Void>> handlePaymentGateway(PaymentGatewayException ex) {
+        // The message may hold details of the gateway's answer: it goes to the log, not to the traveler.
+        log.warn("Payment gateway failure: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(ApiResponse.error("The payment service is not available right now, please try again later"));
     }
 
     @ExceptionHandler(BadRequestException.class)

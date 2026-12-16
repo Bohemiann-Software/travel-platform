@@ -127,6 +127,9 @@ describe('CheckoutPage', () => {
       expect(screen.getByText(step)).toBeInTheDocument()
     }
     expect(screen.getByText('Review details').closest('li')).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByText('Done')).toBeInTheDocument()
+    expect(screen.getByText('Now')).toBeInTheDocument()
+    expect(screen.getByText('Gateway page')).toBeInTheDocument()
   })
 
   it('shows who is staying, the stay and the total', async () => {
@@ -135,6 +138,9 @@ describe('CheckoutPage', () => {
     await screen.findByRole('heading', { name: 'Book Casa do Mercado' })
 
     expect(await screen.findByText('Ada Traveller')).toBeInTheDocument()
+    expect(screen.getByText('Full name')).toBeInTheDocument()
+    expect(screen.getByText('Email for confirmation')).toBeInTheDocument()
+    expect(screen.queryByText('How payment works')).not.toBeInTheDocument()
     expect(screen.getByText('ada@example.com')).toBeInTheDocument()
     expect(screen.getByText(/20 Dec 2026/)).toBeInTheDocument()
     expect(screen.getByText(/23 Dec 2026/)).toBeInTheDocument()
@@ -142,7 +148,7 @@ describe('CheckoutPage', () => {
     expect(screen.getByText(/EUR\s*300\.00/)).toBeInTheDocument()
   })
 
-  it('says until when the price is held, with payment still closed', async () => {
+  it('says until when the price is held', async () => {
     const held = booking()
     stubBooking(held)
     renderPage()
@@ -152,8 +158,73 @@ describe('CheckoutPage', () => {
       new Date(held.expiresAt),
     )
     expect(screen.getByText(new RegExp(`Price held until ${time}`))).toBeInTheDocument()
+  })
+
+  const COMPLETE_PROFILE: Partial<UserResponse> = {
+    phoneNumber: '+905350000000',
+    identityNumber: '74300864791',
+    address: 'Bagdat Cad. No:1',
+    city: 'Istanbul',
+    country: 'Turkey',
+    paymentProfileComplete: true,
+  }
+
+  const PAYMENT_PAGE = 'http://localhost:5173/mock-payment/mock-abc'
+
+  /** As `stubBooking`, with an answer for starting the payment. */
+  function stubPayment(answer: () => Response) {
+    const base = stubBooking(booking(), COMPLETE_PROFILE).getMockImplementation()!
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      if (new URL(String(input)).pathname === '/api/v1/bookings/7/payments') {
+        return Promise.resolve(answer())
+      }
+      return base(input, init)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const assign = vi.fn()
+    vi.stubGlobal('location', { assign })
+    return { fetchMock, assign }
+  }
+
+  it('keeps payment closed until the billing details are complete', async () => {
+    stubBooking(booking())
+    renderPage()
+    await screen.findByText('Complete your billing details to continue')
+
     expect(payButton()).toBeDisabled()
-    expect(screen.getByText('Payment is not available yet')).toBeInTheDocument()
+    expect(screen.queryByText('Payment is not available yet')).not.toBeInTheDocument()
+  })
+
+  it('starts the payment and sends the browser to the gateway page', async () => {
+    const user = userEvent.setup()
+    const { fetchMock, assign } = stubPayment(() =>
+      jsonResponse({ paymentId: 5, status: 'PENDING', paymentPageUrl: PAYMENT_PAGE }, 201),
+    )
+    renderPage()
+    await screen.findByText(/74300864791/)
+
+    await user.click(payButton()!)
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(PAYMENT_PAGE))
+    const start = fetchMock.mock.calls.find(([url]) =>
+      String(url).endsWith('/api/v1/bookings/7/payments'),
+    )
+    expect(start?.[1]?.method).toBe('POST')
+  })
+
+  it('shows why the payment could not start and lets the traveller try again', async () => {
+    const user = userEvent.setup()
+    const { assign } = stubPayment(() =>
+      jsonResponse(null, 502, 'The payment provider is not available'),
+    )
+    renderPage()
+    await screen.findByText(/74300864791/)
+
+    await user.click(payButton()!)
+
+    expect(await screen.findByText('The payment provider is not available')).toBeInTheDocument()
+    expect(payButton()).toBeEnabled()
+    expect(assign).not.toHaveBeenCalled()
   })
 
   it('links back to the same hotel and dates', async () => {
