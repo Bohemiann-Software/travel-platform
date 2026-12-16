@@ -2446,18 +2446,6 @@ img {
   margin-bottom: 0;
 }
 
-.profile-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  font-size: var(--font-size-sm);
-}
-
-.profile-links a {
-  color: var(--color-purple);
-  font-weight: var(--font-weight-medium);
-}
-
 .profile-actions {
   display: flex;
   align-items: center;

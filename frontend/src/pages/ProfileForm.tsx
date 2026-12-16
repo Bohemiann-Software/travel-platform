@@ -39,7 +39,6 @@ export function ProfileForm({
   stacked = false,
   layout = 'single',
   billingBadge,
-  accountFooter,
   actionsNote,
   idPrefix = 'profile',
   onSaved,
@@ -51,7 +50,6 @@ export function ProfileForm({
   stacked?: boolean
   layout?: 'single' | 'split'
   billingBadge?: ReactNode
-  accountFooter?: ReactNode
   actionsNote?: ReactNode
   idPrefix?: string
   onSaved?: (updated: UserResponse) => void
@@ -286,7 +284,6 @@ export function ProfileForm({
                 </div>
               </div>
             }
-            footer={accountFooter}
           >
             {emailField}
             <div className="profile-row">

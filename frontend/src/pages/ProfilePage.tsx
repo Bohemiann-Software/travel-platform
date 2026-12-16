@@ -54,13 +54,6 @@ export function ProfilePage() {
             {readyForPayment ? 'Ready for checkout' : 'Billing details incomplete'}
           </Badge>
         }
-        accountFooter={
-          <nav className="profile-links" aria-label="Account shortcuts">
-            <Link to="/bookings">My bookings</Link>
-            <Link to="/trips">My trips</Link>
-            <Link to="/forgot-password">Reset password</Link>
-          </nav>
-        }
         actionsNote="Changes from both panels are saved together to your account."
         onSaved={(updated) => {
           if (nextPath && isPaymentProfileComplete(updated)) {
