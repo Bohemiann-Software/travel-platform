@@ -1,7 +1,9 @@
 package com.travelplatform.controller;
 
+import com.travelplatform.dto.request.ForgotPasswordRequest;
 import com.travelplatform.dto.request.LoginRequest;
 import com.travelplatform.dto.request.RegisterRequest;
+import com.travelplatform.dto.request.ResetPasswordRequest;
 import com.travelplatform.dto.response.ApiResponse;
 import com.travelplatform.dto.response.AuthResponse;
 import com.travelplatform.dto.response.UserResponse;
@@ -50,5 +52,23 @@ public class AuthController {
     public ResponseEntity<ApiResponse<UserResponse>> me() {
         UserResponse response = authService.getCurrentUser();
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Request password reset email",
+            description = "Sends a single-use password reset link if an active account exists for the supplied email")
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.requestPasswordReset(request);
+        return ResponseEntity.ok(ApiResponse.success(
+                "If an account exists for that email, we have sent password reset instructions.", null));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Reset password with token",
+            description = "Validates a single-use password reset token and updates the account password")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ResponseEntity.ok(ApiResponse.success(
+                "Your password has been reset. You can now sign in with your new password.", null));
     }
 }
