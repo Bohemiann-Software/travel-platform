@@ -19,11 +19,14 @@ import { useAsync } from '../../hooks/useAsync'
 import { ProfileForm } from '../ProfileForm'
 import { bookingSubtitle, formatDate, isPayable } from './booking-view'
 
-const STEPS = ['Choose room', 'Review details', 'Pay securely', 'Confirmed']
+const HOTEL_STEPS = ['Choose room', 'Review details', 'Pay securely', 'Confirmed']
 const STEP_NOTES = ['', '', 'Gateway page', 'Receipt']
 
-/** The hotel page of this booking, with the same stay; the search when that is unknown. */
-function hotelLink(booking: Booking): string {
+/** The page for the booked item, preserving hotel dates when available. */
+function bookedItemLink(booking: Booking): string {
+  if (booking.itemType === 'PACKAGE') {
+    return booking.packageId ? `/packages/${booking.packageId}` : '/packages'
+  }
   const { source, externalId, rooms = 1 } = booking.snapshotDetails ?? {}
   if (!source || !externalId) return '/hotels'
   const stay = `checkIn=${booking.serviceStartDate}&checkOut=${booking.serviceEndDate}&adults=${booking.travelerCount}&rooms=${rooms}&currency=${booking.currency}`
@@ -99,17 +102,26 @@ export function CheckoutPage() {
     return <Navigate to={`/bookings/${booking.id}`} replace />
   }
 
-  const hotelName = booking.snapshotDetails?.hotelName
-  const title = hotelName ? `Book ${hotelName}` : 'Complete your booking'
+  const packageBooking = booking.itemType === 'PACKAGE'
+  const itemName = packageBooking
+    ? booking.snapshotDetails?.packageTitle
+    : booking.snapshotDetails?.hotelName
+  const title = itemName ? `Book ${itemName}` : 'Complete your booking'
 
   if (!isPayable(booking, openedAt)) {
     return (
       <>
         <PageHeader title={title} />
         <h2>This price hold has expired</h2>
-        <p>Room prices change, so please search again to get a current offer.</p>
         <p>
-          <Link to="/hotels">Search stays again</Link>
+          {packageBooking
+            ? 'This departure may no longer be available. Choose a package departure again to continue.'
+            : 'Room prices change, so please search again to get a current offer.'}
+        </p>
+        <p>
+          <Link to={packageBooking ? bookedItemLink(booking) : '/hotels'}>
+            {packageBooking ? 'Choose a package departure' : 'Search stays again'}
+          </Link>
         </p>
       </>
     )
@@ -117,17 +129,20 @@ export function CheckoutPage() {
 
   const stay = bookingSubtitle(booking)
   const billingComplete = isPaymentProfileComplete(user)
+  const steps = packageBooking
+    ? ['Choose package', 'Review details', 'Pay securely', 'Confirmed']
+    : HOTEL_STEPS
 
   return (
     <>
       <PageHeader title={title} />
-      <Steps steps={STEPS} current={1} notes={STEP_NOTES} />
+      <Steps steps={steps} current={1} notes={STEP_NOTES} />
 
       <div className="hotel-detail">
         <div className="hotel-detail__main">
           <section className="booking-rail" aria-labelledby="staying">
             <h2 id="staying" className="booking-rail__title">
-              Who is staying
+              {packageBooking ? 'Who is travelling' : 'Who is staying'}
             </h2>
             <dl className="detail-grid">
               <div>
@@ -215,7 +230,7 @@ export function CheckoutPage() {
 
         <aside className="hotel-detail__rail">
           <SummaryRail
-            title="Your booking"
+            title={packageBooking ? 'Your package' : 'Your booking'}
             totalLabel="To pay"
             totalValue={<PriceTag amount={booking.totalAmount} currency={booking.currency} />}
             note={`Price held until ${formatTime(booking.expiresAt)}. This price is saved with your booking.`}
@@ -235,13 +250,15 @@ export function CheckoutPage() {
                   </p>
                 ) : null}
                 <p>
-                  <Link to={hotelLink(booking)}>Change room or dates</Link>
+                  <Link to={bookedItemLink(booking)}>
+                    {packageBooking ? 'Change package or departure' : 'Change room or dates'}
+                  </Link>
                 </p>
               </>
             }
           >
             <p className="booking-rail__chosen">
-              <b>{hotelName ?? booking.bookingNumber}</b>
+              <b>{itemName ?? booking.bookingNumber}</b>
               {booking.snapshotDetails?.city ? `, ${booking.snapshotDetails.city}` : ''}
             </p>
             {stay ? <p className="booking-rail__chosen">{stay}</p> : null}

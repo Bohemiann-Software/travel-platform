@@ -118,6 +118,29 @@ describe('CheckoutPage', () => {
     ).toBe(true)
   })
 
+  it('uses package details and links back to the booked package', async () => {
+    stubBooking(
+      booking({
+        itemType: 'PACKAGE',
+        packageId: 12,
+        externalOfferId: null,
+        snapshotDetails: { packageTitle: 'Rome in four days', city: 'Rome' },
+      }),
+    )
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'Book Rome in four days' })).toBeInTheDocument()
+    expect(screen.getByText('Choose package')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Who is travelling' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Change package or departure' })).toHaveAttribute(
+      'href',
+      '/packages/12',
+    )
+    expect(screen.getByRole('complementary', { name: 'Your package' })).toHaveTextContent(
+      'Rome in four days, Rome',
+    )
+  })
+
   it('shows the four steps, with reviewing as the current one', async () => {
     stubBooking(booking())
     renderPage()
@@ -267,6 +290,25 @@ describe('CheckoutPage', () => {
     expect(await screen.findByText('This price hold has expired')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Search stays again' })).toHaveAttribute('href', '/hotels')
     expect(payButton()).not.toBeInTheDocument()
+  })
+
+  it('returns an expired package booking to its package departure options', async () => {
+    stubBooking(
+      booking({
+        itemType: 'PACKAGE',
+        packageId: 12,
+        externalOfferId: null,
+        snapshotDetails: { packageTitle: 'Rome in four days', city: 'Rome' },
+        expiresAt: new Date(Date.now() - 1000).toISOString(),
+      }),
+    )
+    renderPage()
+
+    expect(await screen.findByText(/This departure may no longer be available/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Choose a package departure' })).toHaveAttribute(
+      'href',
+      '/packages/12',
+    )
   })
 
   it('explains an unknown booking and leads to My bookings', async () => {

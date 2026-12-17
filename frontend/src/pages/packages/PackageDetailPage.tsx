@@ -1,15 +1,21 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Button,
   EmptyState,
   ErrorMessage,
+  FormField,
+  Input,
   PageHeader,
   PriceTag,
   Skeleton,
   SummaryRail,
+  useToast,
 } from '../../components'
+import { createBooking } from '../../api/bookings'
+import { ApiError } from '../../api/client'
 import { getPackageById, type PackageActivity, type PackageResponse } from '../../api/packages'
+import { useAuth } from '../../auth/auth-context'
 import { useAsync } from '../../hooks/useAsync'
 import { ReviewSection } from '../reviews/ReviewSection'
 
@@ -31,6 +37,16 @@ function packageNights(packageItem: PackageResponse): number {
   return Math.max(0, packageItem.durationDays - 1)
 }
 
+function packageEndDate(departureDate: string, durationDays: number): string {
+  const endDate = new Date(`${departureDate}T00:00:00Z`)
+  endDate.setUTCDate(endDate.getUTCDate() + Math.max(0, durationDays - 1))
+  return endDate.toISOString().slice(0, 10)
+}
+
+function isPositiveInteger(value: number): boolean {
+  return Number.isSafeInteger(value) && value > 0
+}
+
 function activitiesByDay(packageItem: PackageResponse): Array<[number, PackageActivity[]]> {
   const grouped = new Map<number, PackageActivity[]>()
   for (const activity of packageItem.activities ?? []) {
@@ -48,10 +64,15 @@ function activitiesByDay(packageItem: PackageResponse): Array<[number, PackageAc
 
 export function PackageDetailPage() {
   const { packageId = '' } = useParams()
-  const [chosenDeparture, setChosenDeparture] = useState<{
-    packageId: number
-    departureDate: string
-  } | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [travelerCountInput, setTravelerCountInput] = useState(
+    () => searchParams.get('travelers') ?? '1',
+  )
+  const { isAuthenticated, status } = useAuth()
+  const { showToast } = useToast()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [booking, setBooking] = useState(false)
   const id = Number(packageId)
   const validId = Number.isSafeInteger(id) && id > 0
   const detail = useAsync(() => getPackageById(id), [id], { enabled: validId })
@@ -96,8 +117,68 @@ export function PackageDetailPage() {
   const departures = (packageItem.departures ?? [])
     .filter((departure) => departure.departureDate > today)
     .sort((first, second) => first.departureDate.localeCompare(second.departureDate))
-  const selectedDepartureDate =
-    chosenDeparture?.packageId === packageItem.id ? chosenDeparture.departureDate : null
+  const selectedDepartureDate = searchParams.get('departure')
+  const selectedDeparture = departures.find(
+    (departure) => departure.departureDate === selectedDepartureDate,
+  )
+  const travelerCount = Number(travelerCountInput)
+  const validTravelerCount = isPositiveInteger(travelerCount)
+  const remainingCapacity = selectedDeparture?.remainingCapacity
+  const canBook =
+    Boolean(selectedDeparture) &&
+    remainingCapacity !== null &&
+    remainingCapacity !== undefined &&
+    remainingCapacity > 0 &&
+    validTravelerCount &&
+    travelerCount <= remainingCapacity
+
+  const updateDeparture = (departureDate: string) => {
+    const next = new URLSearchParams(searchParams)
+    next.set('departure', departureDate)
+    setSearchParams(next, { replace: true })
+  }
+
+  const updateTravelerCount = (value: string) => {
+    setTravelerCountInput(value)
+    const next = new URLSearchParams(searchParams)
+    if (value) next.set('travelers', value)
+    else next.delete('travelers')
+    setSearchParams(next, { replace: true })
+  }
+
+  const bookPackage = async () => {
+    if (!selectedDeparture || !canBook) return
+    if (!isAuthenticated) {
+      navigate(`/login?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`)
+      return
+    }
+
+    setBooking(true)
+    try {
+      const created = await createBooking({
+        itemType: 'PACKAGE',
+        packageId: packageItem.id,
+        travelerCount,
+        serviceStartDate: selectedDeparture.departureDate,
+        serviceEndDate: packageEndDate(selectedDeparture.departureDate, packageItem.durationDays),
+        totalAmount: packageItem.pricePerPerson * travelerCount,
+        currency: packageItem.currency,
+        snapshotDetails: {
+          packageTitle: packageItem.title,
+          city: packageItem.destination,
+        },
+      })
+      navigate(`/checkout/${created.id}`)
+    } catch (cause) {
+      showToast(
+        cause instanceof ApiError ? cause.message : 'The booking could not be created.',
+        'error',
+      )
+      if (cause instanceof ApiError && cause.status === 409) detail.reload()
+    } finally {
+      setBooking(false)
+    }
+  }
 
   return (
     <>
@@ -122,38 +203,45 @@ export function PackageDetailPage() {
             </section>
           ) : null}
 
-          {departures.length > 0 ? (
-            <section aria-labelledby="package-departures">
-              <h2 id="package-departures">Choose a departure</h2>
+          <section aria-labelledby="package-departures">
+            <h2 id="package-departures">Choose a departure</h2>
+            {departures.length > 0 ? (
               <fieldset>
                 <legend>Departure date</legend>
                 <ul>
-                  {departures.map((departure) => (
-                    <li key={departure.departureDate}>
-                      <label>
-                        <input
-                          type="radio"
-                          name={`package-departure-${packageItem.id}`}
-                          value={departure.departureDate}
-                          checked={selectedDepartureDate === departure.departureDate}
-                          onChange={() =>
-                            setChosenDeparture({
-                              packageId: packageItem.id,
-                              departureDate: departure.departureDate,
-                            })
-                          }
-                        />
-                        {' '}
-                        <time dateTime={departure.departureDate}>{departure.departureDate}</time>
-                        {' · '}
-                        Maximum group size: {departure.capacity}
-                      </label>
-                    </li>
-                  ))}
+                  {departures.map((departure) => {
+                    const unavailable = departure.remainingCapacity == null
+                    const soldOut = departure.remainingCapacity === 0
+                    const availability = unavailable
+                      ? 'Availability unavailable'
+                      : soldOut
+                        ? 'Sold out'
+                        : `${departure.remainingCapacity} of ${departure.capacity} seats available`
+                    return (
+                      <li key={departure.departureDate}>
+                        <label>
+                          <input
+                            type="radio"
+                            name={`package-departure-${packageItem.id}`}
+                            value={departure.departureDate}
+                            checked={selectedDepartureDate === departure.departureDate}
+                            disabled={unavailable || soldOut}
+                            onChange={() => updateDeparture(departure.departureDate)}
+                          />
+                          {' '}
+                          <time dateTime={departure.departureDate}>{departure.departureDate}</time>
+                          {' · '}
+                          {availability}
+                        </label>
+                      </li>
+                    )
+                  })}
                 </ul>
               </fieldset>
-            </section>
-          ) : null}
+            ) : (
+              <p>No upcoming departures are available for this package.</p>
+            )}
+          </section>
 
           <section aria-labelledby="package-included">
             <h2 id="package-included">What is included</h2>
@@ -208,16 +296,53 @@ export function PackageDetailPage() {
             title="Your package"
             totalValue={
               <PriceTag
-                amount={packageItem.pricePerPerson}
+                amount={packageItem.pricePerPerson * (validTravelerCount ? travelerCount : 1)}
                 currency={packageItem.currency}
-                unit="per person"
+                unit={
+                  validTravelerCount
+                    ? `for ${travelerCount} traveller${travelerCount === 1 ? '' : 's'}`
+                    : undefined
+                }
               />
             }
-            note="Booking is unavailable until the reservation system can verify remaining capacity."
+            note="The final price and remaining capacity are confirmed when your booking is created."
             action={
-              <Button variant="accent" block disabled>
-                Book this package
-              </Button>
+              <>
+                <FormField id="package-travelers" label="Travellers">
+                  <Input
+                    id="package-travelers"
+                    type="number"
+                    min={1}
+                    max={remainingCapacity ?? undefined}
+                    step={1}
+                    required
+                    value={travelerCountInput}
+                    onChange={(event) => updateTravelerCount(event.target.value)}
+                  />
+                </FormField>
+                {!validTravelerCount ? (
+                  <p className="field__hint" role="alert">
+                    Enter at least one traveller.
+                  </p>
+                ) : selectedDeparture &&
+                    remainingCapacity !== undefined &&
+                    remainingCapacity !== null &&
+                    travelerCount > remainingCapacity ? (
+                  <p className="field__hint" role="alert">
+                    Only {remainingCapacity} {remainingCapacity === 1 ? 'seat is' : 'seats are'} left
+                    on this departure.
+                  </p>
+                ) : null}
+                <Button
+                  variant="accent"
+                  block
+                  disabled={!canBook || status === 'loading'}
+                  loading={booking}
+                  onClick={bookPackage}
+                >
+                  Book this package
+                </Button>
+              </>
             }
           >
             <p className="booking-rail__chosen">
@@ -225,7 +350,9 @@ export function PackageDetailPage() {
             </p>
             <p className="booking-rail__chosen" aria-live="polite">
               {selectedDepartureDate
-                ? `Departure · ${selectedDepartureDate}`
+                ? selectedDeparture
+                  ? `Departure · ${selectedDepartureDate} · ${remainingCapacity ?? 0} seats left`
+                  : 'Choose an available departure date.'
                 : 'Choose a departure date.'}
             </p>
           </SummaryRail>
