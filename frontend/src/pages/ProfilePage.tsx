@@ -3,6 +3,7 @@ import { isPaymentProfileComplete } from '../api/types'
 import { useAuth } from '../auth/auth-context'
 import { Badge, PageHeader, Skeleton } from '../components'
 import { ProfileForm } from './ProfileForm'
+import { ProfileSections } from './ProfileSections'
 
 function safeInternalPath(value: string | null): string | null {
   if (!value || !value.startsWith('/') || value.startsWith('//')) return null
@@ -43,24 +44,25 @@ export function ProfilePage() {
         }
       />
 
-      <ProfileForm
-        key={user.id}
-        user={user}
-        showEmail
-        layout="split"
-        submitLabel="Save profile"
-        billingBadge={
-          <Badge tone={readyForPayment ? 'success' : 'warning'}>
-            {readyForPayment ? 'Ready for checkout' : 'Billing details incomplete'}
-          </Badge>
-        }
-        actionsNote="Changes from both panels are saved together to your account."
-        onSaved={(updated) => {
-          if (nextPath && isPaymentProfileComplete(updated)) {
-            navigate(nextPath, { replace: true })
+      <ProfileSections key={user.id}>
+        <ProfileForm
+          user={user}
+          showEmail
+          layout="split"
+          submitLabel="Save profile"
+          billingBadge={
+            <Badge tone={readyForPayment ? 'success' : 'warning'}>
+              {readyForPayment ? 'Ready for checkout' : 'Billing details incomplete'}
+            </Badge>
           }
-        }}
-      />
+          actionsNote="Changes from both panels are saved together to your account."
+          onSaved={(updated) => {
+            if (nextPath && isPaymentProfileComplete(updated)) {
+              navigate(nextPath, { replace: true })
+            }
+          }}
+        />
+      </ProfileSections>
     </>
   )
 }
