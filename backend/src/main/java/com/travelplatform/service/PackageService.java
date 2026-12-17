@@ -45,6 +45,7 @@ public class PackageService {
     private final ReviewRepository reviewRepository;
     private final BookingProperties bookingProperties;
     private final Clock clock;
+    private final PackageCapacityService packageCapacityService;
 
     @Value("${app.currency:EUR}")
     private String systemCurrency = "EUR";
@@ -114,7 +115,10 @@ public class PackageService {
         Map<Long, Activity> activityDetails = activityDetails(List.of(travelPackage));
         RatingResponse ourRating = ReviewService.toRating(
                 reviewRepository.aggregateForPackage(id, ReviewStatus.PUBLISHED));
-        return packageMapper.toResponse(travelPackage, hotelDetails, activityDetails, ourRating);
+        PackageResponse response =
+                packageMapper.toResponse(travelPackage, hotelDetails, activityDetails, ourRating);
+        packageCapacityService.addRemainingSeats(id, response.getDepartures());
+        return response;
     }
 
     @Transactional

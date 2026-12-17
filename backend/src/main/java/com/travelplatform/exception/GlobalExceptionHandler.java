@@ -84,6 +84,13 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ex.getMessage()));
     }
 
+    @ExceptionHandler(SoldOutException.class)
+    public ResponseEntity<ApiResponse<Void>> handleSoldOut(SoldOutException ex) {
+        log.warn("Sold out: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<ApiResponse<Void>> handleOptimisticLock(OptimisticLockingFailureException ex) {
         log.warn("Concurrent modification: {}", ex.getMessage());

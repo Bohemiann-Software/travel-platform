@@ -1,8 +1,10 @@
 package com.travelplatform.repository;
 
 import com.travelplatform.entity.TravelPackage;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,6 +22,11 @@ public interface TravelPackageRepository extends JpaRepository<TravelPackage, Lo
 
     @EntityGraph(attributePaths = {"hotels", "activities", "departures"})
     Optional<TravelPackage> findByIdAndActiveTrue(Long id);
+
+    /** Locks the package row until the transaction ends; used while seats are being taken. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from TravelPackage p where p.id = :id")
+    Optional<TravelPackage> findByIdForUpdate(@Param("id") Long id);
 
     @Modifying
     @Query(value = """
