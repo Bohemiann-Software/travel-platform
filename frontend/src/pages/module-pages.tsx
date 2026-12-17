@@ -9,7 +9,6 @@
  * docs/ui/flow that the page has to look like, so the brief for a page is one
  * file name long.
  */
-import { ModulePlaceholder, PageHeader } from '../components'
 import { PackageDetailPage } from './packages/PackageDetailPage'
 import { PackageListPage } from './packages/PackageListPage'
 
@@ -22,33 +21,8 @@ export { TripPrintPage } from './trips/TripPrintPage'
 export { CheckoutPage } from './bookings/CheckoutPage'
 export { BookingsPage } from './bookings/BookingsPage'
 export { BookingDetailPage } from './bookings/BookingDetailPage'
+export { PaymentResultPage } from './payments/PaymentResultPage'
+export { MockPaymentPage } from './payments/MockPaymentPage'
 export { ProfilePage } from './ProfilePage'
-
-export function ForgotPasswordPage() {
-  return (
-    <>
-      <PageHeader title="Reset password" subtitle="We email you a reset link" />
-      <ModulePlaceholder
-        wbs="WBS-1.2"
-        owner="Murat Toprak"
-        title="Password reset request"
-        description="The same two-card frame as signing in: email field, confirmation message, then the second step where the user sets a new password through the link (FR-04)."
-        screen="01-login-register.jpeg"
-      />
-    </>
-  )
-}
-
-export function ResetPasswordPage() {
-  return (
-    <>
-      <PageHeader title="Set a new password" subtitle="From the link in your email" />
-      <ModulePlaceholder
-        wbs="WBS-1.2"
-        owner="Murat Toprak"
-        title="Password reset confirmation"
-        description="Reads the token from the query string and sends it with the new password (FR-04)."
-      />
-    </>
-  )
-}
+export { ForgotPasswordPage } from './ForgotPasswordPage'
+export { ResetPasswordPage } from './ResetPasswordPage'

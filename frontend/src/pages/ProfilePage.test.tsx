@@ -82,14 +82,34 @@ describe('ProfilePage', () => {
     vi.unstubAllGlobals()
   })
 
-  it('shows prefilled account details and incomplete billing badge', async () => {
+  it('shows side-by-side personal and billing cards without auth shell styling', async () => {
     stubUser()
-    renderProfile()
+    const { container } = renderProfile()
 
     expect(await screen.findByDisplayValue('Ada')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Traveller')).toBeInTheDocument()
     expect(screen.getByDisplayValue('ada@example.com')).toBeDisabled()
+    expect(screen.getByRole('heading', { name: 'Personal details' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Billing & checkout details' })).toBeInTheDocument()
+    expect(screen.getByText('Ada Traveller · ada@example.com')).toBeInTheDocument()
     expect(screen.getByText('Billing details incomplete')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'My bookings' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'My trips' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Reset password' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Save profile' })).toHaveLength(1)
+    expect(container.querySelector('.auth__card')).toBeNull()
+    expect(container.querySelectorAll('.profile-grid > .card')).toHaveLength(2)
+  })
+
+  it('shows back to checkout action when ?next is set', async () => {
+    stubUser()
+    renderProfile('/profile?next=%2Fcheckout%2F7')
+
+    expect(await screen.findByDisplayValue('Ada')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to checkout' })).toHaveAttribute(
+      'href',
+      '/checkout/7',
+    )
   })
 
   it('allows partial saves and updates the auth user state', async () => {

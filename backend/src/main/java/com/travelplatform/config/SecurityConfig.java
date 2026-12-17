@@ -47,8 +47,12 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
+                                "/api/v1/auth/forgot-password",
+                                "/api/v1/auth/reset-password",
                                 "/api/v1/health",
                                 "/api/v1/hotels/**",
+                                // The traveler's browser comes back from the gateway without our JWT.
+                                "/api/v1/payments/iyzico/callback",
                                 "/api/v1/flights/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",

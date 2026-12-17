@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { getBooking, type Booking } from '../../api/bookings'
+import { ApiError } from '../../api/client'
+import { startPayment } from '../../api/payments'
 import { isPaymentProfileComplete } from '../../api/types'
 import { useAuth } from '../../auth/auth-context'
 import {
   Badge,
   Button,
-  Card,
   ErrorMessage,
   PageHeader,
   PriceTag,
@@ -19,6 +20,7 @@ import { ProfileForm } from '../ProfileForm'
 import { bookingSubtitle, formatDate, isPayable } from './booking-view'
 
 const STEPS = ['Choose room', 'Review details', 'Pay securely', 'Confirmed']
+const STEP_NOTES = ['', '', 'Gateway page', 'Receipt']
 
 /** The hotel page of this booking, with the same stay; the search when that is unknown. */
 function hotelLink(booking: Booking): string {
@@ -35,8 +37,8 @@ function formatTime(instant: string): string {
 }
 
 /**
- * Checkout summary (design flow screen 11, WBS-6.2). The booking already exists
- * when this page opens. Paying it arrives with WBS-7.2.
+ * Checkout summary (design flow screen 11, WBS-6.2 and 7.2). The booking already exists
+ * when this page opens; paying it happens on the gateway's own page.
  */
 export function CheckoutPage() {
   const bookingId = Number(useParams().bookingId)
@@ -48,6 +50,29 @@ export function CheckoutPage() {
   // read once, so that rendering stays pure
   const [openedAt] = useState(() => new Date())
   const [editingBilling, setEditingBilling] = useState(false)
+  const [paying, setPaying] = useState(false)
+  const [payError, setPayError] = useState<string | null>(null)
+
+  // coming back with the browser's Back button can restore this page as it was left
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) setPaying(false)
+    }
+    window.addEventListener('pageshow', restored)
+    return () => window.removeEventListener('pageshow', restored)
+  }, [])
+
+  async function pay() {
+    setPaying(true)
+    setPayError(null)
+    try {
+      const { paymentPageUrl } = await startPayment(bookingId)
+      window.location.assign(paymentPageUrl)
+    } catch (cause) {
+      setPayError(cause instanceof ApiError ? cause.message : 'The payment could not be started.')
+      setPaying(false)
+    }
+  }
 
   if (loading) {
     return (
@@ -96,36 +121,61 @@ export function CheckoutPage() {
   return (
     <>
       <PageHeader title={title} />
-      <Steps steps={STEPS} current={1} />
+      <Steps steps={STEPS} current={1} notes={STEP_NOTES} />
 
       <div className="hotel-detail">
         <div className="hotel-detail__main">
-          <section aria-labelledby="staying">
-            <h2 id="staying">Who is staying</h2>
-            <p>
-              {user?.firstName} {user?.lastName}
-            </p>
-            <p>{user?.email}</p>
-            {user?.phoneNumber ? <p>{user.phoneNumber}</p> : null}
+          <section className="booking-rail" aria-labelledby="staying">
+            <h2 id="staying" className="booking-rail__title">
+              Who is staying
+            </h2>
+            <dl className="detail-grid">
+              <div>
+                <dt>Full name</dt>
+                <dd>
+                  {user?.firstName} {user?.lastName}
+                </dd>
+              </div>
+              <div>
+                <dt>Email for confirmation</dt>
+                <dd>{user?.email}</dd>
+              </div>
+              {user?.phoneNumber ? (
+                <div>
+                  <dt>Phone</dt>
+                  <dd>{user.phoneNumber}</dd>
+                </div>
+              ) : null}
+            </dl>
           </section>
 
-          <section aria-labelledby="billing-details" style={{ marginTop: 'var(--space-6)' }}>
-            <h2 id="billing-details">Billing details for payment</h2>
+          <section
+            className="booking-rail"
+            aria-labelledby="billing-details"
+            style={{ marginTop: 'var(--space-4)' }}
+          >
+            <div className="box-head">
+              <h2 id="billing-details" className="booking-rail__title">
+                Billing details for payment
+              </h2>
+              {user && billingComplete && !editingBilling ? (
+                <Button variant="secondary" size="sm" onClick={() => setEditingBilling(true)}>
+                  Edit billing details
+                </Button>
+              ) : null}
+            </div>
             {user && (!billingComplete || editingBilling) ? (
-              <Card
-                header={
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-                    <span>
-                      {billingComplete
-                        ? 'Update your billing details'
-                        : 'Complete your billing details to continue'}
-                    </span>
-                    <Badge tone={billingComplete ? 'success' : 'warning'}>
-                      {billingComplete ? 'Complete' : 'Required for iyzico'}
-                    </Badge>
-                  </div>
-                }
-              >
+              <>
+                <div className="box-head">
+                  <strong>
+                    {billingComplete
+                      ? 'Update your billing details'
+                      : 'Complete your billing details to continue'}
+                  </strong>
+                  <Badge tone={billingComplete ? 'success' : 'warning'}>
+                    {billingComplete ? 'Complete' : 'Required for iyzico'}
+                  </Badge>
+                </div>
                 <p className="field__hint">
                   iyzico Checkout Form requires your phone number, identity number, address, city,
                   and country. Saving here updates your profile without losing your price hold.
@@ -145,28 +195,21 @@ export function CheckoutPage() {
                     </Button>
                   </p>
                 ) : null}
-              </Card>
+              </>
             ) : user ? (
-              <Card>
-                <p>
-                  <strong>ID number:</strong> {user.identityNumber}
-                </p>
-                <p>
-                  <strong>Address:</strong> {user.address}, {user.city}, {user.country}
-                </p>
-                <Button variant="secondary" size="sm" onClick={() => setEditingBilling(true)}>
-                  Edit billing details
-                </Button>
-              </Card>
+              <dl className="detail-grid">
+                <div>
+                  <dt>ID number</dt>
+                  <dd>{user.identityNumber}</dd>
+                </div>
+                <div>
+                  <dt>Address</dt>
+                  <dd>
+                    {user.address}, {user.city}, {user.country}
+                  </dd>
+                </div>
+              </dl>
             ) : null}
-          </section>
-
-          <section aria-labelledby="payment" style={{ marginTop: 'var(--space-6)' }}>
-            <h2 id="payment">How payment works</h2>
-            <p>
-              You pay on the payment gateway’s own secure page. We never see or store your card.
-              When the gateway confirms, your booking turns Confirmed.
-            </p>
           </section>
         </div>
 
@@ -178,10 +221,10 @@ export function CheckoutPage() {
             note={`Price held until ${formatTime(booking.expiresAt)}. This price is saved with your booking.`}
             action={
               <>
-                <Button block disabled>
+                <Button block disabled={!billingComplete} loading={paying} onClick={pay}>
                   Continue to secure payment
                 </Button>
-                <p className="field__hint">Payment is not available yet</p>
+                {payError ? <ErrorMessage message={payError} /> : null}
                 {!billingComplete ? (
                   <p className="field__hint">
                     Complete your billing details above or in{' '}
