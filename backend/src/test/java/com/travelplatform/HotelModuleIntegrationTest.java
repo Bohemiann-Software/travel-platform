@@ -80,6 +80,18 @@ class HotelModuleIntegrationTest {
     }
 
     @Test
+    @DisplayName("a city search does not require a country code")
+    void citySearchWorksWithoutCountryCode() {
+        String url = "/api/v1/hotels/search?city=Istanbul"
+                + "&checkIn=" + CHECK_IN + "&checkOut=" + CHECK_OUT
+                + "&adults=2&rooms=1&currency=EUR";
+
+        JsonNode data = get(url, HttpStatus.OK).get("data");
+
+        assertThat(data.get("content")).isNotEmpty();
+    }
+
+    @Test
     @DisplayName("a filter really narrows the result set, end to end")
     void amenityFilterNarrowsTheResults() {
         long all = get(searchUrl(""), HttpStatus.OK).get("data").get("totalElements").asLong();

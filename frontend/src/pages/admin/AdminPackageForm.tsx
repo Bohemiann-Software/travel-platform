@@ -49,7 +49,7 @@ interface HotelDraft {
   hotelId: string
   hotelName: string
   hotelCity: string
-  searchCountryCode: string
+  searchCity: string
   nights: string
 }
 
@@ -156,7 +156,7 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
               hotelId: entry.hotel.hotelId.toString(),
               hotelName: entry.hotel.name ?? '',
               hotelCity: '',
-              searchCountryCode: 'TR',
+              searchCity: packageItem.destination,
               nights: entry.hotel.nights.toString(),
             }
           }
@@ -328,7 +328,19 @@ function PackageEditor({
     field: keyof Omit<PackageDraft, 'departures' | 'items'>,
     value: string,
   ) => {
-    if (field === 'destination') setHotelSearches({})
+    if (field === 'destination') {
+      setHotelSearches({})
+      setDraft((current) => ({
+        ...current,
+        destination: value,
+        items: current.items.map((item) =>
+          item.kind === 'hotel' && item.searchCity === current.destination
+            ? { ...item, searchCity: value }
+            : item,
+        ),
+      }))
+      return
+    }
     setDraft((current) => ({ ...current, [field]: value }))
   }
 
@@ -367,7 +379,7 @@ function PackageEditor({
   }
 
   const setHotelField = (index: number, field: keyof HotelDraft, value: string) => {
-    if (field === 'hotelId' || field === 'nights' || field === 'searchCountryCode') {
+    if (field === 'hotelId' || field === 'nights' || field === 'searchCity') {
       setHotelSearches((current) => ({
         ...current,
         [index]: {
@@ -428,7 +440,7 @@ function PackageEditor({
                 hotelId: '',
                 hotelName: '',
                 hotelCity: '',
-                searchCountryCode: 'TR',
+                searchCity: current.destination,
                 nights: '',
               }
             : { kind, activityId: '', dayNumber: '' },
@@ -461,9 +473,8 @@ function PackageEditor({
     const departureDate = draft.departures.find((departure) => departure.departureDate)?.departureDate
     const nights = Number(item.nights)
     if (
-      !draft.destination.trim()
+      !item.searchCity.trim()
       || !departureDate
-      || !/^[A-Za-z]{2}$/.test(item.searchCountryCode)
       || !Number.isSafeInteger(nights)
       || nights < 1
     ) {
@@ -472,7 +483,7 @@ function PackageEditor({
         [index]: {
           loading: false,
           selectingId: null,
-          error: 'Enter the destination, a two-letter country code, a departure date, and hotel nights first.',
+          error: 'Enter a hotel city, a departure date, and hotel nights first.',
           query: null,
           results: [],
         },
@@ -481,8 +492,7 @@ function PackageEditor({
     }
 
     const query: HotelSearchQuery = {
-      city: draft.destination.trim(),
-      countryCode: item.searchCountryCode.toUpperCase(),
+      city: item.searchCity.trim(),
       checkIn: departureDate,
       checkOut: addDays(departureDate, nights),
       adults: 1,
@@ -799,9 +809,10 @@ function PackageEditor({
               <FormField id="package-description" label="Description">
                 <Textarea
                   id="package-description"
+                  className="textarea--compact"
                   value={draft.description}
                   onChange={(event) => setField('description', event.target.value)}
-                  rows={4}
+                  rows={1}
                 />
               </FormField>
             </div>
@@ -1031,41 +1042,38 @@ function PackageEditor({
                             {item.hotelCity ? ` · ${item.hotelCity}` : ''}
                           </p>
                         ) : null}
-                        <FormField
-                          id={`hotel-country-${itemNumber - 1}`}
-                          label={`Hotel country code ${itemNumber}`}
-                          hint="Two-letter code, for example IT or TR."
-                        >
-                          <Input
-                            id={`hotel-country-${itemNumber - 1}`}
-                            value={item.searchCountryCode}
-                            maxLength={2}
-                            onChange={(event) =>
-                              setHotelField(
-                                index,
-                                'searchCountryCode',
-                                event.target.value.toUpperCase(),
-                              )
-                            }
-                          />
-                        </FormField>
-                        <FormField
-                          id={`hotel-nights-${itemNumber - 1}`}
-                          label={`Nights ${itemNumber}`}
-                          required
-                        >
-                          <Input
+                        <div className="package-itinerary__paired-fields">
+                          <FormField
+                            id={`hotel-city-${itemNumber - 1}`}
+                            label={`Hotel city ${itemNumber}`}
+                            hint="Hotel results are searched by city."
+                          >
+                            <Input
+                              id={`hotel-city-${itemNumber - 1}`}
+                              value={item.searchCity}
+                              onChange={(event) =>
+                                setHotelField(index, 'searchCity', event.target.value)
+                              }
+                            />
+                          </FormField>
+                          <FormField
                             id={`hotel-nights-${itemNumber - 1}`}
-                            type="number"
-                            min="1"
-                            step="1"
-                            value={item.nights}
-                            onChange={(event) =>
-                              setHotelField(index, 'nights', event.target.value)
-                            }
+                            label={`Nights ${itemNumber}`}
                             required
-                          />
-                        </FormField>
+                          >
+                            <Input
+                              id={`hotel-nights-${itemNumber - 1}`}
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={item.nights}
+                              onChange={(event) =>
+                                setHotelField(index, 'nights', event.target.value)
+                              }
+                              required
+                            />
+                          </FormField>
+                        </div>
                         <div className="form-field">
                           <span className="field__label">Find another hotel</span>
                           <Button
@@ -1077,7 +1085,7 @@ function PackageEditor({
                             {hotelSearches[index]?.loading ? 'Searching…' : 'Search hotels'}
                           </Button>
                           <span className="field__hint">
-                            Searches {draft.destination || 'the package destination'} for the first departure and selected number of nights.
+                            Searches {item.searchCity || 'the hotel city'} for the first departure and selected number of nights.
                           </span>
                         </div>
                         {hotelSearches[index]?.error ? (
@@ -1112,7 +1120,7 @@ function PackageEditor({
                         ) : null}
                       </>
                     ) : (
-                      <>
+                      <div className="package-itinerary__paired-fields">
                         <FormField
                           id={`activity-id-${itemNumber - 1}`}
                           label={`Activity ID ${itemNumber}`}
@@ -1149,7 +1157,7 @@ function PackageEditor({
                             required
                           />
                         </FormField>
-                      </>
+                      </div>
                     )}
                   </div>
                 </article>

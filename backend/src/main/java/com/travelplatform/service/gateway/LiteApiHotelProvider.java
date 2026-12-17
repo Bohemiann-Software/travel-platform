@@ -170,7 +170,9 @@ public class LiteApiHotelProvider implements HotelProvider {
         Map<String, Object> body = new HashMap<>();
         if (hotelIds == null || hotelIds.isEmpty()) {
             body.put("cityName", query.city());
-            body.put("countryCode", query.countryCode());
+            if (query.countryCode() != null && !query.countryCode().isBlank()) {
+                body.put("countryCode", query.countryCode());
+            }
         } else {
             body.put("hotelIds", hotelIds);
         }

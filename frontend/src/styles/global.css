@@ -737,6 +737,11 @@ img {
   resize: vertical;
 }
 
+.textarea--compact {
+  height: var(--touch-target);
+  min-height: var(--touch-target);
+}
+
 .input[aria-invalid='true'],
 .select[aria-invalid='true'],
 .textarea[aria-invalid='true'] {
@@ -2243,6 +2248,23 @@ img {
 .package-itinerary__item-head h3 {
   margin: 0;
   font-size: var(--font-size-base);
+}
+
+.package-itinerary__paired-fields {
+  display: grid;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.package-itinerary__paired-fields > .field {
+  margin-bottom: 0;
+}
+
+@media (max-width: 639px) {
+  .package-itinerary__paired-fields {
+    grid-template-columns: 1fr;
+  }
 }
 
 .package-itinerary__choices {

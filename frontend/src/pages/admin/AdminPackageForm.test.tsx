@@ -327,13 +327,18 @@ describe('AdminPackageForm', () => {
     })
     await user.type(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ }), '10')
     await user.click(screen.getByRole('button', { name: 'Add hotel' }))
-    await user.clear(screen.getByRole('textbox', { name: /Hotel country code 1/ }))
-    await user.type(screen.getByRole('textbox', { name: /Hotel country code 1/ }), 'IT')
+    expect(screen.getByRole('textbox', { name: /Hotel city 1/ })).toHaveValue('Rome')
     await user.type(screen.getByRole('spinbutton', { name: /Nights 1/ }), '2')
     await user.click(await screen.findByRole('button', { name: 'Search hotels' }))
     await user.click(await screen.findByRole('button', { name: 'Add and select' }))
 
     expect(await screen.findByText(/Selected: Provider Rome Hotel/)).toBeInTheDocument()
+    const hotelSearchCall = fetchMock.mock.calls.find(([input]) =>
+      new URL(String(input)).pathname === '/api/v1/hotels/search',
+    )
+    expect(hotelSearchCall).toBeDefined()
+    expect(new URL(String(hotelSearchCall?.[0])).searchParams.get('city')).toBe('Rome')
+    expect(new URL(String(hotelSearchCall?.[0])).searchParams.has('countryCode')).toBe(false)
     const selectionCall = fetchMock.mock.calls.find(([input]) =>
       new URL(String(input)).pathname === '/api/v1/admin/hotels/select',
     )
@@ -343,7 +348,6 @@ describe('AdminPackageForm', () => {
       externalId: 'rome-provider-1',
       search: {
         city: 'Rome',
-        countryCode: 'IT',
         checkIn: '2030-01-15',
         checkOut: '2030-01-17',
         adults: 1,
