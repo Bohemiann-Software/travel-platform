@@ -71,7 +71,7 @@ export function BookingDetailPage() {
         <div className="hotel-detail__main">
           <section className="booking-rail" aria-labelledby="stay">
             <h2 id="stay" className="booking-rail__title">
-              Your stay
+              {booking.itemType === 'PACKAGE' ? 'Your package' : 'Your stay'}
             </h2>
             <dl className="booking-facts">
               <dt>Dates</dt>
@@ -100,7 +100,7 @@ export function BookingDetailPage() {
 
         <aside className="hotel-detail__rail">
           <SummaryRail
-            title="Your booking"
+            title={booking.itemType === 'PACKAGE' ? 'Your package' : 'Your booking'}
             totalValue={<PriceTag amount={booking.totalAmount} currency={booking.currency} />}
             action={
               isPayable(booking, openedAt) ? (

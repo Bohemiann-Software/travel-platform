@@ -11,7 +11,11 @@ const FALLBACK_TITLES: Record<BookingItemType, string> = {
 }
 
 export function bookingTitle(booking: Booking): string {
-  return booking.snapshotDetails?.hotelName || FALLBACK_TITLES[booking.itemType]
+  return (
+    booking.snapshotDetails?.packageTitle ||
+    booking.snapshotDetails?.hotelName ||
+    FALLBACK_TITLES[booking.itemType]
+  )
 }
 
 export function bookingSubtitle(booking: Booking): string {

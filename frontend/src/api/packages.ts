@@ -27,6 +27,7 @@ export interface PackageActivity {
 export interface PackageDeparture {
   departureDate: string
   capacity: number
+  remainingCapacity?: number | null
 }
 
 export interface PackageResponse {
