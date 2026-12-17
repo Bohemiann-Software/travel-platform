@@ -46,6 +46,7 @@ type Routes = {
   list?: () => Response
   eligibility?: () => Response
   create?: () => Response
+  update?: () => Response
   remove?: () => Response
 }
 
@@ -62,6 +63,7 @@ function stubApi(routes: Routes) {
     if (url.pathname.endsWith('/reviews/eligibility')) return Promise.resolve(routes.eligibility?.() ?? envelope(eligible))
     if (url.pathname.endsWith('/reviews') && method === 'GET') return Promise.resolve(routes.list?.() ?? envelope(page()))
     if (url.pathname.endsWith('/reviews') && method === 'POST') return Promise.resolve(routes.create?.() ?? envelope(review(), 201))
+    if (/\/reviews\/\d+$/.test(url.pathname) && method === 'PUT') return Promise.resolve(routes.update?.() ?? envelope(review({ rating: 5 })))
     if (/\/reviews\/\d+$/.test(url.pathname) && method === 'DELETE') return Promise.resolve(routes.remove?.() ?? envelope(review({ status: 'DELETED' })))
     return Promise.reject(new Error(`unexpected request ${method} ${url.pathname}`))
   })
@@ -193,6 +195,66 @@ describe('ReviewSection', () => {
     await waitFor(() => expect(callsTo(fetchMock, 'GET', '/reviews').length).toBeGreaterThan(1))
     expect(callsTo(fetchMock, 'GET', '/reviews/eligibility').length).toBeGreaterThan(1)
     expect(await screen.findByText('Thank you, your review is published.')).toBeInTheDocument()
+  })
+
+  it('lets the author edit their own review: the form holds it, and the change is sent to that review', async () => {
+    signIn()
+    const mineReview = review({ id: 77, rating: 2, comment: 'Noisy at night.' })
+    const fetchMock = stubApi({
+      eligibility: () =>
+        envelope({ eligible: false, bookingId: null, reason: 'ALREADY_REVIEWED', myReview: mineReview }),
+    })
+    const user = userEvent.setup()
+
+    renderSection()
+    expect(await screen.findByText(/You have already reviewed this hotel/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit my review' }))
+
+    expect(screen.getByRole('heading', { name: 'Edit your review' })).toBeInTheDocument()
+    const comment = screen.getByLabelText(/Comment/)
+    expect(comment).toHaveValue('Noisy at night.')
+    expect(screen.getByRole('button', { name: '2 out of 5' })).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('button', { name: '4 out of 5' }))
+    await user.clear(comment)
+    await user.type(comment, '  Quieter on the second night  ')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => expect(callsTo(fetchMock, 'PUT', '/reviews/77')).toHaveLength(1))
+    expect(JSON.parse(String(callsTo(fetchMock, 'PUT', '/reviews/77')[0][1]?.body))).toEqual({
+      rating: 4,
+      comment: 'Quieter on the second night',
+    })
+    expect(callsTo(fetchMock, 'POST', '/reviews')).toHaveLength(0)
+    expect(await screen.findByText('Your review was updated.')).toBeInTheDocument()
+    await waitFor(() => expect(callsTo(fetchMock, 'GET', '/reviews').length).toBeGreaterThan(1))
+  })
+
+  it('offers no edit when the traveller has no review of their own to change', async () => {
+    signIn()
+    stubApi({ eligibility: () => envelope({ eligible: false, bookingId: null, reason: 'ALREADY_REVIEWED' }) })
+
+    renderSection()
+
+    expect(await screen.findByText(/You have already reviewed this hotel/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit my review' })).not.toBeInTheDocument()
+  })
+
+  it('shows the backend message when the edit is refused and keeps the form open', async () => {
+    signIn()
+    stubApi({
+      eligibility: () =>
+        envelope({ eligible: false, bookingId: null, reason: 'ALREADY_REVIEWED', myReview: review({ id: 77 }) }),
+      update: () => envelope(null, 409, 'A deleted review cannot be edited'),
+    })
+    const user = userEvent.setup()
+
+    renderSection()
+    await user.click(await screen.findByRole('button', { name: 'Edit my review' }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('A deleted review cannot be edited')
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
   })
 
   it('asks for a rating and a comment before sending anything', async () => {

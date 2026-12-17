@@ -21,6 +21,7 @@ import {
   deleteReview,
   getReviewEligibility,
   listReviews,
+  updateReview,
   type Review,
   type ReviewRating,
   type ReviewTarget,
@@ -72,6 +73,8 @@ export function ReviewSection({
 
   const [page, setPage] = useState(0)
   const [writing, setWriting] = useState(false)
+  // true while the form holds the traveller's existing review instead of a new one
+  const [editing, setEditing] = useState(false)
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
@@ -86,13 +89,32 @@ export function ReviewSection({
     enabled: target !== null && isAuthenticated,
   })
 
+  const mine = eligibility.data?.myReview ?? null
+
   const summary: ReviewRating = reviews.data?.rating ?? ourRating ?? { average: null, count: 0 }
   const list = reviews.data?.content ?? []
+
+  const startEditing = () => {
+    if (!mine) return
+    setRating(mine.rating)
+    setComment(mine.comment)
+    setFormError(null)
+    setEditing(true)
+    setWriting(true)
+  }
+
+  const closeForm = () => {
+    setWriting(false)
+    setEditing(false)
+    setRating(0)
+    setComment('')
+    setFormError(null)
+  }
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const bookingId = eligibility.data?.bookingId
-    if (bookingId == null) return
+    if (editing ? mine == null : bookingId == null) return
     if (rating < 1) {
       setFormError('Choose a rating from 1 to 5 stars.')
       return
@@ -104,12 +126,15 @@ export function ReviewSection({
     setSubmitting(true)
     setFormError(null)
     try {
-      await createReview({ bookingId, rating, comment: comment.trim() })
-      showToast('Thank you, your review is published.', 'success')
-      setWriting(false)
-      setRating(0)
-      setComment('')
-      setPage(0)
+      if (editing && mine) {
+        await updateReview(mine.id, { rating, comment: comment.trim() })
+        showToast('Your review was updated.', 'success')
+      } else {
+        await createReview({ bookingId: bookingId as number, rating, comment: comment.trim() })
+        showToast('Thank you, your review is published.', 'success')
+        setPage(0)
+      }
+      closeForm()
       reviews.reload()
       eligibility.reload()
     } catch (cause) {
@@ -176,16 +201,23 @@ export function ReviewSection({
               </Button>
             )
           ) : eligibility.data?.reason === 'ALREADY_REVIEWED' ? (
-            <p className="field__hint">You have already reviewed this {noun}. Thank you!</p>
+            <>
+              <p className="field__hint">You have already reviewed this {noun}. Thank you!</p>
+              {mine && !writing ? (
+                <Button variant="secondary" size="sm" onClick={startEditing}>
+                  Edit my review
+                </Button>
+              ) : null}
+            </>
           ) : eligibility.data?.reason === 'NO_COMPLETED_BOOKING' ? (
             <p className="field__hint">
               You can review this {noun} after a booking of yours for it is completed.
             </p>
           ) : null}
 
-          {writing && eligibility.data?.eligible ? (
+          {writing && (eligibility.data?.eligible || (editing && mine)) ? (
             <form className="review-form" onSubmit={submit} noValidate>
-              <h3>Your review</h3>
+              <h3>{editing ? 'Edit your review' : 'Your review'}</h3>
               <FormField id="review-rating" label="Rating" required>
                 <RatingInput legend="Rating" value={rating} onChange={setRating} />
               </FormField>
@@ -205,9 +237,9 @@ export function ReviewSection({
               ) : null}
               <div className="review-form__actions">
                 <Button type="submit" loading={submitting}>
-                  Publish review
+                  {editing ? 'Save changes' : 'Publish review'}
                 </Button>
-                <Button variant="secondary" onClick={() => setWriting(false)} disabled={submitting}>
+                <Button variant="secondary" onClick={closeForm} disabled={submitting}>
                   Cancel
                 </Button>
               </div>
