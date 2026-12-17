@@ -14,7 +14,14 @@ import {
   type TableColumn,
 } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
-import { bookingGroup, bookingSubtitle, bookingTitle, formatDate, isPayable } from './booking-view'
+import {
+  bookingGroup,
+  bookingSubtitle,
+  bookingTitle,
+  formatDate,
+  isPayable,
+  reviewPath,
+} from './booking-view'
 import { CancelBookingDialog } from './CancelBookingDialog'
 
 const FILTERS = [
@@ -117,7 +124,15 @@ export function BookingsPage() {
             </Button>
           </>
         ) : (
-          <Link to={`/bookings/${booking.id}`}>Details</Link>
+          <>
+            <Link to={`/bookings/${booking.id}`}>Details</Link>
+            {reviewPath(booking, today) ? (
+              <>
+                {' '}
+                <Link to={reviewPath(booking, today) as string}>Write a review</Link>
+              </>
+            ) : null}
+          </>
         ),
     },
   ]

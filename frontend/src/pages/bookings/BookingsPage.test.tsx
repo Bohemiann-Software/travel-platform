@@ -37,6 +37,26 @@ const PAST = booking(3, {
   serviceStartDate: '2020-09-20',
   serviceEndDate: '2020-09-23',
 })
+const PAST_LINKED = booking(6, {
+  status: 'COMPLETED',
+  hotelId: 9,
+  serviceStartDate: '2020-09-20',
+  serviceEndDate: '2020-09-23',
+  snapshotDetails: { hotelName: 'Hotel 6', source: 'LITEAPI', externalId: 'lp 6' },
+})
+const PAST_PACKAGE = booking(8, {
+  itemType: 'PACKAGE',
+  status: 'COMPLETED',
+  hotelId: null,
+  packageId: 12,
+  externalOfferId: null,
+  serviceStartDate: '2020-09-20',
+  serviceEndDate: '2020-09-23',
+})
+const UPCOMING_LINKED = booking(7, {
+  hotelId: 9,
+  snapshotDetails: { hotelName: 'Hotel 7', source: 'LITEAPI', externalId: 'lp7' },
+})
 const CANCELLED = booking(4, { status: 'CANCELLED', snapshotDetails: null })
 const LAPSED = booking(5, { status: 'PENDING_PAYMENT', expiresAt: '2020-01-01T00:00:00Z' })
 
@@ -124,6 +144,22 @@ describe('BookingsPage', () => {
     expect(references()).toEqual(['PRN-0003'])
     await user.click(filters.getByRole('button', { name: /Cancelled\s*· 1/ }))
     expect(references()).toEqual(['PRN-0004'])
+  })
+
+  it('links a finished hotel or package stay to the reviews of its page, and nothing else', async () => {
+    stubApi([[PAST_LINKED, PAST_PACKAGE, UPCOMING_LINKED, PAST]])
+    renderPage()
+
+    expect(
+      (await row('PRN-0006')).getByRole('link', { name: 'Write a review' }),
+    ).toHaveAttribute('href', '/hotels/LITEAPI/lp%206#reviews')
+    expect(
+      (await row('PRN-0008')).getByRole('link', { name: 'Write a review' }),
+    ).toHaveAttribute('href', '/packages/12#reviews')
+    // not finished yet, or not linked to a hotel record
+    for (const reference of ['PRN-0007', 'PRN-0003']) {
+      expect((await row(reference)).queryByRole('link', { name: 'Write a review' })).toBeNull()
+    }
   })
 
   it('offers payment and cancelling only while a booking can still be paid', async () => {

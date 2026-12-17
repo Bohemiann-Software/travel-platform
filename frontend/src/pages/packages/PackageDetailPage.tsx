@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Button,
@@ -65,6 +65,14 @@ export function PackageDetailPage() {
   const id = Number(packageId)
   const validId = Number.isSafeInteger(id) && id > 0
   const detail = useAsync(() => getPackageById(id), [id], { enabled: validId })
+
+  // "#reviews" (the Write a review link of My bookings) opens the page at the reviews, once the package is on screen
+  const packageLoaded = detail.data != null
+  useEffect(() => {
+    if (packageLoaded && location.hash === '#reviews') {
+      document.getElementById('package-reviews')?.scrollIntoView?.({ behavior: 'smooth' })
+    }
+  }, [packageLoaded, location.hash])
 
   if (detail.loading) {
     return (
