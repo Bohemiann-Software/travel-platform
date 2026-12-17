@@ -30,6 +30,8 @@ function openPage(path: string, options: { guest?: boolean; hotels?: () => Respo
         return response({ id: 5, firstName: 'Ada', lastName: 'Smith', roles: ['ROLE_USER'] })
       case '/api/v1/health':
         return response({ service: 'Travel', version: '1' })
+      case '/api/v1/trips':
+        return response([])
       case '/api/v1/recommendations/hotels':
         return options.hotels?.() ?? response([hotel])
       case '/api/v1/recommendations/packages':

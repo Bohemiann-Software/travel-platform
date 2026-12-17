@@ -13,7 +13,11 @@ import {
   Table,
 } from '../../components'
 import type { TableColumn } from '../../components'
-import { getPackageFlights, searchPackages, type PackageResponse } from '../../api/packages'
+import {
+  getPackageItinerary,
+  searchPackages,
+  type PackageResponse,
+} from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
 
 function packageNights(packageItem: PackageResponse): number {
@@ -24,23 +28,26 @@ function packageNights(packageItem: PackageResponse): number {
 }
 
 function packageIncludes(packageItem: PackageResponse): string {
-  const includes: string[] = []
-  const flights = getPackageFlights(packageItem)
-  for (const flight of flights) {
-    const route = [flight.origin, flight.destination].filter(Boolean).join(' → ')
-    const details = [
-      route,
-      flight.airline,
-      flight.flightId ? `ID ${flight.flightId}` : '',
-    ].filter(Boolean)
-    if (details.length > 0) includes.push(`Flight ${details.join(' · ')}`)
-  }
-  const hotelCount = packageItem.hotels?.length ?? 0
-  const activityCount = packageItem.activities?.length ?? 0
-  if (hotelCount > 0) includes.push(`${hotelCount} ${hotelCount === 1 ? 'hotel' : 'hotels'}`)
-  if (activityCount > 0) {
-    includes.push(`${activityCount} ${activityCount === 1 ? 'activity' : 'activities'}`)
-  }
+  const includes = getPackageItinerary(packageItem).flatMap((entry) => {
+    if (entry.kind === 'flight') {
+      const { flight } = entry
+      const route = [flight.origin, flight.destination].filter(Boolean).join(' → ')
+      const details = [
+        route,
+        flight.airline,
+        flight.flightId ? `ID ${flight.flightId}` : '',
+      ].filter(Boolean)
+      return details.length > 0 ? [`Flight ${details.join(' · ')}`] : []
+    }
+    if (entry.kind === 'hotel') {
+      return [`${entry.hotel.name?.trim() || `Hotel #${entry.hotel.hotelId}`}`]
+    }
+    return [
+      `Day ${entry.activity.dayNumber} · ${
+        entry.activity.name?.trim() || `Activity #${entry.activity.activityId}`
+      }`,
+    ]
+  })
   return includes.length > 0 ? includes.join(' · ') : 'Package details'
 }
 

@@ -82,6 +82,8 @@ export interface HotelSummary {
   offer: RoomOffer
 }
 
+export type HotelCatalogItem = Omit<HotelSummary, 'offer'> & { offer?: RoomOffer }
+
 export interface HotelSearchResult {
   content: HotelSummary[]
   page: number
@@ -151,6 +153,25 @@ export interface HotelSearchQuery {
   sort?: HotelSortOption
   page?: number
   size?: number
+}
+
+export interface HotelCatalogSelection {
+  source: string
+  externalId: string
+  search: Pick<
+    HotelSearchQuery,
+    'city' | 'countryCode' | 'checkIn' | 'checkOut' | 'adults' | 'rooms' | 'currency'
+  >
+}
+
+export function getAdminHotelCatalog(): Promise<HotelCatalogItem[]> {
+  return api.get<HotelCatalogItem[]>('/admin/hotels')
+}
+
+export function storeHotelFromSearch(
+  selection: HotelCatalogSelection,
+): Promise<HotelCatalogItem> {
+  return api.post<HotelCatalogItem>('/admin/hotels/select', selection)
 }
 
 export function searchHotels(query: HotelSearchQuery): Promise<HotelSearchResult> {

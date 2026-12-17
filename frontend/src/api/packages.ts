@@ -11,6 +11,7 @@ export interface PackageHotel {
   hotelId: number
   name?: string | null
   nights: number
+  displayOrder?: number
 }
 
 export interface PackageActivity {
@@ -22,6 +23,7 @@ export interface PackageActivity {
   durationMinutes?: number | null
   price?: number | null
   currency?: string | null
+  displayOrder?: number
 }
 
 export interface PackageDeparture {
@@ -32,9 +34,17 @@ export interface PackageDeparture {
 
 export interface PackageFlight {
   flightId?: number | null
+  source?: string | null
+  offerId?: string | null
   origin?: string | null
   destination?: string | null
   airline?: string | null
+  flightNumber?: string | null
+  departureAt?: string | null
+  arrivalAt?: string | null
+  durationMinutes?: number | null
+  stops?: number | null
+  displayOrder?: number
 }
 
 export interface PackageResponse {
@@ -71,6 +81,11 @@ export interface PackageRequest {
   activities?: PackageActivity[] | null
 }
 
+export type PackageItineraryEntry =
+  | { kind: 'flight'; displayOrder: number; flight: PackageFlight }
+  | { kind: 'hotel'; displayOrder: number; hotel: PackageHotel }
+  | { kind: 'activity'; displayOrder: number; activity: PackageActivity }
+
 /** New API responses return flights; the fallback keeps older saved responses readable. */
 export function getPackageFlights(
   packageItem: Pick<
@@ -93,6 +108,32 @@ export function getPackageFlights(
     ]
   }
   return []
+}
+
+export function getPackageItinerary(
+  packageItem: Pick<PackageResponse, 'flights' | 'flightOrigin' | 'flightDestination' | 'airline' | 'hotels' | 'activities'>,
+): PackageItineraryEntry[] {
+  const flights = getPackageFlights(packageItem)
+  const hotels = packageItem.hotels ?? []
+  const activities = packageItem.activities ?? []
+
+  return [
+    ...flights.map((flight, index) => ({
+      kind: 'flight' as const,
+      displayOrder: flight.displayOrder ?? index,
+      flight,
+    })),
+    ...hotels.map((hotel, index) => ({
+      kind: 'hotel' as const,
+      displayOrder: hotel.displayOrder ?? flights.length + index,
+      hotel,
+    })),
+    ...activities.map((activity, index) => ({
+      kind: 'activity' as const,
+      displayOrder: activity.displayOrder ?? flights.length + hotels.length + index,
+      activity,
+    })),
+  ].sort((first, second) => first.displayOrder - second.displayOrder)
 }
 
 export interface PackageSearchQuery {

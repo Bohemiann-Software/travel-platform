@@ -13,6 +13,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 @Component
 public class PackageMapper {
@@ -84,9 +85,17 @@ public class PackageMapper {
                 .flights(flights.stream()
                         .map(flight -> PackageResponse.Flight.builder()
                                 .flightId(flight.getFlightId())
+                                .source(flight.getSource())
+                                .offerId(flight.getOfferId())
                                 .origin(flight.getOrigin())
                                 .destination(flight.getDestination())
                                 .airline(flight.getAirline())
+                                .flightNumber(flight.getFlightNumber())
+                                .departureAt(flight.getDepartureAt())
+                                .arrivalAt(flight.getArrivalAt())
+                                .durationMinutes(flight.getDurationMinutes())
+                                .stops(flight.getStops())
+                                .displayOrder(flight.getDisplayOrder())
                                 .build())
                         .toList())
                 .departures(travelPackage.getDepartures() == null
@@ -109,8 +118,11 @@ public class PackageMapper {
                                             .hotelId(hotel.getHotelId())
                                             .name(details == null ? null : details.getName())
                                             .nights(hotel.getNights())
+                                            .displayOrder(hotel.getDisplayOrder())
                                             .build();
                                 })
+                                .sorted(java.util.Comparator.comparing(
+                                        PackageResponse.Hotel::getDisplayOrder))
                                 .toList())
                 .activities(travelPackage.getActivities() == null
                         ? Collections.emptyList()
@@ -126,8 +138,11 @@ public class PackageMapper {
                                             .durationMinutes(activity == null ? null : activity.getDurationMinutes())
                                             .price(activity == null ? null : activity.getPrice())
                                             .currency(activity == null ? null : activity.getCurrency())
+                                            .displayOrder(packageActivity.getDisplayOrder())
                                             .build();
                                 })
+                                .sorted(java.util.Comparator.comparing(
+                                        PackageResponse.Activity::getDisplayOrder))
                                 .toList())
                 .build();
     }
@@ -146,12 +161,24 @@ public class PackageMapper {
                     clean(request.getAirline())));
         }
 
-        return request.getFlights().stream()
-                .map(flight -> new TravelPackage.PackageFlight(
+        return IntStream.range(0, request.getFlights().size())
+                .mapToObj(index -> {
+                    PackageRequest.FlightRequest flight = request.getFlights().get(index);
+                    return new TravelPackage.PackageFlight(
                         flight.getFlightId(),
+                        clean(flight.getSource()),
+                        clean(flight.getOfferId()),
                         clean(flight.getOrigin()),
                         clean(flight.getDestination()),
-                        clean(flight.getAirline())))
+                        clean(flight.getAirline()),
+                        clean(flight.getFlightNumber()),
+                        clean(flight.getDepartureAt()),
+                        clean(flight.getArrivalAt()),
+                        flight.getDurationMinutes(),
+                        flight.getStops(),
+                        flight.getDisplayOrder() == null ? index : flight.getDisplayOrder());
+                })
+                .sorted(java.util.Comparator.comparing(TravelPackage.PackageFlight::getDisplayOrder))
                 .toList();
     }
 
@@ -168,7 +195,8 @@ public class PackageMapper {
                 null,
                 clean(travelPackage.getFlightOrigin()),
                 clean(travelPackage.getFlightDestination()),
-                clean(travelPackage.getAirline())));
+                clean(travelPackage.getAirline()),
+                0));
     }
 
     private static TravelPackage.PackageFlight firstFlight(List<TravelPackage.PackageFlight> flights) {

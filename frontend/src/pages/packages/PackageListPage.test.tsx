@@ -19,11 +19,11 @@ function packageItem(overrides: Partial<PackageResponse> = {}): PackageResponse 
     flightDestination: 'FCO',
     airline: 'ITA Airways',
     flights: [
-      { origin: 'IST', destination: 'FCO', airline: 'ITA Airways' },
-      { flightId: 42, origin: 'FCO', destination: 'IST' },
+      { origin: 'IST', destination: 'FCO', airline: 'ITA Airways', displayOrder: 2 },
+      { flightId: 42, origin: 'FCO', destination: 'IST', displayOrder: 3 },
     ],
-    hotels: [{ hotelId: 7, nights: 3 }],
-    activities: [{ activityId: 9, dayNumber: 2 }],
+    hotels: [{ hotelId: 7, nights: 3, displayOrder: 0 }],
+    activities: [{ activityId: 9, dayNumber: 2, displayOrder: 1 }],
     ...overrides,
   }
 }
@@ -68,6 +68,9 @@ describe('PackageListPage', () => {
       '/packages/12',
     )
     expect(row.getByText('Rome')).toBeInTheDocument()
+    expect(row.getByRole('cell', { name: /Hotel #7/ }).textContent).toBe(
+      'Hotel #7 · Day 2 · Activity #9 · Flight IST → FCO · ITA Airways · Flight FCO → IST · ID 42',
+    )
     expect(row.getByText(/IST → FCO/)).toBeInTheDocument()
     expect(row.getByText(/FCO → IST · ID 42/)).toBeInTheDocument()
     expect(row.getByText('3 nights')).toBeInTheDocument()

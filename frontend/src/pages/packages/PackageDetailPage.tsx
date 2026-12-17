@@ -16,8 +16,7 @@ import { createBooking } from '../../api/bookings'
 import { ApiError } from '../../api/client'
 import {
   getPackageById,
-  getPackageFlights,
-  type PackageActivity,
+  getPackageItinerary,
   type PackageResponse,
 } from '../../api/packages'
 import { useAuth } from '../../auth/auth-context'
@@ -50,21 +49,6 @@ function packageEndDate(departureDate: string, durationDays: number): string {
 
 function isPositiveInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0
-}
-
-function activitiesByDay(packageItem: PackageResponse): Array<[number, PackageActivity[]]> {
-  const grouped = new Map<number, PackageActivity[]>()
-  for (const activity of packageItem.activities ?? []) {
-    const activities = grouped.get(activity.dayNumber) ?? []
-    activities.push(activity)
-    grouped.set(activity.dayNumber, activities)
-  }
-  return [...grouped.entries()]
-    .map(([dayNumber, activities]): [number, PackageActivity[]] => [
-      dayNumber,
-      activities.sort((first, second) => first.activityId - second.activityId),
-    ])
-    .sort(([firstDay], [secondDay]) => firstDay - secondDay)
 }
 
 export function PackageDetailPage() {
@@ -117,8 +101,7 @@ export function PackageDetailPage() {
     )
   }
 
-  const activities = activitiesByDay(packageItem)
-  const flights = getPackageFlights(packageItem)
+  const itinerary = getPackageItinerary(packageItem)
   const today = todayInIstanbul()
   const departures = (packageItem.departures ?? [])
     .filter((departure) => departure.departureDate > today)
@@ -251,44 +234,45 @@ export function PackageDetailPage() {
 
           <section aria-labelledby="package-included">
             <h2 id="package-included">What is included</h2>
-            <ul className="amenity-row">
-              {flights.map((flight, index) => {
-                const route = [flight.origin, flight.destination].filter(Boolean).join(' → ')
-                const details = [
-                  route,
-                  flight.airline,
-                  flight.flightId ? `ID ${flight.flightId}` : '',
-                ].filter(Boolean)
-                return details.length > 0 ? (
-                  <li key={`${flight.flightId ?? 'manual'}-${index}`}>
-                    Flight {details.join(' · ')}
+            <ol className="package-itinerary">
+              {itinerary.map((entry) => {
+                if (entry.kind === 'flight') {
+                  const { flight } = entry
+                  const route = [flight.origin, flight.destination].filter(Boolean).join(' → ')
+                  const details = [
+                    route,
+                    flight.airline,
+                    flight.flightNumber,
+                    flight.departureAt?.replace('T', ' '),
+                    flight.flightId && !flight.flightNumber ? `ID ${flight.flightId}` : '',
+                  ].filter(Boolean)
+                  return details.length > 0 ? (
+                    <li key={`flight-${entry.displayOrder}`}>Flight {details.join(' · ')}</li>
+                  ) : null
+                }
+                if (entry.kind === 'hotel') {
+                  const { hotel } = entry
+                  return (
+                    <li key={`hotel-${hotel.hotelId}`}>
+                      {`${hotel.name?.trim() || `Hotel reference #${hotel.hotelId}`} · ${hotel.nights} ${
+                        hotel.nights === 1 ? 'night' : 'nights'
+                      }`}
+                    </li>
+                  )
+                }
+                const { activity } = entry
+                return (
+                  <li key={`activity-${activity.activityId}`}>
+                    <b>Day {activity.dayNumber}</b>
+                    {' · '}
+                    {activity.name?.trim() || `Activity reference #${activity.activityId}`}
+                    {activity.city ? `, ${activity.city}` : ''}
+                    {activity.durationMinutes ? ` · ${activity.durationMinutes} min` : ''}
                   </li>
-                ) : null
+                )
               })}
-              {(packageItem.hotels ?? []).map((hotel) => (
-                <li key={hotel.hotelId}>
-                  {`${hotel.name?.trim() || `Hotel reference #${hotel.hotelId}`} · ${hotel.nights} ${
-                    hotel.nights === 1 ? 'night' : 'nights'
-                  }`}
-                </li>
-              ))}
-              {activities.map(([dayNumber, dayActivities]) => (
-                <li key={dayNumber}>
-                  <b>Day {dayNumber}</b>
-                  {dayActivities.map((activity) => (
-                    <span key={activity.activityId}>
-                      {' · '}
-                      {activity.name?.trim() || `Activity reference #${activity.activityId}`}
-                      {activity.city ? `, ${activity.city}` : ''}
-                      {activity.durationMinutes ? ` · ${activity.durationMinutes} min` : ''}
-                    </span>
-                  ))}
-                </li>
-              ))}
-            </ul>
-            {flights.length === 0
-            && (packageItem.hotels ?? []).length === 0
-            && activities.length === 0 ? (
+            </ol>
+            {itinerary.length === 0 ? (
               <p className="field__hint">No included items are listed for this package.</p>
             ) : null}
           </section>

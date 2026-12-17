@@ -130,6 +130,7 @@ public class PackageService {
     public PackageResponse create(PackageRequest request) {
         validateCurrency(request);
         validateFlights(request);
+        validateItemOrders(request);
         validateReferences(request);
         validateDepartures(request);
         TravelPackage travelPackage = packageMapper.toEntity(request);
@@ -142,6 +143,7 @@ public class PackageService {
     public PackageResponse update(Long id, PackageRequest request) {
         validateCurrency(request);
         validateFlights(request);
+        validateItemOrders(request);
         validateReferences(request);
         validateDepartures(request);
         TravelPackage travelPackage = getActiveEntity(id);
@@ -170,15 +172,76 @@ public class PackageService {
                 .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)));
         travelPackage.setHotels(request.getHotels() == null
                 ? new LinkedHashSet<>()
-                : request.getHotels().stream()
-                        .map(hotel -> new TravelPackage.PackageHotel(hotel.getHotelId(), hotel.getNights()))
+                : java.util.stream.IntStream.range(0, request.getHotels().size())
+                        .mapToObj(index -> {
+                            PackageRequest.HotelRequest hotel = request.getHotels().get(index);
+                            int fallbackOrder = (request.getFlights() == null ? 0 : request.getFlights().size())
+                                    + index;
+                            return new TravelPackage.PackageHotel(
+                                    hotel.getHotelId(),
+                                    hotel.getNights(),
+                                    hotel.getDisplayOrder() == null
+                                            ? fallbackOrder
+                                            : hotel.getDisplayOrder());
+                        })
                         .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)));
         travelPackage.setActivities(request.getActivities() == null
                 ? new LinkedHashSet<>()
-                : request.getActivities().stream()
-                        .map(activity -> new TravelPackage.PackageActivity(
-                                activity.getActivityId(), activity.getDayNumber()))
+                : java.util.stream.IntStream.range(0, request.getActivities().size())
+                        .mapToObj(index -> {
+                            PackageRequest.ActivityRequest activity = request.getActivities().get(index);
+                            int flightCount = request.getFlights() == null ? 0 : request.getFlights().size();
+                            int hotelCount = request.getHotels() == null ? 0 : request.getHotels().size();
+                            int fallbackOrder = flightCount + hotelCount + index;
+                            return new TravelPackage.PackageActivity(
+                                    activity.getActivityId(),
+                                    activity.getDayNumber(),
+                                    activity.getDisplayOrder() == null
+                                            ? fallbackOrder
+                                            : activity.getDisplayOrder());
+                        })
                         .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)));
+    }
+
+    private void validateItemOrders(PackageRequest request) {
+        List<Integer> itemOrders = new java.util.ArrayList<>();
+        boolean hasMissingOrder = false;
+        if (request.getFlights() != null) {
+            for (PackageRequest.FlightRequest item : request.getFlights()) {
+                if (item.getDisplayOrder() == null) {
+                    hasMissingOrder = true;
+                } else {
+                    itemOrders.add(item.getDisplayOrder());
+                }
+            }
+        }
+        if (request.getHotels() != null) {
+            for (PackageRequest.HotelRequest item : request.getHotels()) {
+                if (item.getDisplayOrder() == null) {
+                    hasMissingOrder = true;
+                } else {
+                    itemOrders.add(item.getDisplayOrder());
+                }
+            }
+        }
+        if (request.getActivities() != null) {
+            for (PackageRequest.ActivityRequest item : request.getActivities()) {
+                if (item.getDisplayOrder() == null) {
+                    hasMissingOrder = true;
+                } else {
+                    itemOrders.add(item.getDisplayOrder());
+                }
+            }
+        }
+        if (hasMissingOrder && !itemOrders.isEmpty()) {
+            throw new BadRequestException("Each package item must have a display order");
+        }
+        if (itemOrders.stream().anyMatch(order -> order < 0)) {
+            throw new BadRequestException("Package item display order cannot be negative");
+        }
+        if (new HashSet<>(itemOrders).size() != itemOrders.size()) {
+            throw new BadRequestException("Package item display orders must be unique");
+        }
     }
 
     private List<PackageResponse> toResponses(List<TravelPackage> packages) {

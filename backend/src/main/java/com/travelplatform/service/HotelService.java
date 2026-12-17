@@ -253,6 +253,34 @@ public class HotelService {
         return hotelMapper.toSummaryResponse(hotel, ratingFor(hotel));
     }
 
+    @Transactional(readOnly = true)
+    public List<HotelSummaryResponse> listStoredHotels() {
+        return hotelRepository.findAllByOrderByNameAsc().stream()
+                .map(hotel -> hotelMapper.toSummaryResponse(hotel, ratingFor(hotel)))
+                .toList();
+    }
+
+    @Transactional
+    public HotelSummaryResponse storeSearchSelection(
+            String source,
+            String externalId,
+            HotelSearchRequest request) {
+        if (source == null || source.isBlank() || externalId == null || externalId.isBlank()) {
+            throw new BadRequestException("Hotel source and external ID are required");
+        }
+
+        HotelSearchQuery query = toQuery(request);
+        HotelOffer offer = offersFor(query).offers().stream()
+                .filter(candidate -> candidate.source().equalsIgnoreCase(source.trim())
+                        && candidate.externalId().equals(externalId.trim()))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "The selected hotel is no longer available for these dates"));
+        Short priceLevel = priceLevels(List.of(offer), query.nights()).get(offer.externalId());
+        Hotel hotel = ensureStored(offer, priceLevel);
+        return hotelMapper.toSummaryResponse(hotel, ratingFor(hotel));
+    }
+
     /**
      * Writes the hotel record if it is not stored yet and returns it.
      *
