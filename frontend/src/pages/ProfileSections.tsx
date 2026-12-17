@@ -1,7 +1,7 @@
-import { useState, type ComponentProps } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getPreferences } from '../api/preferences'
-import { AuthShell, ErrorMessage, Skeleton, Tabs } from '../components'
+import { Card, ErrorMessage, Skeleton, Tabs } from '../components'
 import { useAsync } from '../hooks/useAsync'
 import { TravelPreferencesForm } from './TravelPreferencesForm'
 import './profile-sections.css'
@@ -12,7 +12,7 @@ const sections = [
 ]
 
 /** Keep both drafts mounted, but skip the preference request for billing-only visits. */
-export function ProfileSections({ children, subtitle, ...shell }: ComponentProps<typeof AuthShell>) {
+export function ProfileSections({ children }: { children: ReactNode }) {
   const [params, setParams] = useSearchParams()
   const active = params.get('tab') === 'preferences' ? 'preferences' : 'account'
   const [opened, setOpened] = useState(active === 'preferences')
@@ -27,27 +27,22 @@ export function ProfileSections({ children, subtitle, ...shell }: ComponentProps
   }
 
   return (
-    <AuthShell
-      {...shell}
-      subtitle={active === 'account' ? subtitle : 'Personalize your hotel and package recommendations'}
-    >
-      <div className="profile-sections">
-        <Tabs items={sections} active={active} onChange={selectTab} label="Profile sections" />
-        <div role="tabpanel" id="panel-account" aria-labelledby="tab-account" hidden={active !== 'account'}>
-          {children}
-        </div>
-        <div
-          role="tabpanel"
-          id="panel-preferences"
-          aria-labelledby="tab-preferences"
-          hidden={active !== 'preferences'}
-          aria-busy={loading}
-        >
-          {loading && <Skeleton lines={6} height={18} />}
-          {error && <ErrorMessage message={error} onRetry={reload} />}
-          {data && <TravelPreferencesForm initial={data} />}
-        </div>
+    <div className="profile-sections">
+      <Tabs items={sections} active={active} onChange={selectTab} label="Profile sections" />
+      <div role="tabpanel" id="panel-account" aria-labelledby="tab-account" hidden={active !== 'account'}>
+        {children}
       </div>
-    </AuthShell>
+      <div
+        role="tabpanel"
+        id="panel-preferences"
+        aria-labelledby="tab-preferences"
+        hidden={active !== 'preferences'}
+        aria-busy={loading}
+      >
+        {loading && <Skeleton lines={6} height={18} />}
+        {error && <ErrorMessage message={error} onRetry={reload} />}
+        {data && <Card><TravelPreferencesForm initial={data} /></Card>}
+      </div>
+    </div>
   )
 }

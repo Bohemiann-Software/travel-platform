@@ -17,7 +17,7 @@ public class ClientDeclaredPriceProvider implements PriceProvider {
 
     @Override
     public Set<BookingItemType> itemTypes() {
-        return EnumSet.allOf(BookingItemType.class);
+        return EnumSet.complementOf(EnumSet.of(BookingItemType.PACKAGE));
     }
 
     @Override

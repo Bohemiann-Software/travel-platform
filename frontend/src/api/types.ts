@@ -89,6 +89,15 @@ export interface RegisterRequest {
   phoneNumber?: string
 }
 
+export interface ForgotPasswordRequest {
+  email: string
+}
+
+export interface ResetPasswordRequest {
+  token: string
+  newPassword: string
+}
+
 export interface HealthStatus {
   status: string
   service: string

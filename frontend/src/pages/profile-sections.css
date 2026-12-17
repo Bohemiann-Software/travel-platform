@@ -4,6 +4,11 @@
   white-space: normal;
 }
 
+.profile-sections #panel-preferences {
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
 .travel-prefs__intro {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);

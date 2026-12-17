@@ -9,6 +9,7 @@ import type { BookingItemType, BookingStatus } from './types'
 /** What the traveller saw when booking. Every field is optional: the backend stores it as free JSON. */
 export interface BookingSnapshot {
   hotelName?: string
+  packageTitle?: string
   city?: string
   source?: string
   externalId?: string
@@ -44,7 +45,8 @@ export interface Booking {
 export interface CreateBookingRequest {
   itemType: BookingItemType
   hotelId?: number | null
-  externalOfferId: string
+  packageId?: number | null
+  externalOfferId?: string | null
   travelerCount: number
   serviceStartDate: string
   serviceEndDate: string

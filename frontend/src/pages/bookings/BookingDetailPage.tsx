@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom'
 import { getBooking } from '../../api/bookings'
 import {
   Button,
-  Card,
   ErrorMessage,
   PageHeader,
   PriceTag,
@@ -68,40 +67,40 @@ export function BookingDetailPage() {
         subtitle={`${bookingTitle(booking)}${city ? `, ${city}` : ''}`}
       />
 
-      <div className="hotel-detail">
+      <div className="hotel-detail booking-detail">
         <div className="hotel-detail__main">
-          <section aria-labelledby="stay">
-            <h2 id="stay">Your stay</h2>
-            <Card>
-              <dl className="booking-facts">
-                <dt>Dates</dt>
-                <dd>
-                  {formatDate(booking.serviceStartDate)} – {formatDate(booking.serviceEndDate)}
-                </dd>
-                {room ? (
-                  <>
-                    <dt>Room</dt>
-                    <dd>{room}</dd>
-                  </>
-                ) : null}
-                <dt>Travellers</dt>
-                <dd>{booking.travelerCount}</dd>
-                <dt>Created</dt>
-                <dd>{formatDate(booking.createdAt.slice(0, 10))}</dd>
-                {booking.cancelledAt ? (
-                  <>
-                    <dt>Cancelled on</dt>
-                    <dd>{formatDate(booking.cancelledAt.slice(0, 10))}</dd>
-                  </>
-                ) : null}
-              </dl>
-            </Card>
+          <section className="booking-rail" aria-labelledby="stay">
+            <h2 id="stay" className="booking-rail__title">
+              {booking.itemType === 'PACKAGE' ? 'Your package' : 'Your stay'}
+            </h2>
+            <dl className="booking-facts">
+              <dt>Dates</dt>
+              <dd>
+                {formatDate(booking.serviceStartDate)} – {formatDate(booking.serviceEndDate)}
+              </dd>
+              {room ? (
+                <>
+                  <dt>Room</dt>
+                  <dd>{room}</dd>
+                </>
+              ) : null}
+              <dt>Travellers</dt>
+              <dd>{booking.travelerCount}</dd>
+              <dt>Created</dt>
+              <dd>{formatDate(booking.createdAt.slice(0, 10))}</dd>
+              {booking.cancelledAt ? (
+                <>
+                  <dt>Cancelled on</dt>
+                  <dd>{formatDate(booking.cancelledAt.slice(0, 10))}</dd>
+                </>
+              ) : null}
+            </dl>
           </section>
         </div>
 
         <aside className="hotel-detail__rail">
           <SummaryRail
-            title="Your booking"
+            title={booking.itemType === 'PACKAGE' ? 'Your package' : 'Your booking'}
             totalValue={<PriceTag amount={booking.totalAmount} currency={booking.currency} />}
             action={
               isPayable(booking, openedAt) ? (

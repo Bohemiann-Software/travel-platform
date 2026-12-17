@@ -25,5 +25,11 @@ public class EmailProperties {
     public static class Mail {
         /** Sender address of every email. */
         private String from;
+
+        /** Resend API key. When non-blank, emails are sent via Resend's HTTPS API instead of SMTP. */
+        private String resendApiKey;
+
+        /** Base URL for the Resend REST API. */
+        private String resendBaseUrl = "https://api.resend.com";
     }
 }

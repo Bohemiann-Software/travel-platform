@@ -37,6 +37,14 @@ function openPage(path: string, options: { guest?: boolean; hotels?: () => Respo
       case '/api/v1/hotels/offers/MOCK/current':
         return response({ ...hotel, hotelId: null, name: 'Current hotel', externalId: 'current',
           ourRating: { average: null, count: 0 }, rooms: [], amenities: [], nights: 4 })
+      case '/api/v1/packages':
+        return response([])
+      case '/api/v1/packages/3':
+        return response({ ...trip, hotels: [], activities: [], departures: [], ourRating: { average: null, count: 0 } })
+      case '/api/v1/reviews':
+        return response({ content: [], totalPages: 0, totalElements: 0, rating: { average: null, count: 0 } })
+      case '/api/v1/reviews/eligibility':
+        return response({ eligible: false })
       case '/api/v1/users/me/preferences':
         return response({ budgetLevel: null, travelStyle: null, preferredCities: [], preferredAmenities: [] })
       default:
@@ -104,7 +112,9 @@ describe('Travel recommendations', () => {
       { ...trip, personalised: true },
       { ...trip, id: 4, title: 'Rome in a day', durationDays: 1, personalised: true },
     ]) })
+    expect(await screen.findByRole('heading', { name: 'Travel packages' })).toBeVisible()
     await user.click(await screen.findByRole('link', { name: /Tuscan weekend/ }))
+    expect(await screen.findByRole('heading', { name: 'Tuscan weekend' })).toBeVisible()
     const panel = await screen.findByRole('region', { name: 'Packages for you' })
     expect(panel).not.toHaveTextContent('Tuscan weekend')
     expect(panel).toHaveTextContent('1 day')

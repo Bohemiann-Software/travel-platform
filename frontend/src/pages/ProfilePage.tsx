@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { isPaymentProfileComplete } from '../api/types'
 import { useAuth } from '../auth/auth-context'
 import { Badge, PageHeader, Skeleton } from '../components'
@@ -31,53 +31,38 @@ export function ProfilePage() {
   const readyForPayment = isPaymentProfileComplete(user)
 
   return (
-    <ProfileSections
-      key={user.id}
-      title="My profile"
-      subtitle="Account data and billing details required at checkout"
-      switchLink={
-        nextPath
-          ? {
-              prompt: 'Ready to return?',
-              to: nextPath,
-              label: 'Back to checkout',
-            }
-          : undefined
-      }
-    >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 'var(--space-2)',
-          flexWrap: 'wrap',
-          marginBottom: 'var(--space-3)',
-        }}
-      >
-        <h2 style={{ margin: 0 }}>Personal &amp; billing details</h2>
-        <Badge tone={readyForPayment ? 'success' : 'warning'}>
-          {readyForPayment ? 'Ready for checkout' : 'Billing details incomplete'}
-        </Badge>
-      </div>
-
-      <p className="field__hint" style={{ marginTop: 0, marginBottom: 'var(--space-4)' }}>
-        To pay via iyzico Checkout Form, please fill in your phone number, identity number,
-        address, city, and country. You can save partial changes anytime.
-      </p>
-
-      <ProfileForm
-        key={user.id}
-        user={user}
-        showEmail
-        stacked
-        submitLabel="Save profile"
-        onSaved={(updated) => {
-          if (nextPath && isPaymentProfileComplete(updated)) {
-            navigate(nextPath, { replace: true })
-          }
-        }}
+    <>
+      <PageHeader
+        title="My profile"
+        subtitle={`${user.firstName} ${user.lastName} · ${user.email}`}
+        actions={
+          nextPath ? (
+            <Link className="btn btn--secondary btn--sm" to={nextPath}>
+              Back to checkout
+            </Link>
+          ) : undefined
+        }
       />
-    </ProfileSections>
+
+      <ProfileSections key={user.id}>
+        <ProfileForm
+          user={user}
+          showEmail
+          layout="split"
+          submitLabel="Save profile"
+          billingBadge={
+            <Badge tone={readyForPayment ? 'success' : 'warning'}>
+              {readyForPayment ? 'Ready for checkout' : 'Billing details incomplete'}
+            </Badge>
+          }
+          actionsNote="Changes from both panels are saved together to your account."
+          onSaved={(updated) => {
+            if (nextPath && isPaymentProfileComplete(updated)) {
+              navigate(nextPath, { replace: true })
+            }
+          }}
+        />
+      </ProfileSections>
+    </>
   )
 }

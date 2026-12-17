@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +30,22 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     /** Completed bookings of a user for one package, oldest first. */
     List<Booking> findByUserIdAndItemTypeAndPackageIdAndStatusOrderByIdAsc(
             Long userId, BookingItemType itemType, Long packageId, BookingStatus status);
+
+    /** Travellers per departure date of one package, over the bookings in the given statuses. */
+    @Query("""
+            select b.serviceStartDate as departureDate, sum(b.travelerCount) as seats
+            from Booking b
+            where b.packageId = :packageId and b.status in :statuses
+            group by b.serviceStartDate
+            """)
+    List<DepartureSeats> countSeatsByDeparture(@Param("packageId") Long packageId,
+                                               @Param("statuses") Collection<BookingStatus> statuses);
+
+    interface DepartureSeats {
+        LocalDate getDepartureDate();
+
+        Long getSeats();
+    }
 
     @Query("select b.id from Booking b where b.status = :status and b.expiresAt <= :now")
     List<Long> findIdsByStatusAndExpiresAtLessThanEqual(@Param("status") BookingStatus status,

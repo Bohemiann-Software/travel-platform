@@ -24,6 +24,13 @@ beforeEach(() => {
   vi.mocked(adminApi.activities).mockResolvedValue({ items: [walk], totalPages: 1 })
 })
 
+it('shows activity IDs for package references', async () => {
+  render(<AdminActivitiesPage />)
+
+  const row = await screen.findByRole('row', { name: /Museum walk/ })
+  expect(within(row).getByText('7')).toBeInTheDocument()
+})
+
 it('retires the selected activity only after confirmation and reloads the table', async () => {
   const user = userEvent.setup()
   render(<AdminActivitiesPage />)

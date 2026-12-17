@@ -9,28 +9,14 @@
  * docs/ui/flow that the page has to look like, so the brief for a page is one
  * file name long.
  */
-import { ModulePlaceholder, PageHeader } from '../components'
+import { PackageDetailPage as PackageDetails } from './packages/PackageDetailPage'
+import { PackageListPage as PackageCatalog } from './packages/PackageListPage'
 import { Recommendations } from './recommendations/Recommendations'
-
-export { TripsPage } from './trips/TripsPage'
-export { TripPlannerPage } from './trips/TripPlannerPage'
-export { TripPrintPage } from './trips/TripPrintPage'
-export { CheckoutPage } from './bookings/CheckoutPage'
-export { BookingsPage } from './bookings/BookingsPage'
-export { BookingDetailPage } from './bookings/BookingDetailPage'
-export { ProfilePage } from './ProfilePage'
 
 export function PackageListPage() {
   return (
     <>
-      <PageHeader title="Travel packages" subtitle="Ready-made trips you can book in one step" />
-      <ModulePlaceholder
-        wbs="WBS-4.2"
-        owner="Cumali Sarı"
-        title="Package browse and search"
-        description="Design flow screen 05: the filter row, then one table of packages with what each includes, its nights, next departure, rating and price from (FR-14, FR-15)."
-        screen="05-packages-list.jpeg"
-      />
+      <PackageCatalog />
       <Recommendations catalog="packages" />
     </>
   )
@@ -39,44 +25,20 @@ export function PackageListPage() {
 export function PackageDetailPage() {
   return (
     <>
-      <PageHeader title="Package" subtitle="Flights, hotels, activities and price" />
-      <ModulePlaceholder
-        wbs="WBS-4.2"
-        owner="Cumali Sarı"
-        title="Package detail page"
-        description="Design flow screen 10: what is included day by day, what is not, the reviews, and the booking rail with the departure, the travellers and the total (FR-14)."
-        screen="10-package-detail.jpeg"
-      />
+      <PackageDetails />
       <Recommendations catalog="packages" />
     </>
   )
 }
 
-export function ForgotPasswordPage() {
-  return (
-    <>
-      <PageHeader title="Reset password" subtitle="We email you a reset link" />
-      <ModulePlaceholder
-        wbs="WBS-1.2"
-        owner="Murat Toprak"
-        title="Password reset request"
-        description="The same two-card frame as signing in: email field, confirmation message, then the second step where the user sets a new password through the link (FR-04)."
-        screen="01-login-register.jpeg"
-      />
-    </>
-  )
-}
-
-export function ResetPasswordPage() {
-  return (
-    <>
-      <PageHeader title="Set a new password" subtitle="From the link in your email" />
-      <ModulePlaceholder
-        wbs="WBS-1.2"
-        owner="Murat Toprak"
-        title="Password reset confirmation"
-        description="Reads the token from the query string and sends it with the new password (FR-04)."
-      />
-    </>
-  )
-}
+export { TripsPage } from './trips/TripsPage'
+export { TripPlannerPage } from './trips/TripPlannerPage'
+export { TripPrintPage } from './trips/TripPrintPage'
+export { CheckoutPage } from './bookings/CheckoutPage'
+export { BookingsPage } from './bookings/BookingsPage'
+export { BookingDetailPage } from './bookings/BookingDetailPage'
+export { PaymentResultPage } from './payments/PaymentResultPage'
+export { MockPaymentPage } from './payments/MockPaymentPage'
+export { ProfilePage } from './ProfilePage'
+export { ForgotPasswordPage } from './ForgotPasswordPage'
+export { ResetPasswordPage } from './ResetPasswordPage'

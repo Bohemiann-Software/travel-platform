@@ -17,10 +17,13 @@ class EmailPropertiesTest {
                 .withUserConfiguration(TestConfig.class)
                 .withPropertyValues(
                         "APP_MAIL_FROM=notifications@example.org",
-                        "APP_FRONTEND_BASE_URL=https://travel.example.org")
+                        "APP_FRONTEND_BASE_URL=https://travel.example.org",
+                        "RESEND_API_KEY=re_test_key")
                 .run(context -> {
                     EmailProperties properties = context.getBean(EmailProperties.class);
                     assertThat(properties.getMail().getFrom()).isEqualTo("notifications@example.org");
+                    assertThat(properties.getMail().getResendApiKey()).isEqualTo("re_test_key");
+                    assertThat(properties.getMail().getResendBaseUrl()).isEqualTo("https://api.resend.com");
                     assertThat(properties.getFrontendBaseUrl()).isEqualTo("https://travel.example.org");
                 });
     }

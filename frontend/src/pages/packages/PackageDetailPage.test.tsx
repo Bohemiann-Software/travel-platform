@@ -1,0 +1,287 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AuthProvider } from '../../auth/AuthProvider'
+import { ToastProvider } from '../../components'
+import { setToken } from '../../api/client'
+import { PackageDetailPage } from './PackageDetailPage'
+import type { PackageResponse } from '../../api/packages'
+
+function packageItem(overrides: Partial<PackageResponse> = {}): PackageResponse {
+  return {
+    id: 12,
+    title: 'Rome in four days',
+    destination: 'Rome',
+    description: 'Four days among Rome’s historic sights.',
+    durationDays: 4,
+    pricePerPerson: 612,
+    currency: 'USD',
+    ourRating: { average: 4.5, count: 2 },
+    flightOrigin: 'IST',
+    flightDestination: 'FCO',
+    airline: 'ITA Airways',
+    departures: [{ departureDate: '2030-01-15', capacity: 20, remainingCapacity: 18 }],
+    hotels: [
+      { hotelId: 7, name: 'Hotel del Corso', nights: 2 },
+      { hotelId: 8, nights: 1 },
+    ],
+    activities: [
+      { activityId: 9, name: 'Colosseum tour', city: 'Rome', durationMinutes: 90, dayNumber: 3 },
+      { activityId: 4, name: 'Food walk', city: 'Rome', dayNumber: 2 },
+    ],
+    ...overrides,
+  }
+}
+
+function jsonResponse(data: unknown, status = 200, message = 'Success'): Response {
+  return new Response(JSON.stringify({ success: status < 400, message, data }), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function CurrentLocation() {
+  const location = useLocation()
+  return <p data-testid="location">{`${location.pathname}${location.search}`}</p>
+}
+
+function renderPage(url = '/packages/12', authenticated = false) {
+  window.localStorage.clear()
+  if (authenticated) setToken('traveler-token')
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <AuthProvider>
+        <ToastProvider>
+          <Routes>
+            <Route path="/packages/:packageId" element={<PackageDetailPage />} />
+            <Route path="/packages" element={<p>all packages page</p>} />
+            <Route path="/login" element={<CurrentLocation />} />
+            <Route path="/checkout/:bookingId" element={<p>checkout page</p>} />
+          </Routes>
+        </ToastProvider>
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+}
+
+function reviewResponse() {
+  return {
+    content: [
+      {
+        id: 101,
+        rating: 5,
+        comment: 'A wonderful city break.',
+        authorName: 'Elif D.',
+        hotelId: null,
+        packageId: 12,
+        status: 'PUBLISHED' as const,
+        createdAt: '2026-06-01T10:00:00Z',
+      },
+      {
+        id: 102,
+        rating: 4,
+        comment: 'Great value for Rome.',
+        authorName: 'Mert A.',
+        hotelId: null,
+        packageId: 12,
+        status: 'PUBLISHED' as const,
+        createdAt: '2026-06-03T10:00:00Z',
+      },
+    ],
+    page: 0,
+    size: 5,
+    totalElements: 0,
+    totalPages: 0,
+    rating: { average: 4.5, count: 2 },
+  }
+}
+
+describe('PackageDetailPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('loads package details, named inclusions, rating and its currency', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(packageItem()))
+      .mockResolvedValueOnce(jsonResponse(reviewResponse()))
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'Rome in four days' })).toBeInTheDocument()
+    expect(screen.getByText('Rome')).toBeInTheDocument()
+    expect(screen.getByText(/4 days · 3 nights/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Choose a departure' })).toBeInTheDocument()
+    const departureOption = screen.getByRole('radio', {
+      name: /2030-01-15 · 18 of 20 seats available/,
+    })
+    expect(departureOption).not.toBeChecked()
+    await user.click(departureOption)
+    expect(departureOption).toBeChecked()
+    expect(screen.getByText('Departure · 2030-01-15 · 18 seats left')).toBeInTheDocument()
+    expect(screen.getByText('Four days among Rome’s historic sights.')).toBeInTheDocument()
+
+    const included = screen.getByRole('region', { name: 'What is included' })
+    expect(within(included).getByText(/Flight IST → FCO/)).toBeInTheDocument()
+    expect(within(included).getByText(/ITA Airways/)).toBeInTheDocument()
+    expect(within(included).getByText('Hotel del Corso · 2 nights')).toBeInTheDocument()
+    expect(within(included).getByText('Hotel reference #8 · 1 night')).toBeInTheDocument()
+    expect(within(included).getByText('Day 2')).toBeInTheDocument()
+    expect(within(included).getByText(/Food walk, Rome/)).toBeInTheDocument()
+    expect(within(included).getByText('Day 3')).toBeInTheDocument()
+    expect(within(included).getByText(/Colosseum tour, Rome · 90 min/)).toBeInTheDocument()
+
+    const rail = screen.getByRole('complementary', { name: 'Your package' })
+    expect(within(rail).getByText(/USD\s*612\.00/)).toBeInTheDocument()
+    expect(await screen.findByText('A wonderful city break.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Average rating')).toHaveTextContent('4.5')
+    expect(screen.getByRole('heading', { name: 'Reviews' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All packages' })).toHaveAttribute('href', '/packages')
+
+    const url = new URL(fetchMock.mock.calls[0][0] as string)
+    expect(url.pathname).toBe('/api/v1/packages/12')
+    const reviewsUrl = new URL(fetchMock.mock.calls[1][0] as string)
+    expect(reviewsUrl.pathname).toBe('/api/v1/reviews')
+    expect(reviewsUrl.searchParams.get('packageId')).toBe('12')
+  })
+
+  it('does not allow booking when departure capacity is unavailable or sold out', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(
+          packageItem({
+            departures: [
+              { departureDate: '2030-01-15', capacity: 20 },
+              { departureDate: '2030-02-15', capacity: 20, remainingCapacity: 0 },
+            ],
+          }),
+        ),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderPage()
+
+    expect(await screen.findByRole('radio', { name: /Availability unavailable/ })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: /2030-02-15 · Sold out/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Book this package' })).toBeDisabled()
+  })
+
+  it('limits the traveller count to the selected departure availability', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(
+          packageItem({
+            departures: [
+              { departureDate: '2030-01-15', capacity: 20, remainingCapacity: 1 },
+            ],
+          }),
+        ),
+      ),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('radio', { name: /2030-01-15/ }))
+    const travelerInput = screen.getByRole('spinbutton', { name: 'Travellers' })
+    await user.clear(travelerInput)
+    await user.type(travelerInput, '2')
+
+    expect(await screen.findByText('Only 1 seat is left on this departure.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Book this package' })).toBeDisabled()
+
+    await user.clear(travelerInput)
+    await user.type(travelerInput, '0')
+    expect(await screen.findByText('Enter at least one traveller.')).toBeInTheDocument()
+  })
+
+  it('creates a package booking for the selected departure and continues to checkout', async () => {
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const pathname = new URL(String(input)).pathname
+      if (pathname === '/api/v1/auth/me') {
+        return Promise.resolve(
+          jsonResponse({
+            id: 1,
+            email: 'ada@example.com',
+            firstName: 'Ada',
+            lastName: 'Traveller',
+            roles: ['ROLE_USER'],
+          }),
+        )
+      }
+      if (pathname === '/api/v1/packages/12') return Promise.resolve(jsonResponse(packageItem()))
+      if (pathname === '/api/v1/reviews') return Promise.resolve(jsonResponse(reviewResponse()))
+      if (pathname === '/api/v1/bookings' && init?.method === 'POST') {
+        return Promise.resolve(jsonResponse({ id: 77 }, 201))
+      }
+      return Promise.resolve(jsonResponse(null, 404))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+
+    renderPage('/packages/12?departure=2030-01-15&travelers=2', true)
+
+    const bookButton = await screen.findByRole('button', { name: 'Book this package' })
+    await waitFor(() => expect(bookButton).toBeEnabled())
+    await user.click(bookButton)
+
+    expect(await screen.findByText('checkout page')).toBeInTheDocument()
+    const createRequest = fetchMock.mock.calls.find(
+      ([input, init]) =>
+        new URL(String(input)).pathname === '/api/v1/bookings' && init?.method === 'POST',
+    )
+    expect(JSON.parse(String(createRequest?.[1]?.body))).toEqual({
+      itemType: 'PACKAGE',
+      packageId: 12,
+      travelerCount: 2,
+      serviceStartDate: '2030-01-15',
+      serviceEndDate: '2030-01-18',
+      totalAmount: 1224,
+      currency: 'USD',
+      snapshotDetails: { packageTitle: 'Rome in four days', city: 'Rome' },
+    })
+  })
+
+  it('sends guests to login and preserves their selected departure and traveller count', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(packageItem())))
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('radio', { name: /2030-01-15/ }))
+    await user.clear(screen.getByRole('spinbutton', { name: 'Travellers' }))
+    await user.type(screen.getByRole('spinbutton', { name: 'Travellers' }), '2')
+    await user.click(screen.getByRole('button', { name: 'Book this package' }))
+
+    const location = await screen.findByTestId('location')
+    const next = new URLSearchParams(location.textContent?.split('?')[1]).get('next')
+    expect(next).toBe('/packages/12?departure=2030-01-15&travelers=2')
+  })
+
+  it('shows the backend not-found message and a link back to packages', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse(null, 404, 'Package not found with id: 999')),
+    )
+
+    renderPage('/packages/999')
+
+    expect(await screen.findByText('Package not found with id: 999')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All packages' })).toHaveAttribute('href', '/packages')
+  })
+
+  it('does not request a package for an invalid route id', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderPage('/packages/not-a-number')
+
+    expect(await screen.findByText('This package could not be found')).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

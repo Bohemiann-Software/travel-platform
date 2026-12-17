@@ -22,7 +22,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
         Long getReviewCount();
     }
 
-    /** The same per target, for a list of hotels. */
+    /** The same per target, for a list of hotels or packages. */
     interface TargetRatingAggregate extends RatingAggregate {
         Long getTargetId();
     }
@@ -51,4 +51,9 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             + "where r.hotelId in :hotelIds and r.status = :status group by r.hotelId")
     List<TargetRatingAggregate> aggregatesForHotels(@Param("hotelIds") Collection<Long> hotelIds,
                                                     @Param("status") ReviewStatus status);
+
+    @Query("select r.packageId as targetId, avg(r.rating) as average, count(r) as reviewCount from Review r "
+            + "where r.packageId in :packageIds and r.status = :status group by r.packageId")
+    List<TargetRatingAggregate> aggregatesForPackages(@Param("packageIds") Collection<Long> packageIds,
+                                                      @Param("status") ReviewStatus status);
 }

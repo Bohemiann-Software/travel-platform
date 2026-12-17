@@ -31,6 +31,17 @@ describe('bookingTitle', () => {
     expect(bookingTitle(booking())).toBe('Casa do Mercado')
   })
 
+  it('uses the package title saved with the booking', () => {
+    expect(
+      bookingTitle(
+        booking({
+          itemType: 'PACKAGE',
+          snapshotDetails: { packageTitle: 'Rome in four days' },
+        }),
+      ),
+    ).toBe('Rome in four days')
+  })
+
   it.each([
     ['HOTEL', 'Hotel booking'],
     ['FLIGHT', 'Flight booking'],
