@@ -45,6 +45,8 @@ export interface ReviewEligibility {
   /** The completed booking the review will be written for. */
   bookingId: number | null
   reason: 'NO_COMPLETED_BOOKING' | 'ALREADY_REVIEWED' | null
+  /** The caller's own published review, when `reason` is ALREADY_REVIEWED; it can be edited. */
+  myReview?: Review | null
 }
 
 export interface CreateReviewPayload {
@@ -65,6 +67,16 @@ export function getReviewEligibility(target: ReviewTarget): Promise<ReviewEligib
 
 export function createReview(payload: CreateReviewPayload): Promise<Review> {
   return api.post<Review>('/reviews', payload)
+}
+
+export interface UpdateReviewPayload {
+  rating: number
+  comment: string
+}
+
+/** The author changes the rating and the text of their own published review. */
+export function updateReview(id: number, payload: UpdateReviewPayload): Promise<Review> {
+  return api.put<Review>(`/reviews/${id}`, payload)
 }
 
 export function deleteReview(id: number): Promise<Review> {
