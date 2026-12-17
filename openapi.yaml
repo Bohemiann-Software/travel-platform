@@ -230,7 +230,9 @@ paths:
       tags: [Recommendations]
       summary: Recommend active packages to the current traveler
       description: |
-        Returns ranked package cards, excluding previous bookings and inactive packages.
+        Returns active packages with a departure after today in the booking service time zone.
+        Previously booked packages are excluded. Only prices in the configured package currency
+        influence budget matching. Cards retain the original price and currency.
         With no usable preferences or history, popular packages appear first.
       operationId: getPackageRecommendations
       parameters:

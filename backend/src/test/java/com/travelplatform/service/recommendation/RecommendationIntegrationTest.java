@@ -1,5 +1,6 @@
 package com.travelplatform.service.recommendation;
 
+import com.travelplatform.config.BookingProperties;
 import com.travelplatform.entity.Amenity;
 import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingItemType;
@@ -26,7 +27,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.Set;
@@ -40,7 +43,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:recommendations;MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:recommendations;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
+        "app.currency=TRY"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @WithMockUser(username = "me@example.org")
@@ -55,6 +61,8 @@ class RecommendationIntegrationTest {
     @Autowired private AmenityRepository amenities;
     @Autowired private EntityManager em;
     @Autowired private JdbcClient db;
+    @Autowired private Clock clock;
+    @Autowired private BookingProperties bookingProperties;
 
     @Test
     @WithAnonymousUser
@@ -147,15 +155,65 @@ class RecommendationIntegrationTest {
         db.sql("""
                 CREATE TABLE IF NOT EXISTS packages (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                   title VARCHAR(160), destination VARCHAR(120), duration_days SMALLINT,
-                  price_per_person NUMERIC(10,2), currency CHAR(3), active BOOLEAN)
+                  price_per_person NUMERIC(10,2), currency CHAR(3), active BOOLEAN,
+                  created_at TIMESTAMP, updated_at TIMESTAMP)
                 """).update();
         db.sql("""
                 CREATE TABLE IF NOT EXISTS package_hotels (package_id BIGINT, hotel_id BIGINT, nights SMALLINT)
                 """).update();
+        db.sql("""
+                CREATE TABLE IF NOT EXISTS package_departures (
+                  package_id BIGINT, departure_date DATE, capacity INTEGER, PRIMARY KEY (package_id, departure_date))
+                """).update();
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(ZoneId.of(bookingProperties.getServiceZone())));
     }
 
     @Test
-    void optionalPackageCatalogSupportsPopularityAmenitiesAndBookingHistory() {
+    void onlyActivePackagesWithFutureDeparturesAreRecommended() {
+        createPackageTables();
+        account("me");
+        long available = trip("Available", true);
+        long expired = trip("Past", true);
+        long sameDay = trip("Today", true);
+        long noDates = trip("Undated", true);
+        trip("Inactive", false);
+        db.sql("DELETE FROM package_departures WHERE package_id = ?").param(noDates).update();
+        db.sql("UPDATE package_departures SET departure_date = ? WHERE package_id = ?")
+                .params(today().minusDays(1), expired).update();
+        db.sql("UPDATE package_departures SET departure_date = ? WHERE package_id = ?")
+                .params(today(), sameDay).update();
+        db.sql("INSERT INTO package_departures(package_id,departure_date,capacity) VALUES (?,?,10)")
+                .params(available, today().plusDays(5)).update();
+        assertThat(service.recommendPackages()).extracting(Recommendation::id).containsExactly(available);
+    }
+
+    @Test
+    void onlySystemCurrencyPricesInfluenceBudgetButCardsKeepTheOriginalPrice() {
+        createPackageTables();
+        long me = account("me");
+        long legacy = trip("Legacy", true);
+        long local = trip("Local", true);
+        db.sql("UPDATE packages SET currency = 'EUR', price_per_person = 10 WHERE id = ?")
+                .param(legacy).update();
+        var preference = new UserPreference(me);
+        preference.replace((short) 1, null, Set.of(), Set.of(), Instant.now());
+        preferences.save(preference);
+        reload();
+
+        var cards = service.packageCards(5);
+        assertThat(cards).hasSize(2);
+        assertThat(cards.get(0).id()).isEqualTo(local);
+        assertThat(cards.get(1).id()).isEqualTo(legacy);
+        assertThat(cards.get(1).score()).isZero();
+        assertThat(cards.get(1).currency()).isEqualTo("EUR");
+        assertThat(cards.get(1).pricePerPerson()).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void packageCatalogSupportsPopularityAmenitiesAndBookingHistory() {
         createPackageTables();
         long me = account("me");
         long other = account("other");
@@ -179,6 +237,8 @@ class RecommendationIntegrationTest {
         assertThat(service.recommendPackages(1)).extracting(Recommendation::id).containsExactly(poolTrip);
         // Remove the hotel signal so the next hotel ranking must come from the package alone.
         db.sql("UPDATE bookings SET status = 'CANCELLED' WHERE user_id = ? AND hotel_id = ?").params(me, stay).update();
+        // No future departure: the past trip still influences hotel suggestions.
+        db.sql("DELETE FROM package_departures WHERE package_id = ?").param(poolTrip).update();
         book(me, CONFIRMED, null, poolTrip, null);
         reload();
         assertThat(service.recommendPackages()).extracting(Recommendation::id).containsExactly(popular);
@@ -202,7 +262,7 @@ class RecommendationIntegrationTest {
                 .andExpect(jsonPath("$.data[0].destination").value("Rome"))
                 .andExpect(jsonPath("$.data[0].durationDays").value(3))
                 .andExpect(jsonPath("$.data[0].pricePerPerson").value(300))
-                .andExpect(jsonPath("$.data[0].currency").value("EUR"))
+                .andExpect(jsonPath("$.data[0].currency").value("TRY"))
                 .andExpect(jsonPath("$.data[0].personalised").value(false))
                 .andExpect(jsonPath("$.data[0].score").doesNotExist());
 
@@ -235,10 +295,13 @@ class RecommendationIntegrationTest {
 
     private long trip(String city, boolean active) {
         db.sql("""
-                INSERT INTO packages (title,destination,duration_days,price_per_person,currency,active)
-                VALUES (?,?,3,300,'EUR',?)
+                INSERT INTO packages (title,destination,duration_days,price_per_person,currency,active,created_at,updated_at)
+                VALUES (?,?,3,300,'TRY',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
                 """).params(city, city, active).update();
-        return db.sql("SELECT id FROM packages WHERE title = ?").param(city).query(Long.class).single();
+        long id = db.sql("SELECT id FROM packages WHERE title = ?").param(city).query(Long.class).single();
+        db.sql("INSERT INTO package_departures(package_id,departure_date,capacity) VALUES (?,?,10)")
+                .params(id, today().plusDays(1)).update();
+        return id;
     }
 
     private void book(long userId, BookingStatus status, Long hotelId, Long packageId, Map<String, Object> snapshot) {

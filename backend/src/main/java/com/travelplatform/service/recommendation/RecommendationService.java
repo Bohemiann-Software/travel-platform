@@ -1,5 +1,6 @@
 package com.travelplatform.service.recommendation;
 
+import com.travelplatform.config.BookingProperties;
 import com.travelplatform.dto.response.HotelRecommendationResponse;
 import com.travelplatform.dto.response.PackageRecommendationResponse;
 import com.travelplatform.entity.Amenity;
@@ -11,10 +12,14 @@ import com.travelplatform.repository.RecommendationRepository.PackageRow;
 import com.travelplatform.repository.UserPreferenceRepository;
 import com.travelplatform.service.CurrentUserProvider;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -30,7 +35,12 @@ public class RecommendationService {
     private final CurrentUserProvider currentUser;
     private final UserPreferenceRepository preferences;
     private final RecommendationRepository repository;
+    private final BookingProperties bookingProperties;
+    private final Clock clock;
     private final Recommender engine = new Recommender();
+
+    @Value("${app.currency:EUR}")
+    private String systemCurrency;
 
     // Keep the rows already read for ranking so the API needs no per-item database lookups.
     private record Ranking<T>(List<Recommendation> results, Map<Long, T> items) {}
@@ -74,7 +84,7 @@ public class RecommendationService {
         var rows = repository.hotels();
         var hotels = new HotelIndex(rows);
         Map<Long, PackageFeatures> packages = history.stream().anyMatch(b -> b.getItemType() == BookingItemType.PACKAGE)
-                ? packageFeatures(repository.packages(), hotels) : Map.of();
+                ? packageFeatures(repository.packages(today()), hotels) : Map.of();
         var profile = profile(userId, history, hotels, packages);
         var ranked = engine.recommendHotels(profile, List.copyOf(hotels.byId.values()), repository::hotelPopularity, limit);
         return new Ranking<>(ranked, rows.stream().collect(Collectors.toMap(Hotel::getId, hotel -> hotel)));
@@ -90,7 +100,7 @@ public class RecommendationService {
 
     private Ranking<PackageRow> rankPackages(int limit) {
         long userId = currentUser.currentUserId();
-        var rows = repository.packages();
+        var rows = repository.packages(today());
         if (rows.isEmpty()) {
             return new Ranking<>(List.of(), Map.of());
         }
@@ -102,12 +112,16 @@ public class RecommendationService {
         return new Ranking<>(ranked, rows.stream().collect(Collectors.toMap(PackageRow::id, p -> p, (a, b) -> a)));
     }
 
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(ZoneId.of(bookingProperties.getServiceZone())));
+    }
+
     private UserProfile profile(long userId, List<Booking> history, HotelIndex hotels,
                                 Map<Long, PackageFeatures> packages) {
         return UserProfile.from(userId, preferences.findById(userId).orElse(null), history, hotels::resolve, packages);
     }
 
-    private static Map<Long, PackageFeatures> packageFeatures(List<PackageRow> rows, HotelIndex hotels) {
+    private Map<Long, PackageFeatures> packageFeatures(List<PackageRow> rows, HotelIndex hotels) {
         var grouped = rows.stream().collect(Collectors.groupingBy(PackageRow::id));
         Map<Long, PackageFeatures> result = new HashMap<>();
         grouped.forEach((id, stays) -> {
@@ -119,7 +133,9 @@ public class RecommendationService {
                     codes.addAll(hotel.amenityCodes());
                 }
             }
-            result.put(id, new PackageFeatures(id, trip.destination(), trip.pricePerPerson(),
+            // D-04 uses one currency. Keep legacy prices on cards, but never rank unlike amounts together.
+            var comparablePrice = systemCurrency.equals(trip.currency()) ? trip.pricePerPerson() : null;
+            result.put(id, new PackageFeatures(id, trip.destination(), comparablePrice,
                     trip.durationDays(), codes, trip.active()));
         });
         return result;

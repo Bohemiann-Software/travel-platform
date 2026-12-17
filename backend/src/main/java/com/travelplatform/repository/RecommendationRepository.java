@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -38,20 +39,23 @@ public class RecommendationRepository {
     public record PackageRow(long id, String title, String destination, BigDecimal pricePerPerson,
                              String currency, int durationDays, boolean active, Long hotelId) {}
 
-    /** The D-04 migration may be pending. An absent catalog must not prevent hotel recommendations. */
-    public List<PackageRow> packages() {
+    /** Retain past trips for history, but only offer packages with a future departure, as in D-04. */
+    public List<PackageRow> packages(LocalDate today) {
         boolean available = db.sql("""
                 SELECT count(*) FROM information_schema.tables
-                WHERE table_schema = current_schema AND lower(table_name) IN ('packages', 'package_hotels')
-                """).query(Integer.class).single() == 2;
+                WHERE table_schema = current_schema AND lower(table_name) IN ('packages', 'package_hotels', 'package_departures')
+                """).query(Integer.class).single() == 3;
         if (!available) {
             return List.of();
         }
-        // Inactive packages still describe past trips. The ranker excludes them from new offers.
         return db.sql("""
-                SELECT p.id, p.title, p.destination, p.price_per_person, p.currency, p.duration_days, p.active, ph.hotel_id
+                SELECT p.id, p.title, p.destination, p.price_per_person, p.currency, p.duration_days,
+                       (p.active AND EXISTS (
+                           SELECT 1 FROM package_departures d
+                           WHERE d.package_id = p.id AND d.departure_date > :today
+                       )) AS active, ph.hotel_id
                 FROM packages p LEFT JOIN package_hotels ph ON ph.package_id = p.id
-                """).query(PackageRow.class).list();
+                """).param("today", today).query(PackageRow.class).list();
     }
 
     private record Popularity(long itemId, long total) {}
