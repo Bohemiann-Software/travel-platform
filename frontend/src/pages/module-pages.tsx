@@ -9,11 +9,27 @@
  * docs/ui/flow that the page has to look like, so the brief for a page is one
  * file name long.
  */
-import { PackageDetailPage } from './packages/PackageDetailPage'
-import { PackageListPage } from './packages/PackageListPage'
+import { PackageDetailPage as PackageDetails } from './packages/PackageDetailPage'
+import { PackageListPage as PackageCatalog } from './packages/PackageListPage'
+import { Recommendations } from './recommendations/Recommendations'
 
-export { PackageDetailPage }
-export { PackageListPage }
+export function PackageListPage() {
+  return (
+    <>
+      <PackageCatalog />
+      <Recommendations catalog="packages" />
+    </>
+  )
+}
+
+export function PackageDetailPage() {
+  return (
+    <>
+      <PackageDetails />
+      <Recommendations catalog="packages" />
+    </>
+  )
+}
 
 export { TripsPage } from './trips/TripsPage'
 export { TripPlannerPage } from './trips/TripPlannerPage'
