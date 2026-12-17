@@ -1,6 +1,7 @@
 package com.travelplatform.controller;
 
 import com.travelplatform.dto.request.CreateReviewRequest;
+import com.travelplatform.dto.request.UpdateReviewRequest;
 import com.travelplatform.dto.response.ApiResponse;
 import com.travelplatform.dto.response.ReviewEligibilityResponse;
 import com.travelplatform.dto.response.ReviewPageResponse;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -63,6 +65,15 @@ public class ReviewController {
             description = "Reviews the hotel or package of one of the caller's completed bookings")
     public ResponseEntity<ApiResponse<ReviewResponse>> create(@Valid @RequestBody CreateReviewRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(reviewService.create(request)));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
+    @Operation(summary = "Edit my review",
+            description = "Changes the rating and the text of the caller's own published review")
+    public ResponseEntity<ApiResponse<ReviewResponse>> update(@PathVariable Long id,
+                                                              @Valid @RequestBody UpdateReviewRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(reviewService.update(id, request)));
     }
 
     @DeleteMapping("/{id}")

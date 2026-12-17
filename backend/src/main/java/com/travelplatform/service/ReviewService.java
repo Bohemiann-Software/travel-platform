@@ -1,6 +1,7 @@
 package com.travelplatform.service;
 
 import com.travelplatform.dto.request.CreateReviewRequest;
+import com.travelplatform.dto.request.UpdateReviewRequest;
 import com.travelplatform.dto.response.RatingResponse;
 import com.travelplatform.dto.response.ReviewEligibilityResponse;
 import com.travelplatform.dto.response.ReviewPageResponse;
@@ -30,6 +31,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -112,6 +114,25 @@ public class ReviewService {
         return toResponse(review, nameOf(userRepository.findById(userId).orElse(null)));
     }
 
+    /**
+     * The author changes the rating and the text of their own published review. Someone else's review looks
+     * like a missing one (404), so ids cannot be probed. A deleted review stays deleted.
+     */
+    @Transactional
+    public ReviewResponse update(Long reviewId, UpdateReviewRequest request) {
+        Long userId = currentUserProvider.currentUserId();
+        Review review = reviewRepository.findById(reviewId)
+                .filter(found -> found.getUserId().equals(userId))
+                .orElseThrow(() -> new ResourceNotFoundException("Review not found with id: " + reviewId));
+        if (review.getStatus() != ReviewStatus.PUBLISHED) {
+            throw new ReviewRuleException("A deleted review cannot be edited");
+        }
+        review.setRating(request.getRating().shortValue());
+        review.setComment(request.getComment().trim());
+        Review saved = reviewRepository.saveAndFlush(review);
+        return toResponse(saved, nameOf(userRepository.findById(userId).orElse(null)));
+    }
+
     /** Admin moderation (UC-16): PUBLISHED to DELETED. The row stays, so the author cannot review again. */
     @Transactional
     public ReviewResponse delete(Long reviewId) {
@@ -171,7 +192,15 @@ public class ReviewService {
                 ? reviewRepository.existsByUserIdAndHotelId(userId, hotelId)
                 : reviewRepository.existsByUserIdAndPackageId(userId, packageId);
         if (alreadyReviewed) {
-            return notEligible(ALREADY_REVIEWED);
+            Optional<Review> mine = hotelId != null
+                    ? reviewRepository.findByUserIdAndHotelIdAndStatus(userId, hotelId, ReviewStatus.PUBLISHED)
+                    : reviewRepository.findByUserIdAndPackageIdAndStatus(userId, packageId, ReviewStatus.PUBLISHED);
+            String author = nameOf(userRepository.findById(userId).orElse(null));
+            return ReviewEligibilityResponse.builder()
+                    .eligible(false)
+                    .reason(ALREADY_REVIEWED)
+                    .myReview(mine.map(review -> toResponse(review, author)).orElse(null))
+                    .build();
         }
 
         List<Booking> completed = hotelId != null
