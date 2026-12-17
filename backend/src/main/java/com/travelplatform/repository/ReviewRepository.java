@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ReviewRepository extends JpaRepository<Review, Long> {
@@ -32,6 +33,10 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     boolean existsByUserIdAndHotelId(Long userId, Long hotelId);
 
     boolean existsByUserIdAndPackageId(Long userId, Long packageId);
+
+    Optional<Review> findByUserIdAndHotelIdAndStatus(Long userId, Long hotelId, ReviewStatus status);
+
+    Optional<Review> findByUserIdAndPackageIdAndStatus(Long userId, Long packageId, ReviewStatus status);
 
     Page<Review> findByHotelIdAndStatus(Long hotelId, ReviewStatus status, Pageable pageable);
 

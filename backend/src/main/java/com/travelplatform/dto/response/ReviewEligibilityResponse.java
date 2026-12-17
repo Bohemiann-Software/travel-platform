@@ -18,4 +18,10 @@ public class ReviewEligibilityResponse {
     private Long bookingId;
 
     private String reason;
+
+    /**
+     * The caller's own published review of this hotel or package, when the reason is ALREADY_REVIEWED, so the
+     * page can offer to edit it. Null otherwise, and null when the review was deleted.
+     */
+    private ReviewResponse myReview;
 }

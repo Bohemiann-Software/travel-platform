@@ -1,6 +1,7 @@
 package com.travelplatform.service;
 
 import com.travelplatform.dto.request.CreateReviewRequest;
+import com.travelplatform.dto.request.UpdateReviewRequest;
 import com.travelplatform.dto.response.ReviewEligibilityResponse;
 import com.travelplatform.dto.response.ReviewPageResponse;
 import com.travelplatform.dto.response.ReviewResponse;
@@ -276,6 +277,81 @@ class ReviewServiceTest {
         ReviewEligibilityResponse reviewed = service.eligibility(42L, null);
         assertThat(reviewed.isEligible()).isFalse();
         assertThat(reviewed.getReason()).isEqualTo("ALREADY_REVIEWED");
+    }
+
+    private static Review review(long id, long authorId, ReviewStatus status) {
+        Review review = Review.builder().userId(authorId).bookingId(5L).hotelId(42L).rating((short) 3)
+                .comment("Fine").status(status).build();
+        review.setId(id);
+        return review;
+    }
+
+    @Test
+    @DisplayName("the author changes the rating and the text of their published review")
+    void update_ownPublishedReview_changesRatingAndComment() {
+        when(reviews.findById(100L)).thenReturn(Optional.of(review(100, USER_ID, ReviewStatus.PUBLISHED)));
+
+        ReviewResponse response = service.update(100L,
+                UpdateReviewRequest.builder().rating(5).comment("  Even better the second time  ").build());
+
+        ArgumentCaptor<Review> saved = ArgumentCaptor.forClass(Review.class);
+        verify(reviews).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getRating()).isEqualTo((short) 5);
+        assertThat(saved.getValue().getComment()).isEqualTo("Even better the second time");
+        // booking, target and author do not change
+        assertThat(saved.getValue().getBookingId()).isEqualTo(5L);
+        assertThat(saved.getValue().getHotelId()).isEqualTo(42L);
+        assertThat(saved.getValue().getUserId()).isEqualTo(USER_ID);
+        assertThat(response.getRating()).isEqualTo(5);
+        assertThat(response.getAuthorName()).isEqualTo("Elif K.");
+    }
+
+    @Test
+    @DisplayName("someone else's review looks like a missing one and is not changed")
+    void update_someoneElsesReview_isNotFound() {
+        when(reviews.findById(100L)).thenReturn(Optional.of(review(100, 99L, ReviewStatus.PUBLISHED)));
+
+        assertThatThrownBy(() -> service.update(100L,
+                UpdateReviewRequest.builder().rating(1).comment("Hijacked").build()))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(reviews, never()).saveAndFlush(any(Review.class));
+    }
+
+    @Test
+    @DisplayName("a deleted review cannot be edited back to life")
+    void update_deletedReview_isRefused() {
+        when(reviews.findById(100L)).thenReturn(Optional.of(review(100, USER_ID, ReviewStatus.DELETED)));
+
+        assertThatThrownBy(() -> service.update(100L,
+                UpdateReviewRequest.builder().rating(5).comment("Again").build()))
+                .isInstanceOf(ReviewRuleException.class);
+        verify(reviews, never()).saveAndFlush(any(Review.class));
+    }
+
+    @Test
+    @DisplayName("eligibility returns the caller's own published review when it was already written")
+    void eligibility_alreadyReviewed_returnsMyReview() {
+        when(reviews.existsByUserIdAndHotelId(USER_ID, 42L)).thenReturn(true);
+        when(reviews.findByUserIdAndHotelIdAndStatus(USER_ID, 42L, ReviewStatus.PUBLISHED))
+                .thenReturn(Optional.of(review(100, USER_ID, ReviewStatus.PUBLISHED)));
+
+        ReviewEligibilityResponse response = service.eligibility(42L, null);
+
+        assertThat(response.isEligible()).isFalse();
+        assertThat(response.getReason()).isEqualTo("ALREADY_REVIEWED");
+        assertThat(response.getMyReview().getId()).isEqualTo(100L);
+        assertThat(response.getMyReview().getComment()).isEqualTo("Fine");
+    }
+
+    @Test
+    @DisplayName("eligibility has no review to edit when the caller's review was deleted")
+    void eligibility_deletedReview_hasNoMyReview() {
+        when(reviews.existsByUserIdAndHotelId(USER_ID, 42L)).thenReturn(true);
+
+        ReviewEligibilityResponse response = service.eligibility(42L, null);
+
+        assertThat(response.getReason()).isEqualTo("ALREADY_REVIEWED");
+        assertThat(response.getMyReview()).isNull();
     }
 
     @Test

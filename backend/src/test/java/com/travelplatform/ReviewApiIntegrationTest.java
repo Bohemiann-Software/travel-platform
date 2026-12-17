@@ -39,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -315,6 +316,62 @@ class ReviewApiIntegrationTest {
         mockMvc.perform(as(elif, get("/api/v1/reviews/eligibility").param("hotelId", hotel.getId().toString())))
                 .andExpect(jsonPath("$.data.eligible").value(false))
                 .andExpect(jsonPath("$.data.reason").value("ALREADY_REVIEWED"));
+    }
+
+    @Test
+    @DisplayName("the author edits their own review: the page and the average follow, and nobody else can")
+    void update_isForTheAuthorOnly_andChangesTheAverage() throws Exception {
+        Hotel hotel = hotel();
+        Account elif = traveler("Elif", "Kaya");
+        Account ali = traveler("Ali", "Demir");
+        long review = createReview(elif,
+                booking(elif, BookingItemType.HOTEL, BookingStatus.COMPLETED, hotel.getId(), null), 2, "Noisy");
+        String edit = "{\"rating\":4,\"comment\":\"Quieter than I thought\"}";
+
+        mockMvc.perform(put("/api/v1/reviews/{id}", review).contentType(MediaType.APPLICATION_JSON).content(edit))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(as(ali, put("/api/v1/reviews/{id}", review)
+                        .contentType(MediaType.APPLICATION_JSON).content(edit)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(as(elif, put("/api/v1/reviews/{id}", review)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"rating\":9,\"comment\":\"x\"}")))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(as(elif, put("/api/v1/reviews/{id}", review)
+                        .contentType(MediaType.APPLICATION_JSON).content(edit)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.rating").value(4))
+                .andExpect(jsonPath("$.data.comment").value("Quieter than I thought"));
+
+        mockMvc.perform(get("/api/v1/reviews").param("hotelId", hotel.getId().toString()))
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.rating.average").value(4.0));
+        // the page finds the author's own review through the eligibility answer
+        mockMvc.perform(as(elif, get("/api/v1/reviews/eligibility").param("hotelId", hotel.getId().toString())))
+                .andExpect(jsonPath("$.data.reason").value("ALREADY_REVIEWED"))
+                .andExpect(jsonPath("$.data.myReview.id").value(review))
+                .andExpect(jsonPath("$.data.myReview.comment").value("Quieter than I thought"));
+        mockMvc.perform(as(ali, get("/api/v1/reviews/eligibility").param("hotelId", hotel.getId().toString())))
+                .andExpect(jsonPath("$.data.myReview").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("a review that an admin deleted cannot be edited")
+    void update_deletedReview_isRefused() throws Exception {
+        Hotel hotel = hotel();
+        Account elif = traveler("Elif", "Kaya");
+        Account admin = account("Selin", "Admin", "ROLE_ADMIN");
+        long review = createReview(elif,
+                booking(elif, BookingItemType.HOTEL, BookingStatus.COMPLETED, hotel.getId(), null), 1, "Rude");
+        mockMvc.perform(as(admin, delete("/api/v1/reviews/{id}", review))).andExpect(status().isOk());
+
+        mockMvc.perform(as(elif, put("/api/v1/reviews/{id}", review).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\":5,\"comment\":\"Sorry\"}")))
+                .andExpect(status().isConflict());
+        // and it does not show up as the author's review to edit
+        mockMvc.perform(as(elif, get("/api/v1/reviews/eligibility").param("hotelId", hotel.getId().toString())))
+                .andExpect(jsonPath("$.data.reason").value("ALREADY_REVIEWED"))
+                .andExpect(jsonPath("$.data.myReview").doesNotExist());
     }
 
     @Test
