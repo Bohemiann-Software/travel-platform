@@ -23,6 +23,7 @@ public class PackageResponse {
     private String flightOrigin;
     private String flightDestination;
     private String airline;
+    private List<Flight> flights;
     private List<Departure> departures;
     private RatingResponse ourRating;
     private List<Hotel> hotels;
@@ -35,6 +36,15 @@ public class PackageResponse {
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String name;
         private Short nights;
+    }
+
+    @Getter
+    @Builder
+    public static class Flight {
+        private Long flightId;
+        private String origin;
+        private String destination;
+        private String airline;
     }
 
     @Getter

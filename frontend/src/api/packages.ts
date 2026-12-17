@@ -30,6 +30,13 @@ export interface PackageDeparture {
   remainingCapacity?: number | null
 }
 
+export interface PackageFlight {
+  flightId?: number | null
+  origin?: string | null
+  destination?: string | null
+  airline?: string | null
+}
+
 export interface PackageResponse {
   id: number
   title: string
@@ -41,6 +48,7 @@ export interface PackageResponse {
   flightOrigin?: string | null
   flightDestination?: string | null
   airline?: string | null
+  flights?: PackageFlight[] | null
   departures?: PackageDeparture[] | null
   ourRating?: ReviewRating | null
   hotels?: PackageHotel[] | null
@@ -57,9 +65,34 @@ export interface PackageRequest {
   flightOrigin?: string | null
   flightDestination?: string | null
   airline?: string | null
+  flights?: PackageFlight[] | null
   departures: PackageDeparture[]
   hotels?: PackageHotel[] | null
   activities?: PackageActivity[] | null
+}
+
+/** New API responses return flights; the fallback keeps older saved responses readable. */
+export function getPackageFlights(
+  packageItem: Pick<
+    PackageResponse,
+    'flights' | 'flightOrigin' | 'flightDestination' | 'airline'
+  >,
+): PackageFlight[] {
+  if (packageItem.flights?.length) return packageItem.flights
+  if (
+    packageItem.flightOrigin?.trim() ||
+    packageItem.flightDestination?.trim() ||
+    packageItem.airline?.trim()
+  ) {
+    return [
+      {
+        origin: packageItem.flightOrigin,
+        destination: packageItem.flightDestination,
+        airline: packageItem.airline,
+      },
+    ]
+  }
+  return []
 }
 
 export interface PackageSearchQuery {

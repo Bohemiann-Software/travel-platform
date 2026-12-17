@@ -129,6 +129,7 @@ public class PackageService {
     @Transactional
     public PackageResponse create(PackageRequest request) {
         validateCurrency(request);
+        validateFlights(request);
         validateReferences(request);
         validateDepartures(request);
         TravelPackage travelPackage = packageMapper.toEntity(request);
@@ -140,6 +141,7 @@ public class PackageService {
     @Transactional
     public PackageResponse update(Long id, PackageRequest request) {
         validateCurrency(request);
+        validateFlights(request);
         validateReferences(request);
         validateDepartures(request);
         TravelPackage travelPackage = getActiveEntity(id);
@@ -249,6 +251,30 @@ public class PackageService {
                 }
             }
         }
+    }
+
+    private void validateFlights(PackageRequest request) {
+        if (request.getFlights() == null) {
+            return;
+        }
+        for (PackageRequest.FlightRequest flight : request.getFlights()) {
+            if (flight == null) {
+                throw new BadRequestException("A package flight cannot be empty");
+            }
+            if (flight.getFlightId() != null && flight.getFlightId() < 1) {
+                throw new BadRequestException("Flight ID must be positive");
+            }
+            boolean hasDetails = hasText(flight.getOrigin())
+                    || hasText(flight.getDestination())
+                    || hasText(flight.getAirline());
+            if (flight.getFlightId() == null && !hasDetails) {
+                throw new BadRequestException("A package flight needs an ID or flight details");
+            }
+        }
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private void validateCurrency(PackageRequest request) {

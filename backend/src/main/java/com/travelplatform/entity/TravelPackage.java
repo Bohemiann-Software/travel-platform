@@ -10,6 +10,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
@@ -27,7 +28,9 @@ import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 @Getter
@@ -80,6 +83,15 @@ public class TravelPackage {
 
     @Column(name = "airline", length = 120)
     private String airline;
+
+    @Builder.Default
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "package_flights",
+            joinColumns = @JoinColumn(name = "package_id")
+    )
+    @OrderColumn(name = "flight_order")
+    private List<PackageFlight> flights = new ArrayList<>();
 
     @Builder.Default
     @Column(name = "active", nullable = false)
@@ -136,6 +148,26 @@ public class TravelPackage {
         @NotNull
         @Column(name = "nights", nullable = false)
         private Short nights;
+    }
+
+    @Embeddable
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class PackageFlight {
+
+        @Column(name = "flight_id")
+        private Long flightId;
+
+        @Column(name = "origin", length = 120)
+        private String origin;
+
+        @Column(name = "destination", length = 120)
+        private String destination;
+
+        @Column(name = "airline", length = 120)
+        private String airline;
     }
 
     @Embeddable

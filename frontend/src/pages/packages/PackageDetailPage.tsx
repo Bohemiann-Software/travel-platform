@@ -14,7 +14,12 @@ import {
 } from '../../components'
 import { createBooking } from '../../api/bookings'
 import { ApiError } from '../../api/client'
-import { getPackageById, type PackageActivity, type PackageResponse } from '../../api/packages'
+import {
+  getPackageById,
+  getPackageFlights,
+  type PackageActivity,
+  type PackageResponse,
+} from '../../api/packages'
 import { useAuth } from '../../auth/auth-context'
 import { useAsync } from '../../hooks/useAsync'
 import { ReviewSection } from '../reviews/ReviewSection'
@@ -113,6 +118,7 @@ export function PackageDetailPage() {
   }
 
   const activities = activitiesByDay(packageItem)
+  const flights = getPackageFlights(packageItem)
   const today = todayInIstanbul()
   const departures = (packageItem.departures ?? [])
     .filter((departure) => departure.departureDate > today)
@@ -246,12 +252,19 @@ export function PackageDetailPage() {
           <section aria-labelledby="package-included">
             <h2 id="package-included">What is included</h2>
             <ul className="amenity-row">
-              {packageItem.flightOrigin && packageItem.flightDestination ? (
-                <li>
-                  Flight {packageItem.flightOrigin} → {packageItem.flightDestination}
-                  {packageItem.airline ? ` · ${packageItem.airline}` : ''}
-                </li>
-              ) : null}
+              {flights.map((flight, index) => {
+                const route = [flight.origin, flight.destination].filter(Boolean).join(' → ')
+                const details = [
+                  route,
+                  flight.airline,
+                  flight.flightId ? `ID ${flight.flightId}` : '',
+                ].filter(Boolean)
+                return details.length > 0 ? (
+                  <li key={`${flight.flightId ?? 'manual'}-${index}`}>
+                    Flight {details.join(' · ')}
+                  </li>
+                ) : null
+              })}
               {(packageItem.hotels ?? []).map((hotel) => (
                 <li key={hotel.hotelId}>
                   {`${hotel.name?.trim() || `Hotel reference #${hotel.hotelId}`} · ${hotel.nights} ${
@@ -273,8 +286,7 @@ export function PackageDetailPage() {
                 </li>
               ))}
             </ul>
-            {!packageItem.flightOrigin
-            && !packageItem.flightDestination
+            {flights.length === 0
             && (packageItem.hotels ?? []).length === 0
             && activities.length === 0 ? (
               <p className="field__hint">No included items are listed for this package.</p>

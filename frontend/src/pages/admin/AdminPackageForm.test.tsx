@@ -17,6 +17,7 @@ function packageItem(overrides: Partial<PackageResponse> = {}): PackageResponse 
     flightOrigin: 'IST',
     flightDestination: 'FCO',
     airline: 'ITA Airways',
+    flights: [{ origin: 'IST', destination: 'FCO', airline: 'ITA Airways' }],
     departures: [{ departureDate: '2030-01-15', capacity: 20 }],
     hotels: [{ hotelId: 7, nights: 3 }],
     activities: [{ activityId: 9, dayNumber: 2 }],
@@ -48,7 +49,7 @@ describe('AdminPackageForm', () => {
     vi.restoreAllMocks()
   })
 
-  it('creates a package with EUR and the selected hotel and activity references', async () => {
+  it('creates a package with multiple flights, hotels and activities', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(packageItem(), 201))
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
@@ -59,9 +60,14 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '4')
     await user.type(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ }), '612')
     await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Four days in Rome')
-    await user.type(screen.getByRole('textbox', { name: 'Flight origin' }), 'IST')
-    await user.type(screen.getByRole('textbox', { name: 'Flight destination' }), 'FCO')
-    await user.type(screen.getByRole('textbox', { name: 'Airline' }), 'ITA Airways')
+    await user.click(screen.getByRole('button', { name: 'Add flight' }))
+    await user.type(screen.getByRole('textbox', { name: 'Origin 1' }), 'IST')
+    await user.type(screen.getByRole('textbox', { name: 'Destination 1' }), 'FCO')
+    await user.type(screen.getByRole('textbox', { name: 'Airline 1' }), 'ITA Airways')
+    await user.click(screen.getByRole('button', { name: 'Add flight' }))
+    await user.type(screen.getByRole('spinbutton', { name: 'Flight ID 2 (optional)' }), '42')
+    await user.type(screen.getByRole('textbox', { name: 'Origin 2' }), 'FCO')
+    await user.type(screen.getByRole('textbox', { name: 'Destination 2' }), 'IST')
     await user.click(screen.getByRole('button', { name: 'Add departure' }))
     fireEvent.change(screen.getByLabelText(/Departure date 1/), {
       target: { value: '2030-01-15' },
@@ -71,9 +77,15 @@ describe('AdminPackageForm', () => {
     await user.click(screen.getByRole('button', { name: 'Add hotel' }))
     await user.type(screen.getByRole('spinbutton', { name: /Hotel ID 1/ }), '7')
     await user.type(screen.getByRole('spinbutton', { name: /Nights 1/ }), '3')
+    await user.click(screen.getByRole('button', { name: 'Add hotel' }))
+    await user.type(screen.getByRole('spinbutton', { name: /Hotel ID 2/ }), '8')
+    await user.type(screen.getByRole('spinbutton', { name: /Nights 2/ }), '1')
     await user.click(screen.getByRole('button', { name: 'Add activity' }))
     await user.type(screen.getByRole('spinbutton', { name: /Activity ID 1/ }), '9')
     await user.type(screen.getByRole('spinbutton', { name: /Day number 1/ }), '2')
+    await user.click(screen.getByRole('button', { name: 'Add activity' }))
+    await user.type(screen.getByRole('spinbutton', { name: /Activity ID 2/ }), '10')
+    await user.type(screen.getByRole('spinbutton', { name: /Day number 2/ }), '3')
 
     await user.click(screen.getByRole('button', { name: 'Save package' }))
 
@@ -91,9 +103,19 @@ describe('AdminPackageForm', () => {
       flightOrigin: 'IST',
       flightDestination: 'FCO',
       airline: 'ITA Airways',
+      flights: [
+        { flightId: null, origin: 'IST', destination: 'FCO', airline: 'ITA Airways' },
+        { flightId: 42, origin: 'FCO', destination: 'IST', airline: null },
+      ],
       departures: [{ departureDate: '2030-01-15', capacity: 20 }],
-      hotels: [{ hotelId: 7, nights: 3 }],
-      activities: [{ activityId: 9, dayNumber: 2 }],
+      hotels: [
+        { hotelId: 7, nights: 3 },
+        { hotelId: 8, nights: 1 },
+      ],
+      activities: [
+        { activityId: 9, dayNumber: 2 },
+        { activityId: 10, dayNumber: 3 },
+      ],
     })
   })
 
@@ -124,6 +146,7 @@ describe('AdminPackageForm', () => {
     expect(JSON.parse(String(options.body))).toMatchObject({
       title: 'Rome revised',
       currency: 'USD',
+      flights: [{ flightId: null, origin: 'IST', destination: 'FCO', airline: 'ITA Airways' }],
       departures: [{ departureDate: '2030-01-15', capacity: 20 }],
       hotels: [{ hotelId: 7, nights: 3 }],
       activities: [{ activityId: 9, dayNumber: 2 }],

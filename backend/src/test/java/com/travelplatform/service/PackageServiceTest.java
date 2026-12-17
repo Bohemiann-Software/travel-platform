@@ -211,6 +211,17 @@ class PackageServiceTest {
     }
 
     @Test
+    void createRejectsAnEmptyFlightRow() {
+        PackageRequest request = new PackageRequest();
+        request.setCurrency("EUR");
+        request.setFlights(List.of(new PackageRequest.FlightRequest()));
+
+        assertThatThrownBy(() -> packageService.create(request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("needs an ID or flight details");
+    }
+
+    @Test
     void createRejectsDuplicateDepartureDates() {
         PackageRequest request = new PackageRequest();
         request.setCurrency("EUR");

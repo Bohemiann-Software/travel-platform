@@ -10,10 +10,16 @@ import {
   Textarea,
   useToast,
 } from '../../components'
-import { createPackage, getPackageById, updatePackage } from '../../api/packages'
+import {
+  createPackage,
+  getPackageById,
+  getPackageFlights,
+  updatePackage,
+} from '../../api/packages'
 import type {
   PackageActivity,
   PackageDeparture,
+  PackageFlight,
   PackageHotel,
   PackageRequest,
   PackageResponse,
@@ -36,6 +42,13 @@ interface ActivityDraft {
   dayNumber: string
 }
 
+interface FlightDraft {
+  flightId: string
+  origin: string
+  destination: string
+  airline: string
+}
+
 interface DepartureDraft {
   departureDate: string
   capacity: string
@@ -48,9 +61,7 @@ interface PackageDraft {
   durationDays: string
   pricePerPerson: string
   currency: string
-  flightOrigin: string
-  flightDestination: string
-  airline: string
+  flights: FlightDraft[]
   departures: DepartureDraft[]
   hotels: HotelDraft[]
   activities: ActivityDraft[]
@@ -64,9 +75,14 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
     durationDays: packageItem?.durationDays.toString() ?? '',
     pricePerPerson: packageItem?.pricePerPerson.toString() ?? '',
     currency: packageItem?.currency ?? 'EUR',
-    flightOrigin: packageItem?.flightOrigin ?? '',
-    flightDestination: packageItem?.flightDestination ?? '',
-    airline: packageItem?.airline ?? '',
+    flights: packageItem
+      ? getPackageFlights(packageItem).map((flight) => ({
+          flightId: flight.flightId?.toString() ?? '',
+          origin: flight.origin ?? '',
+          destination: flight.destination ?? '',
+          airline: flight.airline ?? '',
+        }))
+      : [],
     departures: (packageItem?.departures ?? []).map((departure) => ({
       departureDate: departure.departureDate,
       capacity: departure.capacity.toString(),
@@ -100,6 +116,20 @@ function localTomorrow(): string {
 }
 
 function buildPackageRequest(draft: PackageDraft): PackageRequest {
+  const flights: PackageFlight[] = draft.flights
+    .filter(
+      (flight) =>
+        flight.flightId.trim() ||
+        flight.origin.trim() ||
+        flight.destination.trim() ||
+        flight.airline.trim(),
+    )
+    .map((flight) => ({
+      flightId: flight.flightId.trim() ? Number(flight.flightId) : null,
+      origin: optionalText(flight.origin),
+      destination: optionalText(flight.destination),
+      airline: optionalText(flight.airline),
+    }))
   const departures: PackageDeparture[] = draft.departures.map((departure) => ({
     departureDate: departure.departureDate,
     capacity: Number(departure.capacity),
@@ -120,9 +150,10 @@ function buildPackageRequest(draft: PackageDraft): PackageRequest {
     durationDays: Number(draft.durationDays),
     pricePerPerson: Number(draft.pricePerPerson),
     currency: draft.currency,
-    flightOrigin: optionalText(draft.flightOrigin),
-    flightDestination: optionalText(draft.flightDestination),
-    airline: optionalText(draft.airline),
+    flightOrigin: flights[0]?.origin ?? null,
+    flightDestination: flights[0]?.destination ?? null,
+    airline: flights[0]?.airline ?? null,
+    flights,
     departures,
     hotels,
     activities,
@@ -206,10 +237,19 @@ function PackageEditor({
   const isEditing = packageId !== null
 
   const setField = (
-    field: keyof Omit<PackageDraft, 'departures' | 'hotels' | 'activities'>,
+    field: keyof Omit<PackageDraft, 'departures' | 'flights' | 'hotels' | 'activities'>,
     value: string,
   ) => {
     setDraft((current) => ({ ...current, [field]: value }))
+  }
+
+  const setFlightField = (index: number, field: keyof FlightDraft, value: string) => {
+    setDraft((current) => ({
+      ...current,
+      flights: current.flights.map((flight, row) =>
+        row === index ? { ...flight, [field]: value } : flight,
+      ),
+    }))
   }
 
   const setHotelField = (index: number, field: keyof HotelDraft, value: string) => {
@@ -249,6 +289,16 @@ function PackageEditor({
     const durationDays = Number(draft.durationDays)
     if (draft.activities.some((activity) => Number(activity.dayNumber) > durationDays)) {
       setFormError('Activity day must be within the package duration.')
+      return
+    }
+    if (
+      draft.flights.some(
+        (flight) =>
+          flight.flightId.trim() &&
+          (!Number.isSafeInteger(Number(flight.flightId)) || Number(flight.flightId) < 1),
+      )
+    ) {
+      setFormError('Flight IDs must be positive whole numbers.')
       return
     }
     if (draft.departures.length === 0) {
@@ -359,34 +409,83 @@ function PackageEditor({
             </div>
           </section>
 
-          <section aria-labelledby="package-flight">
-            <h2 id="package-flight">Flight</h2>
-            <div className="search-bar__fields">
-              <FormField id="package-flight-origin" label="Flight origin">
-                <Input
-                  id="package-flight-origin"
-                  value={draft.flightOrigin}
-                  onChange={(event) => setField('flightOrigin', event.target.value)}
-                  maxLength={120}
-                />
-              </FormField>
-              <FormField id="package-flight-destination" label="Flight destination">
-                <Input
-                  id="package-flight-destination"
-                  value={draft.flightDestination}
-                  onChange={(event) => setField('flightDestination', event.target.value)}
-                  maxLength={120}
-                />
-              </FormField>
-              <FormField id="package-airline" label="Airline">
-                <Input
-                  id="package-airline"
-                  value={draft.airline}
-                  onChange={(event) => setField('airline', event.target.value)}
-                  maxLength={120}
-                />
-              </FormField>
+          <section aria-labelledby="package-flights">
+            <div className="filter-panel__header">
+              <h2 id="package-flights">Flights</h2>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    flights: [
+                      ...current.flights,
+                      { flightId: '', origin: '', destination: '', airline: '' },
+                    ],
+                  }))
+                }
+              >
+                Add flight
+              </Button>
             </div>
+            {draft.flights.length === 0 ? (
+              <p className="field__hint">Flights are optional. Add one or more manual flight legs.</p>
+            ) : null}
+            {draft.flights.map((flight, index) => (
+              <div className="search-bar__fields" key={`flight-${index}`}>
+                <FormField
+                  id={`flight-id-${index}`}
+                  label={`Flight ID ${index + 1} (optional)`}
+                  hint="Optional reference only; flight catalog selection is not available yet."
+                >
+                  <Input
+                    id={`flight-id-${index}`}
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={flight.flightId}
+                    onChange={(event) => setFlightField(index, 'flightId', event.target.value)}
+                  />
+                </FormField>
+                <FormField id={`flight-origin-${index}`} label={`Origin ${index + 1}`}>
+                  <Input
+                    id={`flight-origin-${index}`}
+                    value={flight.origin}
+                    onChange={(event) => setFlightField(index, 'origin', event.target.value)}
+                    maxLength={120}
+                  />
+                </FormField>
+                <FormField id={`flight-destination-${index}`} label={`Destination ${index + 1}`}>
+                  <Input
+                    id={`flight-destination-${index}`}
+                    value={flight.destination}
+                    onChange={(event) => setFlightField(index, 'destination', event.target.value)}
+                    maxLength={120}
+                  />
+                </FormField>
+                <FormField id={`flight-airline-${index}`} label={`Airline ${index + 1}`}>
+                  <Input
+                    id={`flight-airline-${index}`}
+                    value={flight.airline}
+                    onChange={(event) => setFlightField(index, 'airline', event.target.value)}
+                    maxLength={120}
+                  />
+                </FormField>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Remove flight ${index + 1}`}
+                  onClick={() =>
+                    setDraft((current) => ({
+                      ...current,
+                      flights: current.flights.filter((_, row) => row !== index),
+                    }))
+                  }
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
           </section>
 
           <section aria-labelledby="package-departures">

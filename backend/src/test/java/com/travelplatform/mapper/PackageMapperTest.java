@@ -1,5 +1,6 @@
 package com.travelplatform.mapper;
 
+import com.travelplatform.dto.request.PackageRequest;
 import com.travelplatform.dto.response.HotelSummaryResponse;
 import com.travelplatform.dto.response.PackageResponse;
 import com.travelplatform.dto.response.RatingResponse;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -83,5 +85,72 @@ class PackageMapperTest {
         assertThat(response.getDepartures())
                 .extracting(PackageResponse.Departure::getCapacity)
                 .containsExactly(15, 20);
+    }
+
+    @Test
+    void mapsMultiplePackageFlightsInItineraryOrderWithOptionalIds() {
+        TravelPackage travelPackage = TravelPackage.builder()
+                .id(1L)
+                .flights(List.of(
+                        new TravelPackage.PackageFlight(null, "IST", "FCO", "ITA Airways"),
+                        new TravelPackage.PackageFlight(42L, "FCO", "IST", null)))
+                .build();
+
+        PackageResponse response = new PackageMapper().toResponse(travelPackage);
+
+        assertThat(response.getFlights())
+                .extracting(PackageResponse.Flight::getFlightId)
+                .containsExactly(null, 42L);
+        assertThat(response.getFlights())
+                .extracting(PackageResponse.Flight::getOrigin)
+                .containsExactly("IST", "FCO");
+        assertThat(response.getFlightOrigin()).isEqualTo("IST");
+        assertThat(response.getFlightDestination()).isEqualTo("FCO");
+    }
+
+    @Test
+    void mapsLegacySingleFlightFieldsIntoTheNewFlightList() {
+        TravelPackage travelPackage = TravelPackage.builder()
+                .id(1L)
+                .flightOrigin("IST")
+                .flightDestination("FCO")
+                .airline("ITA Airways")
+                .build();
+
+        PackageResponse response = new PackageMapper().toResponse(travelPackage);
+
+        assertThat(response.getFlights()).singleElement().satisfies(flight -> {
+            assertThat(flight.getFlightId()).isNull();
+            assertThat(flight.getOrigin()).isEqualTo("IST");
+            assertThat(flight.getDestination()).isEqualTo("FCO");
+            assertThat(flight.getAirline()).isEqualTo("ITA Airways");
+        });
+    }
+
+    @Test
+    void mapsFlightIdsAndManualDetailsFromPackageRequest() {
+        PackageRequest request = new PackageRequest();
+        request.setTitle("Rome");
+        request.setDestination("Rome");
+        request.setFlights(List.of(
+                flight(null, "IST", "FCO", "ITA Airways"),
+                flight(42L, "FCO", "IST", null)));
+
+        TravelPackage travelPackage = new PackageMapper().toEntity(request);
+
+        assertThat(travelPackage.getFlights())
+                .extracting(TravelPackage.PackageFlight::getFlightId)
+                .containsExactly(null, 42L);
+        assertThat(travelPackage.getFlightOrigin()).isEqualTo("IST");
+    }
+
+    private static PackageRequest.FlightRequest flight(
+            Long flightId, String origin, String destination, String airline) {
+        PackageRequest.FlightRequest flight = new PackageRequest.FlightRequest();
+        flight.setFlightId(flightId);
+        flight.setOrigin(origin);
+        flight.setDestination(destination);
+        flight.setAirline(airline);
+        return flight;
     }
 }
