@@ -565,11 +565,11 @@ paths:
             maxLength: 100
         - name: countryCode
           in: query
+          description: Optional country filter; city-only searches do not need it.
           schema:
             type: string
             minLength: 2
             maxLength: 2
-            default: TR
         - name: checkIn
           in: query
           required: true
@@ -2540,7 +2540,6 @@ components:
               type: string
               minLength: 2
               maxLength: 2
-              default: TR
             checkIn:
               type: string
               format: date

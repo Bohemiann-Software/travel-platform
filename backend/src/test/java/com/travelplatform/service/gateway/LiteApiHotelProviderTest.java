@@ -289,6 +289,18 @@ class LiteApiHotelProviderTest {
         @SuppressWarnings("unchecked")
         List<Map<String, Integer>> occupancies = (List<Map<String, Integer>>) body.get("occupancies");
         assertThat(occupancies).containsExactly(Map.of("adults", 2), Map.of("adults", 1));
+        assertThat(body).containsEntry("countryCode", "TR");
+    }
+
+    @Test
+    @DisplayName("city hotel searches do not require a country code")
+    void buildRequestCanSearchByCityWithoutCountryCode() {
+        HotelSearchQuery cityOnly = new HotelSearchQuery(
+                "London", null, CHECK_IN, CHECK_IN.plusDays(2), 1, 1, "EUR");
+
+        Map<String, Object> body = provider.buildRequest(cityOnly, null);
+
+        assertThat(body).containsEntry("cityName", "London").doesNotContainKey("countryCode");
     }
 
     @Test

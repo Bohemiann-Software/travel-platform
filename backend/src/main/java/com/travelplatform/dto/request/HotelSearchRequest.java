@@ -37,8 +37,7 @@ public class HotelSearchRequest {
     private String city;
 
     @Size(min = 2, max = 2, message = "Country code must be two letters")
-    @Builder.Default
-    private String countryCode = "TR";
+    private String countryCode;
 
     @NotNull(message = "Check-in date is required")
     private LocalDate checkIn;
