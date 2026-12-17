@@ -21,6 +21,10 @@ function packageItem(overrides: Partial<PackageResponse> = {}): PackageResponse 
     flightOrigin: 'IST',
     flightDestination: 'FCO',
     airline: 'ITA Airways',
+    flights: [
+      { origin: 'IST', destination: 'FCO', airline: 'ITA Airways' },
+      { flightId: 42, origin: 'FCO', destination: 'IST' },
+    ],
     departures: [{ departureDate: '2030-01-15', capacity: 20, remainingCapacity: 18 }],
     hotels: [
       { hotelId: 7, name: 'Hotel del Corso', nights: 2 },
@@ -129,6 +133,7 @@ describe('PackageDetailPage', () => {
     const included = screen.getByRole('region', { name: 'What is included' })
     expect(within(included).getByText(/Flight IST → FCO/)).toBeInTheDocument()
     expect(within(included).getByText(/ITA Airways/)).toBeInTheDocument()
+    expect(within(included).getByText('Flight FCO → IST · ID 42')).toBeInTheDocument()
     expect(within(included).getByText('Hotel del Corso · 2 nights')).toBeInTheDocument()
     expect(within(included).getByText('Hotel reference #8 · 1 night')).toBeInTheDocument()
     expect(within(included).getByText('Day 2')).toBeInTheDocument()

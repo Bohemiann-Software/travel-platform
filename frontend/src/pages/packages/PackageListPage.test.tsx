@@ -18,6 +18,10 @@ function packageItem(overrides: Partial<PackageResponse> = {}): PackageResponse 
     flightOrigin: 'IST',
     flightDestination: 'FCO',
     airline: 'ITA Airways',
+    flights: [
+      { origin: 'IST', destination: 'FCO', airline: 'ITA Airways' },
+      { flightId: 42, origin: 'FCO', destination: 'IST' },
+    ],
     hotels: [{ hotelId: 7, nights: 3 }],
     activities: [{ activityId: 9, dayNumber: 2 }],
     ...overrides,
@@ -65,6 +69,7 @@ describe('PackageListPage', () => {
     )
     expect(row.getByText('Rome')).toBeInTheDocument()
     expect(row.getByText(/IST → FCO/)).toBeInTheDocument()
+    expect(row.getByText(/FCO → IST · ID 42/)).toBeInTheDocument()
     expect(row.getByText('3 nights')).toBeInTheDocument()
     expect(row.getByText('4.5 / 5')).toBeInTheDocument()
     expect(row.getByText('our reviews (2)')).toBeInTheDocument()

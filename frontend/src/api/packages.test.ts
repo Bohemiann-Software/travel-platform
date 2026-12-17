@@ -3,6 +3,7 @@ import { setToken } from './client'
 import {
   createPackage,
   deletePackage,
+  getPackageFlights,
   getPackageById,
   searchPackages,
   updatePackage,
@@ -28,6 +29,7 @@ function packageResponse(overrides: Partial<PackageResponse> = {}): PackageRespo
     flightOrigin: 'IST',
     flightDestination: 'FCO',
     airline: 'ITA Airways',
+    flights: [{ flightId: 88, origin: 'IST', destination: 'FCO', airline: 'ITA Airways' }],
     departures: [{ departureDate: '2030-01-15', capacity: 20 }],
     hotels: [{ hotelId: 7, nights: 3 }],
     activities: [{ activityId: 9, dayNumber: 2 }],
@@ -43,6 +45,30 @@ describe('packages API', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it('uses the flight list and falls back to legacy single-flight fields', () => {
+    const flights = [
+      { flightId: null, origin: 'IST', destination: 'FCO', airline: 'ITA Airways' },
+      { flightId: 42, origin: 'FCO', destination: 'IST', airline: null },
+    ]
+
+    expect(getPackageFlights(packageResponse({ flights }))).toEqual(flights)
+    expect(
+      getPackageFlights(
+        packageResponse({ flights: [], flightOrigin: 'IST', flightDestination: 'FCO' }),
+      ),
+    ).toEqual([{ origin: 'IST', destination: 'FCO', airline: 'ITA Airways' }])
+    expect(
+      getPackageFlights(
+        packageResponse({
+          flights: [],
+          flightOrigin: null,
+          flightDestination: null,
+          airline: null,
+        }),
+      ),
+    ).toEqual([])
   })
 
   it('searches packages by destination and keyword without requiring a session', async () => {
@@ -96,6 +122,7 @@ describe('packages API', () => {
       flightOrigin: response.flightOrigin,
       flightDestination: response.flightDestination,
       airline: response.airline,
+      flights: response.flights,
       departures: response.departures ?? [],
       hotels: response.hotels,
       activities: response.activities,

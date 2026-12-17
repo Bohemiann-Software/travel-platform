@@ -2490,14 +2490,25 @@ components:
           type: string
           maxLength: 120
           nullable: true
+          deprecated: true
+          description: Legacy single-flight field; use flights for new requests.
         flightDestination:
           type: string
           maxLength: 120
           nullable: true
+          deprecated: true
+          description: Legacy single-flight field; use flights for new requests.
         airline:
           type: string
           maxLength: 120
           nullable: true
+          deprecated: true
+          description: Legacy single-flight field; use flights for new requests.
+        flights:
+          type: array
+          description: Ordered manual flight legs. flightId is an optional reference; no flight catalog is available yet.
+          items:
+            $ref: '#/components/schemas/PackageFlightRequest'
         hotels:
           type: array
           items:
@@ -2506,6 +2517,28 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PackageActivityRequest'
+
+    PackageFlightRequest:
+      type: object
+      description: Include a positive flightId or at least one flight detail.
+      properties:
+        flightId:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+        origin:
+          type: string
+          maxLength: 120
+          nullable: true
+        destination:
+          type: string
+          maxLength: 120
+          nullable: true
+        airline:
+          type: string
+          maxLength: 120
+          nullable: true
 
     PackageHotelRequest:
       type: object
@@ -2553,12 +2586,19 @@ components:
         flightOrigin:
           type: string
           nullable: true
+          deprecated: true
         flightDestination:
           type: string
           nullable: true
+          deprecated: true
         airline:
           type: string
           nullable: true
+          deprecated: true
+        flights:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageFlightResponse'
         ourRating:
           $ref: '#/components/schemas/RatingResponse'
         hotels:
@@ -2569,6 +2609,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PackageActivityResponse'
+
+    PackageFlightResponse:
+      type: object
+      properties:
+        flightId:
+          type: integer
+          format: int64
+          nullable: true
+        origin:
+          type: string
+          nullable: true
+        destination:
+          type: string
+          nullable: true
+        airline:
+          type: string
+          nullable: true
 
     PackageHotelResponse:
       type: object

@@ -13,7 +13,7 @@ import {
   Table,
 } from '../../components'
 import type { TableColumn } from '../../components'
-import { searchPackages, type PackageResponse } from '../../api/packages'
+import { getPackageFlights, searchPackages, type PackageResponse } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
 
 function packageNights(packageItem: PackageResponse): number {
@@ -25,8 +25,15 @@ function packageNights(packageItem: PackageResponse): number {
 
 function packageIncludes(packageItem: PackageResponse): string {
   const includes: string[] = []
-  if (packageItem.flightOrigin && packageItem.flightDestination) {
-    includes.push(`Flight ${packageItem.flightOrigin} → ${packageItem.flightDestination}`)
+  const flights = getPackageFlights(packageItem)
+  for (const flight of flights) {
+    const route = [flight.origin, flight.destination].filter(Boolean).join(' → ')
+    const details = [
+      route,
+      flight.airline,
+      flight.flightId ? `ID ${flight.flightId}` : '',
+    ].filter(Boolean)
+    if (details.length > 0) includes.push(`Flight ${details.join(' · ')}`)
   }
   const hotelCount = packageItem.hotels?.length ?? 0
   const activityCount = packageItem.activities?.length ?? 0

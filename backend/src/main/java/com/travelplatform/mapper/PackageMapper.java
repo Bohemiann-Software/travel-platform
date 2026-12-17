@@ -8,14 +8,18 @@ import com.travelplatform.entity.Activity;
 import com.travelplatform.entity.TravelPackage;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 
 @Component
 public class PackageMapper {
 
     public TravelPackage toEntity(PackageRequest request) {
+        List<TravelPackage.PackageFlight> flights = toFlights(request);
+        TravelPackage.PackageFlight firstFlight = firstFlight(flights);
         return TravelPackage.builder()
                 .title(request.getTitle().trim())
                 .destination(request.getDestination().trim())
@@ -23,9 +27,10 @@ public class PackageMapper {
                 .durationDays(request.getDurationDays())
                 .pricePerPerson(request.getPricePerPerson())
                 .currency(request.getCurrency())
-                .flightOrigin(request.getFlightOrigin())
-                .flightDestination(request.getFlightDestination())
-                .airline(request.getAirline())
+                .flightOrigin(firstFlight == null ? null : firstFlight.getOrigin())
+                .flightDestination(firstFlight == null ? null : firstFlight.getDestination())
+                .airline(firstFlight == null ? null : firstFlight.getAirline())
+                .flights(new ArrayList<>(flights))
                 .active(true)
                 .departures(new LinkedHashSet<>())
                 .hotels(new LinkedHashSet<>())
@@ -34,15 +39,18 @@ public class PackageMapper {
     }
 
     public void updateEntity(TravelPackage travelPackage, PackageRequest request) {
+        List<TravelPackage.PackageFlight> flights = toFlights(request);
+        TravelPackage.PackageFlight firstFlight = firstFlight(flights);
         travelPackage.setTitle(request.getTitle().trim());
         travelPackage.setDestination(request.getDestination().trim());
         travelPackage.setDescription(request.getDescription());
         travelPackage.setDurationDays(request.getDurationDays());
         travelPackage.setPricePerPerson(request.getPricePerPerson());
         travelPackage.setCurrency(request.getCurrency());
-        travelPackage.setFlightOrigin(request.getFlightOrigin());
-        travelPackage.setFlightDestination(request.getFlightDestination());
-        travelPackage.setAirline(request.getAirline());
+        travelPackage.setFlightOrigin(firstFlight == null ? null : firstFlight.getOrigin());
+        travelPackage.setFlightDestination(firstFlight == null ? null : firstFlight.getDestination());
+        travelPackage.setAirline(firstFlight == null ? null : firstFlight.getAirline());
+        travelPackage.setFlights(new ArrayList<>(flights));
     }
 
     public PackageResponse toResponse(TravelPackage travelPackage) {
@@ -60,6 +68,8 @@ public class PackageMapper {
             Map<Long, HotelSummaryResponse> hotelDetails,
             Map<Long, Activity> activityDetails,
             RatingResponse ourRating) {
+        List<TravelPackage.PackageFlight> flights = responseFlights(travelPackage);
+        TravelPackage.PackageFlight firstFlight = firstFlight(flights);
         return PackageResponse.builder()
                 .id(travelPackage.getId())
                 .title(travelPackage.getTitle())
@@ -68,9 +78,17 @@ public class PackageMapper {
                 .durationDays(travelPackage.getDurationDays())
                 .pricePerPerson(travelPackage.getPricePerPerson())
                 .currency(travelPackage.getCurrency())
-                .flightOrigin(travelPackage.getFlightOrigin())
-                .flightDestination(travelPackage.getFlightDestination())
-                .airline(travelPackage.getAirline())
+                .flightOrigin(firstFlight == null ? null : firstFlight.getOrigin())
+                .flightDestination(firstFlight == null ? null : firstFlight.getDestination())
+                .airline(firstFlight == null ? null : firstFlight.getAirline())
+                .flights(flights.stream()
+                        .map(flight -> PackageResponse.Flight.builder()
+                                .flightId(flight.getFlightId())
+                                .origin(flight.getOrigin())
+                                .destination(flight.getDestination())
+                                .airline(flight.getAirline())
+                                .build())
+                        .toList())
                 .departures(travelPackage.getDepartures() == null
                         ? Collections.emptyList()
                         : travelPackage.getDepartures().stream()
@@ -112,6 +130,57 @@ public class PackageMapper {
                                 })
                                 .toList())
                 .build();
+    }
+
+    private static List<TravelPackage.PackageFlight> toFlights(PackageRequest request) {
+        if (request.getFlights() == null) {
+            if (isBlank(request.getFlightOrigin())
+                    && isBlank(request.getFlightDestination())
+                    && isBlank(request.getAirline())) {
+                return List.of();
+            }
+            return List.of(new TravelPackage.PackageFlight(
+                    null,
+                    clean(request.getFlightOrigin()),
+                    clean(request.getFlightDestination()),
+                    clean(request.getAirline())));
+        }
+
+        return request.getFlights().stream()
+                .map(flight -> new TravelPackage.PackageFlight(
+                        flight.getFlightId(),
+                        clean(flight.getOrigin()),
+                        clean(flight.getDestination()),
+                        clean(flight.getAirline())))
+                .toList();
+    }
+
+    private static List<TravelPackage.PackageFlight> responseFlights(TravelPackage travelPackage) {
+        if (travelPackage.getFlights() != null && !travelPackage.getFlights().isEmpty()) {
+            return travelPackage.getFlights();
+        }
+        if (isBlank(travelPackage.getFlightOrigin())
+                && isBlank(travelPackage.getFlightDestination())
+                && isBlank(travelPackage.getAirline())) {
+            return List.of();
+        }
+        return List.of(new TravelPackage.PackageFlight(
+                null,
+                clean(travelPackage.getFlightOrigin()),
+                clean(travelPackage.getFlightDestination()),
+                clean(travelPackage.getAirline())));
+    }
+
+    private static TravelPackage.PackageFlight firstFlight(List<TravelPackage.PackageFlight> flights) {
+        return flights.isEmpty() ? null : flights.get(0);
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static String clean(String value) {
+        return isBlank(value) ? null : value.trim();
     }
 
     private static RatingResponse noRating() {

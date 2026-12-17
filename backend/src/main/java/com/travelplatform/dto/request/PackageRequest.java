@@ -60,6 +60,9 @@ public class PackageRequest {
     private List<DepartureRequest> departures;
 
     @Valid
+    private List<FlightRequest> flights;
+
+    @Valid
     private List<HotelRequest> hotels;
 
     @Valid
@@ -77,6 +80,24 @@ public class PackageRequest {
         @NotNull
         @Min(1)
         private Short nights;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class FlightRequest {
+
+        @Positive
+        private Long flightId;
+
+        @Size(max = 120)
+        private String origin;
+
+        @Size(max = 120)
+        private String destination;
+
+        @Size(max = 120)
+        private String airline;
     }
 
     @Getter
