@@ -60,6 +60,8 @@ class BookingServiceTest {
     private BookingPriceResolver bookingPriceResolver;
     @Mock
     private PackageCapacityService packageCapacityService;
+    @Mock
+    private HotelService hotelService;
 
     private BookingService bookingService;
 
@@ -69,7 +71,7 @@ class BookingServiceTest {
         bookingService = new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
                 Clock.fixed(NOW, ZoneOffset.UTC), bookingPriceResolver,
-                packageCapacityService);
+                packageCapacityService, hotelService);
         // Unless a test says otherwise, the price is the one in the request.
         lenient().when(bookingPriceResolver.quote(any(CreateBookingRequest.class))).thenAnswer(inv -> {
             CreateBookingRequest request = inv.getArgument(0);
@@ -160,6 +162,83 @@ class BookingServiceTest {
                 .totalAmount(new BigDecimal("900.00")).currency("TRY").build());
 
         assertThat(response.getExternalOfferId()).isEqualTo("HOTEL-OFFER-9");
+    }
+
+    private CreateBookingRequest.CreateBookingRequestBuilder providerHotelRequest(java.util.Map<String, Object> snapshot) {
+        return CreateBookingRequest.builder()
+                .itemType(BookingItemType.HOTEL).externalOfferId("HOTEL-OFFER-9").travelerCount(1)
+                .serviceStartDate(LocalDate.of(2026, 12, 1)).serviceEndDate(LocalDate.of(2026, 12, 5))
+                .totalAmount(new BigDecimal("900.00")).currency("TRY").snapshotDetails(snapshot);
+    }
+
+    private static com.travelplatform.entity.Hotel storedHotel(long id) {
+        com.travelplatform.entity.Hotel hotel = com.travelplatform.entity.Hotel.builder().build();
+        hotel.setId(id);
+        return hotel;
+    }
+
+    @Test
+    @DisplayName("create stores the provider hotel locally and puts its id on the booking")
+    void create_providerHotel_storesHotelAndSetsHotelId() {
+        stubSaveAndNumber();
+        when(hotelService.ensureStored("LITEAPI", "lp123", "Millennium Golden Horn", "Istanbul"))
+                .thenReturn(storedHotel(42L));
+
+        BookingResponse response = bookingService.create(providerHotelRequest(java.util.Map.of(
+                "source", "LITEAPI", "externalId", "lp123",
+                "hotelName", "Millennium Golden Horn", "city", "Istanbul")).build());
+
+        assertThat(response.getHotelId()).isEqualTo(42L);
+    }
+
+    @Test
+    @DisplayName("create keeps a given hotel id and does not store anything")
+    void create_withHotelId_doesNotStoreHotel() {
+        stubSaveAndNumber();
+
+        bookingService.create(providerHotelRequest(java.util.Map.of(
+                "source", "LITEAPI", "externalId", "lp123", "hotelName", "X")).hotelId(3L).build());
+
+        verify(hotelService, never()).ensureStored(anyString(), anyString(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("create still books when the snapshot has no hotel name, only without a hotel id")
+    void create_incompleteSnapshot_bookingWithoutHotelId() {
+        stubSaveAndNumber();
+
+        BookingResponse response = bookingService.create(providerHotelRequest(java.util.Map.of(
+                "source", "LITEAPI", "externalId", "lp123")).build());
+
+        assertThat(response.getHotelId()).isNull();
+        verify(hotelService, never()).ensureStored(anyString(), anyString(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("create still books when the hotel cannot be stored")
+    void create_hotelStoreFails_bookingWithoutHotelId() {
+        stubSaveAndNumber();
+        when(hotelService.ensureStored(anyString(), anyString(), anyString(), any()))
+                .thenThrow(new IllegalStateException("db down"));
+
+        BookingResponse response = bookingService.create(providerHotelRequest(java.util.Map.of(
+                "source", "LITEAPI", "externalId", "lp123", "hotelName", "X")).build());
+
+        assertThat(response.getHotelId()).isNull();
+    }
+
+    @Test
+    @DisplayName("create reads the hotel again when a parallel request stored it first")
+    void create_hotelStoredInParallel_retriesOnce() {
+        stubSaveAndNumber();
+        when(hotelService.ensureStored(anyString(), anyString(), anyString(), any()))
+                .thenThrow(new DataIntegrityViolationException("uq_hotels_source_external_id"))
+                .thenReturn(storedHotel(7L));
+
+        BookingResponse response = bookingService.create(providerHotelRequest(java.util.Map.of(
+                "source", "LITEAPI", "externalId", "lp123", "hotelName", "X")).build());
+
+        assertThat(response.getHotelId()).isEqualTo(7L);
     }
 
     @Test
@@ -319,7 +398,8 @@ class BookingServiceTest {
     private BookingService serviceAt(String instant) {
         return new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
-                Clock.fixed(Instant.parse(instant), ZoneOffset.UTC), bookingPriceResolver, packageCapacityService);
+                Clock.fixed(Instant.parse(instant), ZoneOffset.UTC), bookingPriceResolver, packageCapacityService,
+                hotelService);
     }
 
     @Test

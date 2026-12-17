@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -43,6 +44,7 @@ public class BookingService {
     private final Clock clock;
     private final BookingPriceResolver bookingPriceResolver;
     private final PackageCapacityService packageCapacityService;
+    private final HotelService hotelService;
 
     /**
      * Not @Transactional on purpose: if two requests pick the same booking number at the same moment, the
@@ -56,13 +58,14 @@ public class BookingService {
         Long userId = currentUserProvider.currentUserId();
         // The price comes from the server side, once, so a retry cannot end up with a different one.
         Quote quote = bookingPriceResolver.quote(request);
+        Long hotelId = resolveHotelId(request);
         for (int attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {
             String number = bookingNumberGenerator.next();
             if (bookingRepository.existsByBookingNumber(number)) {
                 continue;
             }
             try {
-                return bookingMapper.toResponse(save(newBooking(request, userId, number, quote)));
+                return bookingMapper.toResponse(save(newBooking(request, hotelId, userId, number, quote)));
             } catch (DataIntegrityViolationException e) {
                 // Only a number taken in the meantime is worth a retry; any other constraint error is real.
                 if (!bookingRepository.existsByBookingNumber(number)) {
@@ -73,6 +76,48 @@ public class BookingService {
         throw new IllegalStateException("Could not generate a unique booking number");
     }
 
+    /**
+     * A hotel booking made from a provider offer carries no local hotel id. Reviews, "my bookings" and the
+     * recommendations all work on the local id, so the hotel is stored here from the snapshot (source, provider
+     * id, name, city) and its id goes on the booking. If the snapshot is incomplete or the hotel cannot be
+     * stored, the booking still goes through, only without a hotel id.
+     */
+    private Long resolveHotelId(CreateBookingRequest request) {
+        if (request.getItemType() != BookingItemType.HOTEL || request.getHotelId() != null) {
+            return request.getHotelId();
+        }
+        Map<String, Object> snapshot = request.getSnapshotDetails();
+        String source = text(snapshot, "source", 30);
+        String externalId = text(snapshot, "externalId", 100);
+        String name = text(snapshot, "hotelName", 200);
+        if (source == null || externalId == null || name == null) {
+            return null;
+        }
+        String city = text(snapshot, "city", 100);
+        // Two bookings of the same new hotel at the same moment: the second insert hits the unique key, and the
+        // second attempt then finds the row the first one wrote. Each call is its own transaction.
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                return hotelService.ensureStored(source, externalId, name, city).getId();
+            } catch (DataIntegrityViolationException e) {
+                log.debug("Hotel {}:{} was stored by a parallel request, reading it again", source, externalId);
+            } catch (RuntimeException e) {
+                log.warn("Could not store hotel {}:{} for a booking: {}", source, externalId, e.getMessage());
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /** A non-blank text value of the snapshot, cut to the column length, or null. */
+    private static String text(Map<String, Object> snapshot, String key, int maxLength) {
+        if (snapshot == null || !(snapshot.get(key) instanceof String value) || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.length() > maxLength ? trimmed.substring(0, maxLength) : trimmed;
+    }
+
     /** A package booking is saved only if its departure still has seats. */
     private Booking save(Booking booking) {
         return booking.getItemType() == BookingItemType.PACKAGE
@@ -80,13 +125,14 @@ public class BookingService {
                 : bookingRepository.save(booking);
     }
 
-    private Booking newBooking(CreateBookingRequest request, Long userId, String bookingNumber, Quote quote) {
+    private Booking newBooking(CreateBookingRequest request, Long hotelId, Long userId, String bookingNumber,
+                               Quote quote) {
         Instant now = Instant.now(clock);
         return Booking.builder()
                 .bookingNumber(bookingNumber)
                 .userId(userId)
                 .itemType(request.getItemType())
-                .hotelId(request.getHotelId())
+                .hotelId(hotelId)
                 .packageId(request.getPackageId())
                 .externalOfferId(request.getExternalOfferId())
                 .status(BookingStatus.PENDING_PAYMENT)

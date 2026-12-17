@@ -313,6 +313,30 @@ public class HotelService {
                 });
     }
 
+    /**
+     * Writes the hotel record if it is not stored yet and returns it, from the
+     * few facts a booking keeps about the hotel it was made for.
+     *
+     * The booking does not carry the provider offer, only what the traveller saw
+     * (source, provider id, name, city), which is all the local record needs for
+     * reviews and for "my bookings". Country, stars and photos are left empty and
+     * stay with the provider.
+     */
+    @Transactional
+    public Hotel ensureStored(String source, String externalId, String name, String city) {
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(externalId, "externalId");
+        Objects.requireNonNull(name, "name");
+        return hotelRepository.findBySourceAndExternalId(source, externalId)
+                .orElseGet(() -> hotelRepository.save(Hotel.builder()
+                        .source(source)
+                        .externalId(externalId)
+                        .name(name)
+                        .city(city == null ? "" : city)
+                        .country("")
+                        .build()));
+    }
+
     // ------------------------------------------------------------------ internals
 
     private HotelSearchQuery toQuery(HotelSearchRequest request) {
