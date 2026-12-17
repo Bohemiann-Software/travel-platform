@@ -42,6 +42,7 @@ public class BookingService {
     private final BookingProperties bookingProperties;
     private final Clock clock;
     private final BookingPriceResolver bookingPriceResolver;
+    private final PackageCapacityService packageCapacityService;
 
     /**
      * Not @Transactional on purpose: if two requests pick the same booking number at the same moment, the
@@ -61,7 +62,7 @@ public class BookingService {
                 continue;
             }
             try {
-                return bookingMapper.toResponse(bookingRepository.save(newBooking(request, userId, number, quote)));
+                return bookingMapper.toResponse(save(newBooking(request, userId, number, quote)));
             } catch (DataIntegrityViolationException e) {
                 // Only a number taken in the meantime is worth a retry; any other constraint error is real.
                 if (!bookingRepository.existsByBookingNumber(number)) {
@@ -70,6 +71,13 @@ public class BookingService {
             }
         }
         throw new IllegalStateException("Could not generate a unique booking number");
+    }
+
+    /** A package booking is saved only if its departure still has seats. */
+    private Booking save(Booking booking) {
+        return booking.getItemType() == BookingItemType.PACKAGE
+                ? packageCapacityService.saveIfSeatsLeft(booking)
+                : bookingRepository.save(booking);
     }
 
     private Booking newBooking(CreateBookingRequest request, Long userId, String bookingNumber, Quote quote) {

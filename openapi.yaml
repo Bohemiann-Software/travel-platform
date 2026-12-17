@@ -29,6 +29,8 @@ tags:
     description: Flight search, filtering, comparison and airport lookup
   - name: Hotels
     description: Hotel search, filtering, comparison and room options
+  - name: Packages
+    description: Browse, search and administer travel packages
   - name: Bookings
     description: Create, read and cancel the caller's bookings
   - name: Itinerary Planner
@@ -647,6 +649,121 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseHotelSummary'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/packages:
+    get:
+      tags: [Packages]
+      summary: Search active packages
+      operationId: searchPackages
+      security: []
+      parameters:
+        - name: destination
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching packages with published-review ratings and activity details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePackageList'
+    post:
+      tags: [Packages]
+      summary: Create a package
+      operationId: createPackage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackageRequest'
+      responses:
+        '201':
+          description: Package created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePackage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/packages/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [Packages]
+      summary: Get an active package
+      operationId: getPackageById
+      security: []
+      responses:
+        '200':
+          description: Package details, activities, hotels and published-review rating
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePackage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Packages]
+      summary: Update a package
+      operationId: updatePackage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackageRequest'
+      responses:
+        '200':
+          description: Package updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePackage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Packages]
+      summary: Deactivate a package
+      operationId: deactivatePackage
+      responses:
+        '200':
+          description: Package deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -2115,6 +2232,170 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/HotelSummaryResponse'
+
+    PackageRequest:
+      type: object
+      required: [title, destination, durationDays, pricePerPerson, currency]
+      properties:
+        title:
+          type: string
+          maxLength: 160
+        destination:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          nullable: true
+        durationDays:
+          type: integer
+          minimum: 1
+        pricePerPerson:
+          type: number
+          minimum: 0.01
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: Must match the system currency configured for package creation.
+        flightOrigin:
+          type: string
+          maxLength: 120
+          nullable: true
+        flightDestination:
+          type: string
+          maxLength: 120
+          nullable: true
+        airline:
+          type: string
+          maxLength: 120
+          nullable: true
+        hotels:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageHotelRequest'
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageActivityRequest'
+
+    PackageHotelRequest:
+      type: object
+      required: [hotelId, nights]
+      properties:
+        hotelId:
+          type: integer
+          format: int64
+          minimum: 1
+        nights:
+          type: integer
+          minimum: 1
+
+    PackageActivityRequest:
+      type: object
+      required: [activityId, dayNumber]
+      properties:
+        activityId:
+          type: integer
+          format: int64
+          minimum: 1
+        dayNumber:
+          type: integer
+          minimum: 1
+
+    PackageResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        destination:
+          type: string
+        description:
+          type: string
+          nullable: true
+        durationDays:
+          type: integer
+        pricePerPerson:
+          type: number
+        currency:
+          type: string
+        flightOrigin:
+          type: string
+          nullable: true
+        flightDestination:
+          type: string
+          nullable: true
+        airline:
+          type: string
+          nullable: true
+        ourRating:
+          $ref: '#/components/schemas/RatingResponse'
+        hotels:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageHotelResponse'
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageActivityResponse'
+
+    PackageHotelResponse:
+      type: object
+      properties:
+        hotelId:
+          type: integer
+          format: int64
+        name:
+          type: string
+          nullable: true
+        nights:
+          type: integer
+
+    PackageActivityResponse:
+      type: object
+      properties:
+        activityId:
+          type: integer
+          format: int64
+        name:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        dayNumber:
+          type: integer
+        durationMinutes:
+          type: integer
+          nullable: true
+        price:
+          type: number
+          nullable: true
+        currency:
+          type: string
+          nullable: true
+
+    ApiResponsePackage:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/PackageResponse'
+
+    ApiResponsePackageList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/PackageResponse'
 
     # --- Bookings ---
     CreateBookingRequest:

@@ -59,6 +59,7 @@ erDiagram
     amenities ||--o{ hotel_amenities : "found in"
     packages ||--o{ package_hotels : "includes"
     hotels ||--o{ package_hotels : "used in"
+    packages ||--o{ package_departures : "offers"
     packages ||--o{ package_activities : "includes"
     activities ||--o{ package_activities : "used in"
 
@@ -162,6 +163,11 @@ erDiagram
         varchar flight_destination
         varchar airline
         boolean active "soft delete"
+    }
+    package_departures {
+        bigint package_id PK, FK
+        date departure_date PK
+        integer capacity "maximum travelers"
     }
     package_hotels {
         bigint package_id PK, FK
@@ -347,7 +353,7 @@ The hotels module maps the travel API's amenity codes to these codes. Codes that
 2. Hotels are stored locally on first booking, review, or package use, keyed by `(source, external_id)`.
 3. Activities are an admin-managed catalog; itinerary items may also be free text.
 4. Packages link to hotels and activities through `package_hotels` and `package_activities`; the package flight is described by text columns.
-5. Packages have a fixed price per person; the traveler picks the start date; no capacity.
+5. Packages have a fixed price per person; the traveler picks the start date; no capacity (superseded by decision 22).
 6. Bookings store `traveler_count` only; no traveler names.
 7. Password reset tokens are stored hashed and single-use; no email verification. (User disabling: replaced by decision 15.)
 8. Itinerary items are typed, with optional links to a booking, a hotel, or an activity, plus free text.
@@ -373,6 +379,10 @@ Added 2026-11-20, for the recommendation and email modules (Deniz):
 19. `user_preferences.budget_level` (1–5) is relative to our own offers: 1 = among the cheapest fifth, 5 = among the most expensive fifth. It is compared with the item's price level on the same scale.
 20. A package's price level is computed from its daily price (`price_per_person / duration_days`) as its fifth among active packages; it is not stored. The same rule is suggested for `hotels.price_level`.
 21. Emails are sent synchronously: in the same request, after the caller's transaction has committed, with a short SMTP timeout, and logged as `SENT` or `FAILED`. A mail failure never fails the caller's action. `QUEUED` stays an allowed value (glossary v1.1, FR-54) but is not used, so the glossary does not have to change.
+
+Added 2026-12-15, for package departure scheduling:
+
+22. A package can offer multiple departure dates, each with a maximum traveler capacity. It remains active while at least one departure date is in the future and is automatically deactivated when its final departure date arrives. Booking must separately enforce the remaining capacity for the selected date.
 
 ## Open items to confirm
 
