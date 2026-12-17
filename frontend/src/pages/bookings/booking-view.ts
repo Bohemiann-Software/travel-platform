@@ -57,3 +57,26 @@ export function bookingGroup(booking: Booking, today: string): BookingGroup | nu
 export function isPayable(booking: Booking, now: Date): boolean {
   return booking.status === 'PENDING_PAYMENT' && new Date(booking.expiresAt) > now
 }
+
+/**
+ * Where a traveller writes the review of a finished stay: the reviews of the hotel or package page, so the
+ * other reviews can be read first. The page is found from what the booking kept (provider and provider id
+ * for a hotel, the package id) and is opened without dates, because a past stay has no offers to show.
+ * Null when the stay is not finished, when it is not a hotel or package, or when the booking is not linked
+ * to a local hotel or package record (the page could not take a review for it).
+ */
+export function reviewPath(booking: Booking, today: string): string | null {
+  if (bookingGroup(booking, today) !== 'past') {
+    return null
+  }
+  if (booking.itemType === 'HOTEL' && booking.hotelId != null) {
+    const { source, externalId } = booking.snapshotDetails ?? {}
+    return source && externalId
+      ? `/hotels/${encodeURIComponent(source)}/${encodeURIComponent(externalId)}#reviews`
+      : null
+  }
+  if (booking.itemType === 'PACKAGE' && booking.packageId != null) {
+    return `/packages/${booking.packageId}#reviews`
+  }
+  return null
+}

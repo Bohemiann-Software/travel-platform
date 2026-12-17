@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Badge,
@@ -80,6 +80,14 @@ export function HotelDetailPage() {
   )
 
   const hotel = detail.data
+
+  // "#reviews" (the Write a review link of My bookings) opens the page at the reviews, once the hotel is on screen
+  useEffect(() => {
+    if (hotel && location.hash === '#reviews') {
+      document.getElementById('reviews')?.scrollIntoView?.({ behavior: 'smooth' })
+    }
+  }, [hotel, location.hash])
+
   const nights = hotel?.nights ?? nightsBetween(checkIn, checkOut)
 
   if (detail.loading) {
