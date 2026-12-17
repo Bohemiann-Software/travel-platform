@@ -667,4 +667,30 @@ class HotelServiceTest {
             return Optional.ofNullable(content);
         }
     }
+
+    @Test
+    @DisplayName("ensureStored writes a hotel from a booking snapshot once")
+    void ensureStoredFromSnapshotWritesOnce() {
+        when(hotelRepository.save(any(Hotel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Hotel stored = service().ensureStored("LITEAPI", "lp123", "Millennium Golden Horn", null);
+
+        assertThat(stored.getSource()).isEqualTo("LITEAPI");
+        assertThat(stored.getExternalId()).isEqualTo("lp123");
+        assertThat(stored.getName()).isEqualTo("Millennium Golden Horn");
+        assertThat(stored.getCity()).isEmpty();
+        assertThat(stored.getCountry()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("ensureStored returns the hotel that is already stored")
+    void ensureStoredReturnsExistingHotel() {
+        Hotel existing = Hotel.builder().source("LITEAPI").externalId("lp123").name("Old").city("").country("").build();
+        when(hotelRepository.findBySourceAndExternalId("LITEAPI", "lp123")).thenReturn(Optional.of(existing));
+
+        Hotel stored = service().ensureStored("LITEAPI", "lp123", "New name", "Istanbul");
+
+        assertThat(stored).isSameAs(existing);
+        org.mockito.Mockito.verify(hotelRepository, org.mockito.Mockito.never()).save(any(Hotel.class));
+    }
 }
