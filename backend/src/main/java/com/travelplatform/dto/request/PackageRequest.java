@@ -80,6 +80,9 @@ public class PackageRequest {
         @NotNull
         @Min(1)
         private Short nights;
+
+        @Min(0)
+        private Integer displayOrder;
     }
 
     @Getter
@@ -98,6 +101,30 @@ public class PackageRequest {
 
         @Size(max = 120)
         private String airline;
+
+        @Size(max = 30)
+        private String source;
+
+        @Size(max = 255)
+        private String offerId;
+
+        @Size(max = 255)
+        private String flightNumber;
+
+        @Size(max = 40)
+        private String departureAt;
+
+        @Size(max = 40)
+        private String arrivalAt;
+
+        @Min(0)
+        private Integer durationMinutes;
+
+        @Min(0)
+        private Integer stops;
+
+        @Min(0)
+        private Integer displayOrder;
     }
 
     @Getter
@@ -112,6 +139,9 @@ public class PackageRequest {
         @NotNull
         @Min(1)
         private Short dayNumber;
+
+        @Min(0)
+        private Integer displayOrder;
     }
 
     @Getter

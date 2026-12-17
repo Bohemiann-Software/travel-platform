@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../components'
@@ -22,6 +22,87 @@ function packageItem(overrides: Partial<PackageResponse> = {}): PackageResponse 
     hotels: [{ hotelId: 7, nights: 3 }],
     activities: [{ activityId: 9, dayNumber: 2 }],
     ...overrides,
+  }
+}
+
+function storedHotels() {
+  return [
+    {
+      hotelId: 7,
+      source: 'MOCK',
+      externalId: 'rome-hotel-7',
+      name: 'Hotel del Corso',
+      city: 'Rome',
+      countryCode: 'IT',
+      ourRating: { average: null, count: 0 },
+      amenities: [],
+    },
+    {
+      hotelId: 8,
+      source: 'MOCK',
+      externalId: 'rome-hotel-8',
+      name: 'Roma Central',
+      city: 'Rome',
+      countryCode: 'IT',
+      ourRating: { average: null, count: 0 },
+      amenities: [],
+    },
+  ]
+}
+
+function flightSearchResult(origin: string, destination: string, date: string) {
+  const departingAtLocal = `${date}T08:30:00`
+  const arrivingAtLocal = `${date}T10:45:00`
+  return {
+    content: [{
+      offerId: `${origin}-${destination}-${date}`,
+      source: 'MOCK',
+      airlineName: 'ITA Airways',
+      airlineCode: 'AZ',
+      totalAmount: 120,
+      pricePerPassenger: 120,
+      currency: 'EUR',
+      expiresAt: null,
+      totalDurationMinutes: 135,
+      stops: 0,
+      slices: [{
+        originCode: origin,
+        destinationCode: destination,
+        departingAt: `${departingAtLocal}Z`,
+        arrivingAt: `${arrivingAtLocal}Z`,
+        departingAtLocal,
+        arrivingAtLocal,
+        durationMinutes: 135,
+        stops: 0,
+        stopAirports: [],
+        segments: [{
+          originCode: origin,
+          originTimeZone: 'Europe/Istanbul',
+          destinationCode: destination,
+          destinationTimeZone: 'Europe/Rome',
+          departingAt: `${departingAtLocal}Z`,
+          arrivingAt: `${arrivingAtLocal}Z`,
+          departingAtLocal,
+          arrivingAtLocal,
+          carrierName: 'ITA Airways',
+          carrierCode: 'AZ',
+          flightNumber: '123',
+          aircraft: null,
+        }],
+      }],
+      conditions: null,
+    }],
+    page: 0,
+    size: 8,
+    totalElements: 1,
+    totalPages: 1,
+    totalUnfiltered: 1,
+    currency: 'EUR',
+    dataSource: 'MOCK',
+    fallbackData: false,
+    fetchedAt: null,
+    highlights: null,
+    facets: null,
   }
 }
 
@@ -50,7 +131,26 @@ describe('AdminPackageForm', () => {
   })
 
   it('creates a package with multiple flights, hotels and activities', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(packageItem(), 201))
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = new URL(String(input))
+      if (url.pathname === '/api/v1/admin/hotels') {
+        return Promise.resolve(jsonResponse(storedHotels()))
+      }
+      if (url.pathname === '/api/v1/flights/airports') {
+        return Promise.resolve(jsonResponse([]))
+      }
+      if (url.pathname === '/api/v1/flights/search') {
+        return Promise.resolve(jsonResponse(flightSearchResult(
+          url.searchParams.get('origin') ?? 'IST',
+          url.searchParams.get('destination') ?? 'FCO',
+          url.searchParams.get('departureDate') ?? '2030-01-15',
+        )))
+      }
+      if (url.pathname === '/api/v1/packages') {
+        return Promise.resolve(jsonResponse(packageItem(), 201))
+      }
+      throw new Error(`Unexpected request: ${url.pathname}`)
+    })
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
     const { onSaved } = renderForm()
@@ -60,14 +160,6 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '4')
     await user.type(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ }), '612')
     await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Four days in Rome')
-    await user.click(screen.getByRole('button', { name: 'Add flight' }))
-    await user.type(screen.getByRole('textbox', { name: 'Origin 1' }), 'IST')
-    await user.type(screen.getByRole('textbox', { name: 'Destination 1' }), 'FCO')
-    await user.type(screen.getByRole('textbox', { name: 'Airline 1' }), 'ITA Airways')
-    await user.click(screen.getByRole('button', { name: 'Add flight' }))
-    await user.type(screen.getByRole('spinbutton', { name: 'Flight ID 2 (optional)' }), '42')
-    await user.type(screen.getByRole('textbox', { name: 'Origin 2' }), 'FCO')
-    await user.type(screen.getByRole('textbox', { name: 'Destination 2' }), 'IST')
     await user.click(screen.getByRole('button', { name: 'Add departure' }))
     fireEvent.change(screen.getByLabelText(/Departure date 1/), {
       target: { value: '2030-01-15' },
@@ -75,14 +167,34 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ }), '20')
 
     await user.click(screen.getByRole('button', { name: 'Add hotel' }))
-    await user.type(screen.getByRole('spinbutton', { name: /Hotel ID 1/ }), '7')
+    await screen.findByRole('option', { name: /Hotel del Corso/ })
+    await user.selectOptions(screen.getByRole('combobox', { name: /Hotel 1/ }), '7')
     await user.type(screen.getByRole('spinbutton', { name: /Nights 1/ }), '3')
-    await user.click(screen.getByRole('button', { name: 'Add hotel' }))
-    await user.type(screen.getByRole('spinbutton', { name: /Hotel ID 2/ }), '8')
-    await user.type(screen.getByRole('spinbutton', { name: /Nights 2/ }), '1')
     await user.click(screen.getByRole('button', { name: 'Add activity' }))
     await user.type(screen.getByRole('spinbutton', { name: /Activity ID 1/ }), '9')
     await user.type(screen.getByRole('spinbutton', { name: /Day number 1/ }), '2')
+    await user.click(screen.getByRole('button', { name: 'Add flight' }))
+    await user.type(screen.getByRole('combobox', { name: 'Origin airport 1' }), 'IST')
+    await user.type(screen.getByRole('combobox', { name: 'Destination airport 1' }), 'FCO')
+    fireEvent.change(screen.getByLabelText('Flight departure date 1'), {
+      target: { value: '2030-01-15' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Search flights' }))
+    await user.click(await screen.findByRole('button', { name: 'Select flight' }))
+    await user.click(screen.getByRole('button', { name: 'Add hotel' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: /Hotel 2/ }), '8')
+    await user.type(screen.getByRole('spinbutton', { name: /Nights 2/ }), '1')
+    await user.click(screen.getByRole('button', { name: 'Add flight' }))
+    await user.type(screen.getByRole('combobox', { name: 'Origin airport 2' }), 'FCO')
+    await user.type(screen.getByRole('combobox', { name: 'Destination airport 2' }), 'IST')
+    fireEvent.change(screen.getByLabelText('Flight departure date 2'), {
+      target: { value: '2030-01-18' },
+    })
+    await user.click(screen.getAllByRole('button', { name: 'Search flights' })[1])
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'Select flight' })).toHaveLength(1),
+    )
+    await user.click(screen.getByRole('button', { name: 'Select flight' }))
     await user.click(screen.getByRole('button', { name: 'Add activity' }))
     await user.type(screen.getByRole('spinbutton', { name: /Activity ID 2/ }), '10')
     await user.type(screen.getByRole('spinbutton', { name: /Day number 2/ }), '3')
@@ -90,7 +202,12 @@ describe('AdminPackageForm', () => {
     await user.click(screen.getByRole('button', { name: 'Save package' }))
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
-    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit]
+    const packageRequestCall = fetchMock.mock.calls.find(([input, options]) =>
+      new URL(String(input)).pathname === '/api/v1/packages'
+      && (options as RequestInit).method === 'POST',
+    )
+    expect(packageRequestCall).toBeDefined()
+    const [url, options] = packageRequestCall as [string, RequestInit]
     expect(new URL(url).pathname).toBe('/api/v1/packages')
     expect(options.method).toBe('POST')
     expect(JSON.parse(String(options.body))).toEqual({
@@ -104,26 +221,173 @@ describe('AdminPackageForm', () => {
       flightDestination: 'FCO',
       airline: 'ITA Airways',
       flights: [
-        { flightId: null, origin: 'IST', destination: 'FCO', airline: 'ITA Airways' },
-        { flightId: 42, origin: 'FCO', destination: 'IST', airline: null },
+        {
+          flightId: null,
+          source: 'MOCK',
+          offerId: 'IST-FCO-2030-01-15',
+          origin: 'IST',
+          destination: 'FCO',
+          airline: 'ITA Airways',
+          flightNumber: 'AZ123',
+          departureAt: '2030-01-15T08:30:00',
+          arrivalAt: '2030-01-15T10:45:00',
+          durationMinutes: 135,
+          stops: 0,
+          displayOrder: 2,
+        },
+        {
+          flightId: null,
+          source: 'MOCK',
+          offerId: 'FCO-IST-2030-01-18',
+          origin: 'FCO',
+          destination: 'IST',
+          airline: 'ITA Airways',
+          flightNumber: 'AZ123',
+          departureAt: '2030-01-18T08:30:00',
+          arrivalAt: '2030-01-18T10:45:00',
+          durationMinutes: 135,
+          stops: 0,
+          displayOrder: 4,
+        },
       ],
       departures: [{ departureDate: '2030-01-15', capacity: 20 }],
       hotels: [
-        { hotelId: 7, nights: 3 },
-        { hotelId: 8, nights: 1 },
+        { hotelId: 7, nights: 3, displayOrder: 0 },
+        { hotelId: 8, nights: 1, displayOrder: 3 },
       ],
       activities: [
-        { activityId: 9, dayNumber: 2 },
-        { activityId: 10, dayNumber: 3 },
+        { activityId: 9, dayNumber: 2, displayOrder: 1 },
+        { activityId: 10, dayNumber: 3, displayOrder: 5 },
       ],
     })
   })
 
+  it('stores a searched hotel before adding its generated local ID to the package', async () => {
+    const newHotel = {
+      hotelId: null,
+      source: 'MOCK',
+      externalId: 'rome-provider-1',
+      name: 'Provider Rome Hotel',
+      city: 'Rome',
+      countryCode: 'IT',
+      address: null,
+      stars: 4,
+      priceLevel: 3,
+      mainPhotoUrl: null,
+      thumbnailUrl: null,
+      ourRating: { average: null, count: 0 },
+      providerRating: null,
+      providerReviewCount: null,
+      amenities: [],
+      offer: {
+        offerId: 'room-offer',
+        roomName: 'Double',
+        boardType: 'ROOM_ONLY',
+        nightlyAmount: 100,
+        totalAmount: 200,
+        currency: 'EUR',
+        refundable: false,
+      },
+    }
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, options?: RequestInit) => {
+      const url = new URL(String(input))
+      if (url.pathname === '/api/v1/admin/hotels' && options?.method !== 'POST') {
+        return Promise.resolve(jsonResponse([]))
+      }
+      if (url.pathname === '/api/v1/hotels/search') {
+        return Promise.resolve(jsonResponse({
+          content: [newHotel],
+          page: 0,
+          size: 8,
+          totalElements: 1,
+          totalPages: 1,
+          nights: 2,
+          fallbackData: false,
+        }))
+      }
+      if (url.pathname === '/api/v1/admin/hotels/select') {
+        return Promise.resolve(jsonResponse({ ...newHotel, hotelId: 77 }, 201))
+      }
+      if (url.pathname === '/api/v1/packages') {
+        return Promise.resolve(jsonResponse(packageItem(), 201))
+      }
+      throw new Error(`Unexpected request: ${url.pathname}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    const { onSaved } = renderForm()
+
+    await user.type(screen.getByRole('textbox', { name: /Package name/ }), 'Rome stay')
+    await user.type(screen.getByRole('textbox', { name: /Destination/ }), 'Rome')
+    await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '3')
+    await user.type(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ }), '500')
+    await user.click(screen.getByRole('button', { name: 'Add departure' }))
+    fireEvent.change(screen.getByLabelText(/Departure date 1/), {
+      target: { value: '2030-01-15' },
+    })
+    await user.type(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ }), '10')
+    await user.click(screen.getByRole('button', { name: 'Add hotel' }))
+    await user.clear(screen.getByRole('textbox', { name: /Hotel country code 1/ }))
+    await user.type(screen.getByRole('textbox', { name: /Hotel country code 1/ }), 'IT')
+    await user.type(screen.getByRole('spinbutton', { name: /Nights 1/ }), '2')
+    await user.click(await screen.findByRole('button', { name: 'Search hotels' }))
+    await user.click(await screen.findByRole('button', { name: 'Add and select' }))
+
+    expect(await screen.findByText(/Selected: Provider Rome Hotel/)).toBeInTheDocument()
+    const selectionCall = fetchMock.mock.calls.find(([input]) =>
+      new URL(String(input)).pathname === '/api/v1/admin/hotels/select',
+    )
+    expect(selectionCall).toBeDefined()
+    expect(JSON.parse(String((selectionCall?.[1] as RequestInit).body))).toEqual({
+      source: 'MOCK',
+      externalId: 'rome-provider-1',
+      search: {
+        city: 'Rome',
+        countryCode: 'IT',
+        checkIn: '2030-01-15',
+        checkOut: '2030-01-17',
+        adults: 1,
+        rooms: 1,
+        currency: 'EUR',
+        sort: 'NAME_ASC',
+        page: 0,
+        size: 8,
+      },
+    })
+    await user.click(screen.getByRole('button', { name: 'Save package' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
+    const packageCall = fetchMock.mock.calls.find(([input]) =>
+      new URL(String(input)).pathname === '/api/v1/packages',
+    )
+    expect(JSON.parse(String((packageCall?.[1] as RequestInit).body)).hotels).toEqual([
+      { hotelId: 77, nights: 2, displayOrder: 0 },
+    ])
+  })
+
   it('loads and updates an existing package using its id and currency', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse(packageItem()))
-      .mockResolvedValueOnce(jsonResponse(packageItem({ title: 'Rome revised' })))
+    const savedOrder = packageItem({
+      flights: [{ origin: 'IST', destination: 'FCO', airline: 'ITA Airways', displayOrder: 2 }],
+      hotels: [{ hotelId: 7, nights: 3, displayOrder: 0 }],
+      activities: [{ activityId: 9, dayNumber: 2, displayOrder: 1 }],
+    })
+    const fetchMock = vi.fn().mockImplementation(
+      (input: RequestInfo | URL, options?: RequestInit) => {
+        const url = new URL(String(input))
+        if (url.pathname === '/api/v1/packages/12' && options?.method === 'PUT') {
+          return Promise.resolve(jsonResponse(packageItem({ title: 'Rome revised' })))
+        }
+        if (url.pathname === '/api/v1/packages/12') {
+          return Promise.resolve(jsonResponse(savedOrder))
+        }
+        if (url.pathname === '/api/v1/admin/hotels') {
+          return Promise.resolve(jsonResponse(storedHotels()))
+        }
+        if (url.pathname === '/api/v1/flights/airports') {
+          return Promise.resolve(jsonResponse([]))
+        }
+        throw new Error(`Unexpected request: ${url.pathname}`)
+      },
+    )
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
     const { onSaved } = renderForm(12)
@@ -134,40 +398,62 @@ describe('AdminPackageForm', () => {
     expect(screen.getByLabelText(/Departure date 1/)).toHaveValue('2030-01-15')
     expect(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ })).toHaveValue(20)
 
+    const itinerary = screen.getByRole('region', { name: 'Package itinerary' })
+    expect(within(itinerary).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
+      .toEqual(['1. Hotel 1', '2. Activity 1', '3. Flight 1'])
+    await user.click(within(itinerary).getByRole('button', { name: 'Move flight 1 up' }))
+    expect(within(itinerary).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
+      .toEqual(['1. Hotel 1', '2. Flight 1', '3. Activity 1'])
+
     await user.clear(title)
     await user.type(title, 'Rome revised')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
     expect(new URL(fetchMock.mock.calls[0][0] as string).pathname).toBe('/api/v1/packages/12')
-    const [url, options] = fetchMock.mock.calls[1] as [string, RequestInit]
+    const updateCall = fetchMock.mock.calls.find(([input, options]) =>
+      new URL(String(input)).pathname === '/api/v1/packages/12'
+      && (options as RequestInit).method === 'PUT',
+    )
+    expect(updateCall).toBeDefined()
+    const [url, options] = updateCall as [string, RequestInit]
     expect(new URL(url).pathname).toBe('/api/v1/packages/12')
     expect(options.method).toBe('PUT')
     expect(JSON.parse(String(options.body))).toMatchObject({
       title: 'Rome revised',
       currency: 'USD',
-      flights: [{ flightId: null, origin: 'IST', destination: 'FCO', airline: 'ITA Airways' }],
+      flights: [{
+        flightId: null,
+        origin: 'IST',
+        destination: 'FCO',
+        airline: 'ITA Airways',
+        displayOrder: 1,
+      }],
       departures: [{ departureDate: '2030-01-15', capacity: 20 }],
-      hotels: [{ hotelId: 7, nights: 3 }],
-      activities: [{ activityId: 9, dayNumber: 2 }],
+      hotels: [{ hotelId: 7, nights: 3, displayOrder: 0 }],
+      activities: [{ activityId: 9, dayNumber: 2, displayOrder: 2 }],
     })
   })
 
   it('does not send a request when required package fields are empty', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(storedHotels()))
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
     const { onSaved } = renderForm()
 
     await user.click(screen.getByRole('button', { name: 'Save package' }))
 
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(fetchMock.mock.calls.some(([input, options]) =>
+      new URL(String(input)).pathname === '/api/v1/packages'
+      && (options as RequestInit).method === 'POST',
+    )).toBe(false)
     expect(onSaved).not.toHaveBeenCalled()
   })
 
   it('shows backend save errors without closing the form', async () => {
     const fetchMock = vi
       .fn()
+      .mockResolvedValueOnce(jsonResponse(storedHotels()))
       .mockResolvedValue(jsonResponse(null, 400, 'Package title is already in use'))
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()

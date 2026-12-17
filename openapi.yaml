@@ -41,6 +41,8 @@ tags:
     description: Manage a traveler's private trips and itinerary items
   - name: Admin
     description: Administrator-only endpoints for activity catalog management, user account control, bookings, statistics, reviews, and refund retries
+  - name: Admin Hotels
+    description: Administrator-only hotel catalog selection for package management
 
 paths:
   /api/v1/health:
@@ -744,6 +746,50 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseHotelSummary'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/admin/hotels:
+    get:
+      tags: [Admin Hotels]
+      summary: List hotels stored in the local catalog
+      operationId: listAdminHotels
+      responses:
+        '200':
+          description: Stored hotels for package selection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseHotelSummaryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/hotels/select:
+    post:
+      tags: [Admin Hotels]
+      summary: Save a hotel search result to the local catalog
+      operationId: selectAdminHotel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HotelCatalogSelectionRequest'
+      responses:
+        '201':
+          description: Hotel saved and selected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseHotelSummary'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -2463,8 +2509,66 @@ components:
             data:
               $ref: '#/components/schemas/HotelSummaryResponse'
 
+    ApiResponseHotelSummaryList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/HotelSummaryResponse'
+
+    HotelCatalogSelectionRequest:
+      type: object
+      required: [source, externalId, search]
+      properties:
+        source:
+          type: string
+          maxLength: 30
+        externalId:
+          type: string
+          maxLength: 100
+        search:
+          type: object
+          required: [city, checkIn, checkOut]
+          properties:
+            city:
+              type: string
+              maxLength: 100
+            countryCode:
+              type: string
+              minLength: 2
+              maxLength: 2
+              default: TR
+            checkIn:
+              type: string
+              format: date
+            checkOut:
+              type: string
+              format: date
+            adults:
+              type: integer
+              minimum: 1
+              maximum: 9
+              default: 2
+            rooms:
+              type: integer
+              minimum: 1
+              maximum: 5
+              default: 1
+            currency:
+              type: string
+              minLength: 3
+              maxLength: 3
+
     PackageRequest:
       type: object
+      description: |
+        New requests use a shared zero-based displayOrder across flights, hotels and activities.
+        Supply a unique order for every included item to preserve the itinerary shown to travelers.
+        Legacy requests that omit all displayOrder values use the historical flights, hotels,
+        activities order.
       required: [title, destination, durationDays, pricePerPerson, currency]
       properties:
         title:
@@ -2506,26 +2610,36 @@ components:
           description: Legacy single-flight field; use flights for new requests.
         flights:
           type: array
-          description: Ordered manual flight legs. flightId is an optional reference; no flight catalog is available yet.
+          description: Selected flight search offers stored as itinerary snapshots; displayOrder is shared with the hotels and activities arrays.
           items:
             $ref: '#/components/schemas/PackageFlightRequest'
         hotels:
           type: array
+          description: Hotel stays; displayOrder is shared with the flights and activities arrays.
           items:
             $ref: '#/components/schemas/PackageHotelRequest'
         activities:
           type: array
+          description: Activities; displayOrder is shared with the flights and hotels arrays.
           items:
             $ref: '#/components/schemas/PackageActivityRequest'
 
     PackageFlightRequest:
       type: object
-      description: Include a positive flightId or at least one flight detail.
+      description: Selected provider offer and a durable itinerary snapshot. Legacy flightId values remain readable.
       properties:
         flightId:
           type: integer
           format: int64
           minimum: 1
+          nullable: true
+        source:
+          type: string
+          maxLength: 30
+          nullable: true
+        offerId:
+          type: string
+          maxLength: 255
           nullable: true
         origin:
           type: string
@@ -2539,6 +2653,30 @@ components:
           type: string
           maxLength: 120
           nullable: true
+        flightNumber:
+          type: string
+          maxLength: 255
+          nullable: true
+        departureAt:
+          type: string
+          maxLength: 40
+          nullable: true
+        arrivalAt:
+          type: string
+          maxLength: 40
+          nullable: true
+        durationMinutes:
+          type: integer
+          minimum: 0
+          nullable: true
+        stops:
+          type: integer
+          minimum: 0
+          nullable: true
+        displayOrder:
+          type: integer
+          minimum: 0
+          description: Zero-based position in the complete package itinerary.
 
     PackageHotelRequest:
       type: object
@@ -2551,6 +2689,10 @@ components:
         nights:
           type: integer
           minimum: 1
+        displayOrder:
+          type: integer
+          minimum: 0
+          description: Zero-based position in the complete package itinerary.
 
     PackageActivityRequest:
       type: object
@@ -2563,6 +2705,10 @@ components:
         dayNumber:
           type: integer
           minimum: 1
+        displayOrder:
+          type: integer
+          minimum: 0
+          description: Zero-based position in the complete package itinerary.
 
     PackageResponse:
       type: object
@@ -2597,16 +2743,19 @@ components:
           deprecated: true
         flights:
           type: array
+          description: Flight legs with displayOrder values shared across all included item types.
           items:
             $ref: '#/components/schemas/PackageFlightResponse'
         ourRating:
           $ref: '#/components/schemas/RatingResponse'
         hotels:
           type: array
+          description: Hotel stays with displayOrder values shared across all included item types.
           items:
             $ref: '#/components/schemas/PackageHotelResponse'
         activities:
           type: array
+          description: Activities with displayOrder values shared across all included item types.
           items:
             $ref: '#/components/schemas/PackageActivityResponse'
 
@@ -2617,6 +2766,12 @@ components:
           type: integer
           format: int64
           nullable: true
+        source:
+          type: string
+          nullable: true
+        offerId:
+          type: string
+          nullable: true
         origin:
           type: string
           nullable: true
@@ -2626,6 +2781,24 @@ components:
         airline:
           type: string
           nullable: true
+        flightNumber:
+          type: string
+          nullable: true
+        departureAt:
+          type: string
+          nullable: true
+        arrivalAt:
+          type: string
+          nullable: true
+        durationMinutes:
+          type: integer
+          nullable: true
+        stops:
+          type: integer
+          nullable: true
+        displayOrder:
+          type: integer
+          minimum: 0
 
     PackageHotelResponse:
       type: object
@@ -2638,6 +2811,9 @@ components:
           nullable: true
         nights:
           type: integer
+        displayOrder:
+          type: integer
+          minimum: 0
 
     PackageActivityResponse:
       type: object
@@ -2665,6 +2841,9 @@ components:
         currency:
           type: string
           nullable: true
+        displayOrder:
+          type: integer
+          minimum: 0
 
     ApiResponsePackage:
       allOf:

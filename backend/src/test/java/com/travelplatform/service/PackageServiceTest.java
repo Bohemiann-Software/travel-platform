@@ -222,6 +222,26 @@ class PackageServiceTest {
     }
 
     @Test
+    void createRejectsDuplicateItineraryDisplayOrdersAcrossItemTypes() {
+        PackageRequest request = new PackageRequest();
+        request.setCurrency("EUR");
+        PackageRequest.FlightRequest flight = new PackageRequest.FlightRequest();
+        flight.setOrigin("IST");
+        flight.setDestination("FCO");
+        flight.setDisplayOrder(0);
+        PackageRequest.HotelRequest hotel = new PackageRequest.HotelRequest();
+        hotel.setHotelId(7L);
+        hotel.setNights((short) 2);
+        hotel.setDisplayOrder(0);
+        request.setFlights(List.of(flight));
+        request.setHotels(List.of(hotel));
+
+        assertThatThrownBy(() -> packageService.create(request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("display orders must be unique");
+    }
+
+    @Test
     void createRejectsDuplicateDepartureDates() {
         PackageRequest request = new PackageRequest();
         request.setCurrency("EUR");

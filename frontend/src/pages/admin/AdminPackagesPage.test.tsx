@@ -69,14 +69,17 @@ describe('AdminPackagesPage', () => {
     )
   })
 
-  it('opens the new-package editor from the existing admin route', async () => {
-    const fetchMock = vi.fn()
+  it('opens the new-package editor and loads the hotel catalog', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse([]))
     vi.stubGlobal('fetch', fetchMock)
 
     renderPage('/admin/packages?edit=new')
 
     expect(await screen.findByRole('heading', { name: 'New package' })).toBeInTheDocument()
-    expect(fetchMock).not.toHaveBeenCalled()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    expect(new URL(fetchMock.mock.calls[0][0] as string).pathname).toBe(
+      '/api/v1/admin/hotels',
+    )
   })
 
   it('opens the editor for the package id in the query string', async () => {

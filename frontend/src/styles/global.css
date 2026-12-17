@@ -403,10 +403,57 @@ img {
   margin: var(--space-3) 0 0;
 }
 
-.home-panel__owner {
+.home-trip h3 {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.home-trip p {
+  margin: var(--space-2) 0 0;
+}
+
+.home-trip__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin: var(--space-3) 0 0;
-  font-size: var(--font-size-xs);
+  padding: 0;
+  list-style: none;
+}
+
+.home-trip__items li {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  font-size: var(--font-size-sm);
+}
+
+.home-package-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-package-list__item {
+  display: grid;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+}
+
+.home-package-list__item + .home-package-list__item {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
+.home-package-list__name {
+  font-weight: var(--font-weight-bold);
+}
+
+.home-package-list__availability {
   color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 .home-health {
@@ -2158,6 +2205,63 @@ img {
 .amenity-row__missing {
   color: var(--color-text-muted);
   text-decoration: line-through;
+}
+
+.package-itinerary {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding-left: var(--space-5);
+}
+
+.package-itinerary li {
+  padding-left: var(--space-2);
+}
+
+.package-itinerary__add,
+.package-itinerary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.package-itinerary__item {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.package-itinerary__item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.package-itinerary__item-head h3 {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+
+.package-itinerary__choices {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.package-itinerary__choices li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
 }
 
 /* booking rail */

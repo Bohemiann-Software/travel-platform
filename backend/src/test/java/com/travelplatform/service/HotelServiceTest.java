@@ -118,6 +118,26 @@ class HotelServiceTest {
     }
 
     @Test
+    @DisplayName("selecting a hotel search result stores it and returns its local ID")
+    void storesSelectedSearchResultInTheLocalCatalog() {
+        when(amenityRepository.findByCodeIn(any())).thenReturn(List.of());
+        when(hotelRepository.save(any(Hotel.class))).thenAnswer(invocation -> {
+            Hotel saved = invocation.getArgument(0);
+            saved.setId(41L);
+            return saved;
+        });
+        HotelSearchRequest searchRequest = request().build();
+        HotelSummaryResponse result = service().search(searchRequest).getContent().get(0);
+
+        HotelSummaryResponse selected = service().storeSearchSelection(
+                result.getSource(), result.getExternalId(), searchRequest);
+
+        assertThat(selected.getHotelId()).isEqualTo(41L);
+        assertThat(selected.getName()).isEqualTo(result.getName());
+        verify(hotelRepository).save(any(Hotel.class));
+    }
+
+    @Test
     @DisplayName("the default order is the cheapest nightly price first")
     void sortsByNightlyPriceAscendingByDefault() {
         List<HotelSummaryResponse> content = service().search(request().build()).getContent();

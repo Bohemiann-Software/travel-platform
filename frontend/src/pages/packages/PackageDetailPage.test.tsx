@@ -22,17 +22,37 @@ function packageItem(overrides: Partial<PackageResponse> = {}): PackageResponse 
     flightDestination: 'FCO',
     airline: 'ITA Airways',
     flights: [
-      { origin: 'IST', destination: 'FCO', airline: 'ITA Airways' },
-      { flightId: 42, origin: 'FCO', destination: 'IST' },
+      {
+        origin: 'IST',
+        destination: 'FCO',
+        airline: 'ITA Airways',
+        flightNumber: 'AZ123',
+        departureAt: '2030-01-15T08:30:00',
+        displayOrder: 2,
+      },
+      { flightId: 42, origin: 'FCO', destination: 'IST', displayOrder: 4 },
     ],
     departures: [{ departureDate: '2030-01-15', capacity: 20, remainingCapacity: 18 }],
     hotels: [
-      { hotelId: 7, name: 'Hotel del Corso', nights: 2 },
-      { hotelId: 8, nights: 1 },
+      { hotelId: 7, name: 'Hotel del Corso', nights: 2, displayOrder: 0 },
+      { hotelId: 8, nights: 1, displayOrder: 3 },
     ],
     activities: [
-      { activityId: 9, name: 'Colosseum tour', city: 'Rome', durationMinutes: 90, dayNumber: 3 },
-      { activityId: 4, name: 'Food walk', city: 'Rome', dayNumber: 2 },
+      {
+        activityId: 9,
+        name: 'Colosseum tour',
+        city: 'Rome',
+        durationMinutes: 90,
+        dayNumber: 3,
+        displayOrder: 5,
+      },
+      {
+        activityId: 4,
+        name: 'Food walk',
+        city: 'Rome',
+        dayNumber: 2,
+        displayOrder: 1,
+      },
     ],
     ...overrides,
   }
@@ -131,15 +151,14 @@ describe('PackageDetailPage', () => {
     expect(screen.getByText('Four days among Rome’s historic sights.')).toBeInTheDocument()
 
     const included = screen.getByRole('region', { name: 'What is included' })
-    expect(within(included).getByText(/Flight IST → FCO/)).toBeInTheDocument()
-    expect(within(included).getByText(/ITA Airways/)).toBeInTheDocument()
-    expect(within(included).getByText('Flight FCO → IST · ID 42')).toBeInTheDocument()
-    expect(within(included).getByText('Hotel del Corso · 2 nights')).toBeInTheDocument()
-    expect(within(included).getByText('Hotel reference #8 · 1 night')).toBeInTheDocument()
-    expect(within(included).getByText('Day 2')).toBeInTheDocument()
-    expect(within(included).getByText(/Food walk, Rome/)).toBeInTheDocument()
-    expect(within(included).getByText('Day 3')).toBeInTheDocument()
-    expect(within(included).getByText(/Colosseum tour, Rome · 90 min/)).toBeInTheDocument()
+    expect(within(included).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Hotel del Corso · 2 nights',
+      'Day 2 · Food walk, Rome',
+      'Flight IST → FCO · ITA Airways · AZ123 · 2030-01-15 08:30:00',
+      'Hotel reference #8 · 1 night',
+      'Flight FCO → IST · ID 42',
+      'Day 3 · Colosseum tour, Rome · 90 min',
+    ])
 
     const rail = screen.getByRole('complementary', { name: 'Your package' })
     expect(within(rail).getByText(/USD\s*612\.00/)).toBeInTheDocument()

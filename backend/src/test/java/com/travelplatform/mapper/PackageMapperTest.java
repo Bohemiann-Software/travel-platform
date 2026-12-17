@@ -109,6 +109,34 @@ class PackageMapperTest {
     }
 
     @Test
+    void mapsTheSharedDisplayOrderAcrossFlightsHotelsAndActivities() {
+        TravelPackage travelPackage = TravelPackage.builder()
+                .id(1L)
+                .flights(List.of(
+                        new TravelPackage.PackageFlight(null, "IST", "FCO", "ITA Airways", 2),
+                        new TravelPackage.PackageFlight(42L, "FCO", "IST", null, 4)))
+                .hotels(Set.of(
+                        new TravelPackage.PackageHotel(7L, (short) 2, 0),
+                        new TravelPackage.PackageHotel(8L, (short) 1, 3)))
+                .activities(Set.of(
+                        new TravelPackage.PackageActivity(12L, (short) 2, 5),
+                        new TravelPackage.PackageActivity(4L, (short) 1, 1)))
+                .build();
+
+        PackageResponse response = new PackageMapper().toResponse(travelPackage);
+
+        assertThat(response.getHotels())
+                .extracting(PackageResponse.Hotel::getDisplayOrder)
+                .containsExactly(0, 3);
+        assertThat(response.getFlights())
+                .extracting(PackageResponse.Flight::getDisplayOrder)
+                .containsExactly(2, 4);
+        assertThat(response.getActivities())
+                .extracting(PackageResponse.Activity::getDisplayOrder)
+                .containsExactly(1, 5);
+    }
+
+    @Test
     void mapsLegacySingleFlightFieldsIntoTheNewFlightList() {
         TravelPackage travelPackage = TravelPackage.builder()
                 .id(1L)
@@ -142,6 +170,39 @@ class PackageMapperTest {
                 .extracting(TravelPackage.PackageFlight::getFlightId)
                 .containsExactly(null, 42L);
         assertThat(travelPackage.getFlightOrigin()).isEqualTo("IST");
+    }
+
+    @Test
+    void mapsSelectedFlightOfferAndSnapshot() {
+        PackageRequest.FlightRequest selected = new PackageRequest.FlightRequest();
+        selected.setSource("MOCK");
+        selected.setOfferId("offer-123");
+        selected.setOrigin("IST");
+        selected.setDestination("FCO");
+        selected.setAirline("ITA Airways");
+        selected.setFlightNumber("AZ123");
+        selected.setDepartureAt("2030-01-15T08:30:00");
+        selected.setArrivalAt("2030-01-15T10:45:00");
+        selected.setDurationMinutes(135);
+        selected.setStops(0);
+        selected.setDisplayOrder(0);
+        PackageRequest request = new PackageRequest();
+        request.setTitle("Rome");
+        request.setDestination("Rome");
+        request.setFlights(List.of(selected));
+
+        TravelPackage travelPackage = new PackageMapper().toEntity(request);
+        PackageResponse response = new PackageMapper().toResponse(travelPackage);
+
+        assertThat(response.getFlights()).singleElement().satisfies(flight -> {
+            assertThat(flight.getSource()).isEqualTo("MOCK");
+            assertThat(flight.getOfferId()).isEqualTo("offer-123");
+            assertThat(flight.getFlightNumber()).isEqualTo("AZ123");
+            assertThat(flight.getDepartureAt()).isEqualTo("2030-01-15T08:30:00");
+            assertThat(flight.getArrivalAt()).isEqualTo("2030-01-15T10:45:00");
+            assertThat(flight.getDurationMinutes()).isEqualTo(135);
+            assertThat(flight.getStops()).isZero();
+        });
     }
 
     private static PackageRequest.FlightRequest flight(

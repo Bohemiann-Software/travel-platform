@@ -148,6 +148,14 @@ public class TravelPackage {
         @NotNull
         @Column(name = "nights", nullable = false)
         private Short nights;
+
+        @NotNull
+        @Column(name = "display_order", nullable = false)
+        private Integer displayOrder;
+
+        public PackageHotel(Long hotelId, Short nights) {
+            this(hotelId, nights, 0);
+        }
     }
 
     @Embeddable
@@ -160,6 +168,12 @@ public class TravelPackage {
         @Column(name = "flight_id")
         private Long flightId;
 
+        @Column(name = "offer_source", length = 30)
+        private String source;
+
+        @Column(name = "offer_id", length = 255)
+        private String offerId;
+
         @Column(name = "origin", length = 120)
         private String origin;
 
@@ -168,6 +182,33 @@ public class TravelPackage {
 
         @Column(name = "airline", length = 120)
         private String airline;
+
+        @Column(name = "flight_number", length = 255)
+        private String flightNumber;
+
+        @Column(name = "departure_at", length = 40)
+        private String departureAt;
+
+        @Column(name = "arrival_at", length = 40)
+        private String arrivalAt;
+
+        @Column(name = "duration_minutes")
+        private Integer durationMinutes;
+
+        @Column(name = "stops")
+        private Integer stops;
+
+        @NotNull
+        @Column(name = "display_order", nullable = false)
+        private Integer displayOrder;
+
+        public PackageFlight(Long flightId, String origin, String destination, String airline) {
+            this(flightId, null, null, origin, destination, airline, null, null, null, null, null, 0);
+        }
+
+        public PackageFlight(Long flightId, String origin, String destination, String airline, Integer displayOrder) {
+            this(flightId, null, null, origin, destination, airline, null, null, null, null, null, displayOrder);
+        }
     }
 
     @Embeddable
@@ -185,6 +226,14 @@ public class TravelPackage {
         @NotNull
         @Column(name = "day_number", nullable = false)
         private Short dayNumber;
+
+        @NotNull
+        @Column(name = "display_order", nullable = false)
+        private Integer displayOrder;
+
+        public PackageActivity(Long activityId, Short dayNumber) {
+            this(activityId, dayNumber, 0);
+        }
     }
 
     @Embeddable

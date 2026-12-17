@@ -3,17 +3,24 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getHealth } from '../api/health'
 import { getApiBaseUrl } from '../api/client'
+import { searchPackages, type PackageResponse } from '../api/packages'
+import { getTrips } from '../api/trips'
 import { useAuth } from '../auth/auth-context'
 import { useAsync } from '../hooks/useAsync'
 import { Recommendations } from './recommendations/Recommendations'
 import {
   Badge,
   DateInput,
+  EmptyState,
+  ErrorMessage,
   FormField,
   Input,
   NumberStepper,
+  PriceTag,
+  RatingSummary,
   SearchBar,
   Select,
+  Skeleton,
   Spinner,
 } from '../components'
 
@@ -37,6 +44,57 @@ const NIGHT_OPTIONS = [
   { value: '7', label: '7 nights or more' },
 ]
 
+interface PackageDeparturePreview {
+  packageItem: PackageResponse
+  departureDate: string
+  remainingCapacity?: number | null
+}
+
+function todayInIstanbul(): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Istanbul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const value = (type: string) => parts.find((part) => part.type === type)?.value
+  return `${value('year')}-${value('month')}-${value('day')}`
+}
+
+function formatDate(value: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${value}T00:00:00Z`))
+}
+
+function packageNights(packageItem: PackageResponse): number {
+  if (packageItem.hotels && packageItem.hotels.length > 0) {
+    return packageItem.hotels.reduce((total, hotel) => total + hotel.nights, 0)
+  }
+  return Math.max(0, packageItem.durationDays - 1)
+}
+
+function getUpcomingDepartures(packages: PackageResponse[], today: string): PackageDeparturePreview[] {
+  return packages
+    .flatMap((packageItem) =>
+      (packageItem.departures ?? [])
+        .filter(
+          (departure) =>
+            departure.departureDate >= today && departure.remainingCapacity !== 0,
+        )
+        .map((departure) => ({
+          packageItem,
+          departureDate: departure.departureDate,
+          remainingCapacity: departure.remainingCapacity,
+        })),
+    )
+    .sort((first, second) => first.departureDate.localeCompare(second.departureDate))
+    .slice(0, 4)
+}
+
 /**
  * Home page, built to screen 02 of the design flow: the yellow band with
  * "Where to next?" and the three searches, then the trip the traveller is
@@ -49,7 +107,7 @@ const NIGHT_OPTIONS = [
  */
 export function HomePage() {
   const navigate = useNavigate()
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated, status } = useAuth()
   const [tab, setTab] = useState('hotels')
   const [origin, setOrigin] = useState('')
   const [destination, setDestination] = useState('')
@@ -58,6 +116,13 @@ export function HomePage() {
   const [travellers, setTravellers] = useState(1)
   const [nights, setNights] = useState('')
   const health = useAsync(getHealth, [])
+  const trips = useAsync(() => getTrips(), [], { enabled: isAuthenticated })
+  const packages = useAsync(() => searchPackages(), [])
+  const today = todayInIstanbul()
+  const nextTrip = (trips.data ?? [])
+    .filter((trip) => trip.endDate >= today)
+    .sort((first, second) => first.startDate.localeCompare(second.startDate))[0]
+  const upcomingDepartures = getUpcomingDepartures(packages.data ?? [], today)
 
   const submit = () => {
     const params = new URLSearchParams()
@@ -158,25 +223,132 @@ export function HomePage() {
         <div className="home-grid__main">
           <HomePanel
             title="Your next trip"
-            link={isAuthenticated ? { to: '/trips', label: 'Open planner' } : undefined}
-            owner="WBS-5.2 · Cumali Sarı"
-            screen="06-itinerary-planner.jpeg"
+            link={
+              isAuthenticated
+                ? { to: '/trips', label: 'Open planner' }
+                : status === 'anonymous'
+                  ? { to: '/login', label: 'Sign in' }
+                  : undefined
+            }
+            loading={trips.loading}
           >
-            {isAuthenticated
-              ? `The day strip of the trip that starts next${
-                  user?.firstName ? `, ${user.firstName}` : ''
-                }, with each item and whether it is confirmed, planned or waiting for payment. It needs the trip endpoint of the planner.`
-              : 'Trips appear here once you are signed in.'}
+            {status === 'loading' ? null : !isAuthenticated ? (
+              <p>Sign in to see your upcoming trips.</p>
+            ) : trips.error ? (
+              <ErrorMessage message={trips.error} onRetry={trips.reload} />
+            ) : trips.loading ? (
+              <Skeleton lines={3} height={18} />
+            ) : nextTrip ? (
+              <div className="home-trip">
+                <h3>
+                  <Link to={`/trips/${nextTrip.id}`}>{nextTrip.title}</Link>
+                </h3>
+                <p>
+                  {nextTrip.destination} ·{' '}
+                  <time dateTime={nextTrip.startDate}>{formatDate(nextTrip.startDate)}</time>
+                  {' – '}
+                  <time dateTime={nextTrip.endDate}>{formatDate(nextTrip.endDate)}</time>
+                </p>
+                <p>
+                  {nextTrip.days.length} planned{' '}
+                  {nextTrip.days.length === 1 ? 'day' : 'days'} ·{' '}
+                  {nextTrip.days.reduce((total, day) => total + day.items.length, 0)} itinerary{' '}
+                  items
+                </p>
+                {nextTrip.days.some((day) => day.items.length > 0) ? (
+                  <ul className="home-trip__items" aria-label="Trip itinerary preview">
+                    {nextTrip.days
+                      .flatMap((day) =>
+                        day.items.map((item) => ({
+                          dayNumber: day.dayNumber,
+                          item,
+                        })),
+                      )
+                      .slice(0, 3)
+                      .map(({ dayNumber, item }) => (
+                        <li key={`${dayNumber}-${item.id}`}>
+                          Day {dayNumber} · {item.title || item.itemType.toLowerCase()}
+                        </li>
+                      ))}
+                  </ul>
+                ) : (
+                  <p>No itinerary items added yet.</p>
+                )}
+              </div>
+            ) : (
+              <EmptyState
+                title="No upcoming trips"
+                description="Start planning your next getaway."
+                action={
+                  <Link className="btn btn--accent" to="/trips">
+                    Plan a trip
+                  </Link>
+                }
+              />
+            )}
           </HomePanel>
 
           <HomePanel
             title="Packages leaving soon"
             link={{ to: '/packages', label: 'All packages' }}
-            owner="WBS-4.2 · Cumali Sarı"
-            screen="05-packages-list.jpeg"
+            loading={packages.loading}
           >
-            The next departures with their nights, rating and price from, as one table. It needs
-            the package list endpoint, sorted by the soonest departure.
+            {packages.error ? (
+              <ErrorMessage message={packages.error} onRetry={packages.reload} />
+            ) : packages.loading ? (
+              <Skeleton lines={4} height={18} />
+            ) : upcomingDepartures.length === 0 ? (
+              <EmptyState
+                title="No upcoming departures"
+                description="Check all packages for other travel options."
+                action={
+                  <Link className="btn btn--secondary" to="/packages">
+                    Browse packages
+                  </Link>
+                }
+              />
+            ) : (
+              <ol className="home-package-list">
+                {upcomingDepartures.map(({ packageItem, departureDate, remainingCapacity }) => {
+                  const packageNightsCount = packageNights(packageItem)
+                  return (
+                    <li
+                      className="home-package-list__item"
+                      key={`${packageItem.id}-${departureDate}`}
+                    >
+                      <Link
+                        className="home-package-list__name"
+                        to={`/packages/${packageItem.id}?departure=${departureDate}`}
+                      >
+                        {packageItem.title}
+                      </Link>
+                      <span>{packageItem.destination}</span>
+                      <span>
+                        <time dateTime={departureDate}>{formatDate(departureDate)}</time>
+                        {' · '}
+                        {packageNightsCount} {packageNightsCount === 1 ? 'night' : 'nights'}
+                      </span>
+                      <RatingSummary
+                        average={packageItem.ourRating?.average ?? null}
+                        count={packageItem.ourRating?.count}
+                      />
+                      <PriceTag
+                        amount={packageItem.pricePerPerson}
+                        currency={packageItem.currency}
+                        unit="per person"
+                      />
+                      <span className="home-package-list__availability">
+                        {remainingCapacity == null
+                          ? 'Availability to be confirmed'
+                          : `${remainingCapacity} ${
+                              remainingCapacity === 1 ? 'place' : 'places'
+                            } left`}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
           </HomePanel>
         </div>
 
@@ -202,37 +374,25 @@ export function HomePage() {
   )
 }
 
-/**
- * One panel of the home page: the heading and its link on one line, as the
- * flow draws them, and the body below. While the endpoint behind a panel is
- * missing, the body says who is building it and which screen it follows, so
- * nobody has to open a document to find out.
- */
+/** One home panel with a heading, optional navigation link and live content. */
 function HomePanel({
-  as: Tag = 'section',
   title,
   link,
-  owner,
-  screen,
+  loading,
   children,
 }: {
-  as?: 'section' | 'aside'
   title: string
   link?: { to: string; label: string }
-  owner: string
-  screen: string
+  loading?: boolean
   children: ReactNode
 }) {
   return (
-    <Tag className="home-panel">
+    <section className="home-panel" aria-label={title} aria-busy={loading}>
       <div className="home-panel__head">
         <h2 className="home-panel__title">{title}</h2>
         {link ? <Link to={link.to}>{link.label}</Link> : null}
       </div>
-      <p className="home-panel__body">{children}</p>
-      <p className="home-panel__owner">
-        {owner} · <code>docs/ui/flow/{screen}</code>
-      </p>
-    </Tag>
+      <div className="home-panel__body">{children}</div>
+    </section>
   )
 }

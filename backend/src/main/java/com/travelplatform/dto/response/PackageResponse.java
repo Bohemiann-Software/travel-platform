@@ -36,15 +36,24 @@ public class PackageResponse {
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String name;
         private Short nights;
+        private Integer displayOrder;
     }
 
     @Getter
     @Builder
     public static class Flight {
         private Long flightId;
+        private String source;
+        private String offerId;
         private String origin;
         private String destination;
         private String airline;
+        private String flightNumber;
+        private String departureAt;
+        private String arrivalAt;
+        private Integer durationMinutes;
+        private Integer stops;
+        private Integer displayOrder;
     }
 
     @Getter
@@ -58,6 +67,7 @@ public class PackageResponse {
         private Integer durationMinutes;
         private BigDecimal price;
         private String currency;
+        private Integer displayOrder;
     }
 
     @Getter

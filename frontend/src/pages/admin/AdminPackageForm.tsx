@@ -11,9 +11,21 @@ import {
   useToast,
 } from '../../components'
 import {
+  getAdminHotelCatalog,
+  searchHotels,
+  storeHotelFromSearch,
+  type HotelSearchQuery,
+  type HotelSummary,
+} from '../../api/hotels'
+import {
+  searchFlights,
+  type FlightSearchQuery,
+  type FlightSearchResult,
+} from '../../api/flights'
+import {
   createPackage,
   getPackageById,
-  getPackageFlights,
+  getPackageItinerary,
   updatePackage,
 } from '../../api/packages'
 import type {
@@ -25,6 +37,7 @@ import type {
   PackageResponse,
 } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
+import { AirportInput } from '../flights/AirportInput'
 
 interface AdminPackageFormProps {
   packageId: number | null
@@ -34,6 +47,9 @@ interface AdminPackageFormProps {
 
 interface HotelDraft {
   hotelId: string
+  hotelName: string
+  hotelCity: string
+  searchCountryCode: string
   nights: string
 }
 
@@ -44,10 +60,26 @@ interface ActivityDraft {
 
 interface FlightDraft {
   flightId: string
+  source: string
+  offerId: string
   origin: string
   destination: string
   airline: string
+  flightNumber: string
+  departureAt: string
+  arrivalAt: string
+  durationMinutes: string
+  stops: string
+  searchOrigin: string
+  searchDestination: string
+  searchDate: string
+  legacy: boolean
 }
+
+type PackageItemDraft =
+  | ({ kind: 'hotel' } & HotelDraft)
+  | ({ kind: 'activity' } & ActivityDraft)
+  | ({ kind: 'flight' } & FlightDraft)
 
 interface DepartureDraft {
   departureDate: string
@@ -61,10 +93,22 @@ interface PackageDraft {
   durationDays: string
   pricePerPerson: string
   currency: string
-  flights: FlightDraft[]
   departures: DepartureDraft[]
-  hotels: HotelDraft[]
-  activities: ActivityDraft[]
+  items: PackageItemDraft[]
+}
+
+interface HotelSearchState {
+  loading: boolean
+  selectingId: string | null
+  error: string | null
+  query: HotelSearchQuery | null
+  results: HotelSummary[]
+}
+
+interface FlightSearchState {
+  loading: boolean
+  error: string | null
+  results: FlightSearchResult | null
 }
 
 function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
@@ -75,26 +119,54 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
     durationDays: packageItem?.durationDays.toString() ?? '',
     pricePerPerson: packageItem?.pricePerPerson.toString() ?? '',
     currency: packageItem?.currency ?? 'EUR',
-    flights: packageItem
-      ? getPackageFlights(packageItem).map((flight) => ({
-          flightId: flight.flightId?.toString() ?? '',
-          origin: flight.origin ?? '',
-          destination: flight.destination ?? '',
-          airline: flight.airline ?? '',
-        }))
-      : [],
     departures: (packageItem?.departures ?? []).map((departure) => ({
       departureDate: departure.departureDate,
       capacity: departure.capacity.toString(),
     })),
-    hotels: (packageItem?.hotels ?? []).map((hotel) => ({
-      hotelId: hotel.hotelId.toString(),
-      nights: hotel.nights.toString(),
-    })),
-    activities: (packageItem?.activities ?? []).map((activity) => ({
-      activityId: activity.activityId.toString(),
-      dayNumber: activity.dayNumber.toString(),
-    })),
+    items: packageItem
+      ? getPackageItinerary(packageItem).map((entry) => {
+          if (entry.kind === 'flight') {
+            return {
+              kind: entry.kind,
+              flightId: entry.flight.flightId?.toString() ?? '',
+              source: entry.flight.source ?? '',
+              offerId: entry.flight.offerId ?? '',
+              origin: entry.flight.origin ?? '',
+              destination: entry.flight.destination ?? '',
+              airline: entry.flight.airline ?? '',
+              flightNumber: entry.flight.flightNumber ?? '',
+              departureAt: entry.flight.departureAt ?? '',
+              arrivalAt: entry.flight.arrivalAt ?? '',
+              durationMinutes: entry.flight.durationMinutes?.toString() ?? '',
+              stops: entry.flight.stops?.toString() ?? '',
+              searchOrigin: entry.flight.origin ?? '',
+              searchDestination: entry.flight.destination ?? '',
+              searchDate: entry.flight.departureAt?.slice(0, 10) ?? '',
+              legacy: !entry.flight.offerId && Boolean(
+                entry.flight.flightId
+                  || entry.flight.origin
+                  || entry.flight.destination
+                  || entry.flight.airline,
+              ),
+            }
+          }
+          if (entry.kind === 'hotel') {
+            return {
+              kind: entry.kind,
+              hotelId: entry.hotel.hotelId.toString(),
+              hotelName: entry.hotel.name ?? '',
+              hotelCity: '',
+              searchCountryCode: 'TR',
+              nights: entry.hotel.nights.toString(),
+            }
+          }
+          return {
+            kind: entry.kind,
+            activityId: entry.activity.activityId.toString(),
+            dayNumber: entry.activity.dayNumber.toString(),
+          }
+        })
+      : [],
   }
 }
 
@@ -115,33 +187,46 @@ function localTomorrow(): string {
   return tomorrow.toISOString().slice(0, 10)
 }
 
+function addDays(date: string, days: number): string {
+  const value = new Date(`${date}T00:00:00Z`)
+  value.setUTCDate(value.getUTCDate() + days)
+  return value.toISOString().slice(0, 10)
+}
+
 function buildPackageRequest(draft: PackageDraft): PackageRequest {
-  const flights: PackageFlight[] = draft.flights
-    .filter(
-      (flight) =>
-        flight.flightId.trim() ||
-        flight.origin.trim() ||
-        flight.destination.trim() ||
-        flight.airline.trim(),
-    )
-    .map((flight) => ({
-      flightId: flight.flightId.trim() ? Number(flight.flightId) : null,
-      origin: optionalText(flight.origin),
-      destination: optionalText(flight.destination),
-      airline: optionalText(flight.airline),
-    }))
+  const flights: PackageFlight[] = draft.items.flatMap((item, displayOrder) =>
+    item.kind === 'flight' &&
+    (item.offerId.trim() || item.legacy || item.flightId.trim())
+      ? [{
+          flightId: item.flightId.trim() ? Number(item.flightId) : null,
+          source: optionalText(item.source),
+          offerId: optionalText(item.offerId),
+          origin: optionalText(item.origin),
+          destination: optionalText(item.destination),
+          airline: optionalText(item.airline),
+          flightNumber: optionalText(item.flightNumber),
+          departureAt: optionalText(item.departureAt),
+          arrivalAt: optionalText(item.arrivalAt),
+          durationMinutes: item.durationMinutes ? Number(item.durationMinutes) : null,
+          stops: item.stops ? Number(item.stops) : null,
+          displayOrder,
+        }]
+      : [],
+  )
   const departures: PackageDeparture[] = draft.departures.map((departure) => ({
     departureDate: departure.departureDate,
     capacity: Number(departure.capacity),
   }))
-  const hotels: PackageHotel[] = draft.hotels.map((hotel) => ({
-    hotelId: Number(hotel.hotelId),
-    nights: Number(hotel.nights),
-  }))
-  const activities: PackageActivity[] = draft.activities.map((activity) => ({
-    activityId: Number(activity.activityId),
-    dayNumber: Number(activity.dayNumber),
-  }))
+  const hotels: PackageHotel[] = draft.items.flatMap((item, displayOrder) =>
+    item.kind === 'hotel'
+      ? [{ hotelId: Number(item.hotelId), nights: Number(item.nights), displayOrder }]
+      : [],
+  )
+  const activities: PackageActivity[] = draft.items.flatMap((item, displayOrder) =>
+    item.kind === 'activity'
+      ? [{ activityId: Number(item.activityId), dayNumber: Number(item.dayNumber), displayOrder }]
+      : [],
+  )
 
   return {
     title: draft.title.trim(),
@@ -233,30 +318,71 @@ function PackageEditor({
   const [draft, setDraft] = useState(() => packageToDraft(initialPackage))
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [hotelSearches, setHotelSearches] = useState<Record<number, HotelSearchState>>({})
+  const [flightSearches, setFlightSearches] = useState<Record<number, FlightSearchState>>({})
+  const hotelCatalog = useAsync(getAdminHotelCatalog, [])
   const { showToast } = useToast()
   const isEditing = packageId !== null
 
   const setField = (
-    field: keyof Omit<PackageDraft, 'departures' | 'flights' | 'hotels' | 'activities'>,
+    field: keyof Omit<PackageDraft, 'departures' | 'items'>,
     value: string,
   ) => {
+    if (field === 'destination') setHotelSearches({})
     setDraft((current) => ({ ...current, [field]: value }))
   }
 
-  const setFlightField = (index: number, field: keyof FlightDraft, value: string) => {
+  const setFlightSearchField = (
+    index: number,
+    field: 'searchOrigin' | 'searchDestination' | 'searchDate',
+    value: string,
+  ) => {
+    setFlightSearches((current) => ({
+      ...current,
+      [index]: { loading: false, error: null, results: null },
+    }))
     setDraft((current) => ({
       ...current,
-      flights: current.flights.map((flight, row) =>
-        row === index ? { ...flight, [field]: value } : flight,
+      items: current.items.map((item, row) =>
+        row === index && item.kind === 'flight'
+          ? {
+              ...item,
+              [field]: value,
+              flightId: '',
+              source: '',
+              offerId: '',
+              origin: '',
+              destination: '',
+              airline: '',
+              flightNumber: '',
+              departureAt: '',
+              arrivalAt: '',
+              durationMinutes: '',
+              stops: '',
+              legacy: false,
+            }
+          : item,
       ),
     }))
   }
 
   const setHotelField = (index: number, field: keyof HotelDraft, value: string) => {
+    if (field === 'hotelId' || field === 'nights' || field === 'searchCountryCode') {
+      setHotelSearches((current) => ({
+        ...current,
+        [index]: {
+          loading: false,
+          selectingId: null,
+          error: null,
+          query: null,
+          results: [],
+        },
+      }))
+    }
     setDraft((current) => ({
       ...current,
-      hotels: current.hotels.map((hotel, row) =>
-        row === index ? { ...hotel, [field]: value } : hotel,
+      items: current.items.map((item, row) =>
+        row === index && item.kind === 'hotel' ? { ...item, [field]: value } : item,
       ),
     }))
   }
@@ -264,8 +390,262 @@ function PackageEditor({
   const setActivityField = (index: number, field: keyof ActivityDraft, value: string) => {
     setDraft((current) => ({
       ...current,
-      activities: current.activities.map((activity, row) =>
-        row === index ? { ...activity, [field]: value } : activity,
+      items: current.items.map((item, row) =>
+        row === index && item.kind === 'activity' ? { ...item, [field]: value } : item,
+      ),
+    }))
+  }
+
+  const addItineraryItem = (kind: PackageItemDraft['kind']) => {
+    setHotelSearches({})
+    setFlightSearches({})
+    setDraft((current) => ({
+      ...current,
+      items: [
+        ...current.items,
+        kind === 'flight'
+          ? {
+              kind,
+              flightId: '',
+              source: '',
+              offerId: '',
+              origin: '',
+              destination: '',
+              airline: '',
+              flightNumber: '',
+              departureAt: '',
+              arrivalAt: '',
+              durationMinutes: '',
+              stops: '',
+              searchOrigin: '',
+              searchDestination: '',
+              searchDate: '',
+              legacy: false,
+            }
+          : kind === 'hotel'
+            ? {
+                kind,
+                hotelId: '',
+                hotelName: '',
+                hotelCity: '',
+                searchCountryCode: 'TR',
+                nights: '',
+              }
+            : { kind, activityId: '', dayNumber: '' },
+      ],
+    }))
+  }
+
+  const moveItineraryItem = (index: number, offset: -1 | 1) => {
+    setHotelSearches({})
+    setFlightSearches({})
+    setDraft((current) => {
+      const target = index + offset
+      if (target < 0 || target >= current.items.length) return current
+      const items = [...current.items]
+      ;[items[index], items[target]] = [items[target], items[index]]
+      return { ...current, items }
+    })
+  }
+
+  const removeItineraryItem = (index: number) => {
+    setHotelSearches({})
+    setFlightSearches({})
+    setDraft((current) => ({
+      ...current,
+      items: current.items.filter((_, row) => row !== index),
+    }))
+  }
+
+  const searchHotelForItem = async (index: number, item: HotelDraft) => {
+    const departureDate = draft.departures.find((departure) => departure.departureDate)?.departureDate
+    const nights = Number(item.nights)
+    if (
+      !draft.destination.trim()
+      || !departureDate
+      || !/^[A-Za-z]{2}$/.test(item.searchCountryCode)
+      || !Number.isSafeInteger(nights)
+      || nights < 1
+    ) {
+      setHotelSearches((current) => ({
+        ...current,
+        [index]: {
+          loading: false,
+          selectingId: null,
+          error: 'Enter the destination, a two-letter country code, a departure date, and hotel nights first.',
+          query: null,
+          results: [],
+        },
+      }))
+      return
+    }
+
+    const query: HotelSearchQuery = {
+      city: draft.destination.trim(),
+      countryCode: item.searchCountryCode.toUpperCase(),
+      checkIn: departureDate,
+      checkOut: addDays(departureDate, nights),
+      adults: 1,
+      rooms: 1,
+      currency: draft.currency,
+      sort: 'NAME_ASC',
+      page: 0,
+      size: 8,
+    }
+    setHotelSearches((current) => ({
+      ...current,
+      [index]: { loading: true, selectingId: null, error: null, query, results: [] },
+    }))
+    try {
+      const response = await searchHotels(query)
+      setHotelSearches((current) => ({
+        ...current,
+        [index]: {
+          loading: false,
+          selectingId: null,
+          error: null,
+          query,
+          results: response.content,
+        },
+      }))
+    } catch (error) {
+      setHotelSearches((current) => ({
+        ...current,
+        [index]: {
+          loading: false,
+          selectingId: null,
+          error: error instanceof Error ? error.message : 'Could not search hotels.',
+          query,
+          results: [],
+        },
+      }))
+    }
+  }
+
+  const selectHotelResult = async (index: number, hotel: HotelSummary) => {
+    const search = hotelSearches[index]
+    if (!search?.query) return
+    setHotelSearches((current) => ({
+      ...current,
+      [index]: { ...search, selectingId: hotel.externalId, error: null },
+    }))
+    try {
+      const selected = hotel.hotelId
+        ? hotel
+        : await storeHotelFromSearch({
+            source: hotel.source,
+            externalId: hotel.externalId,
+            search: search.query,
+          })
+      if (!selected.hotelId) {
+        throw new Error('The selected hotel was not saved to the local catalog.')
+      }
+      setHotelField(index, 'hotelId', String(selected.hotelId))
+      setHotelField(index, 'hotelName', selected.name)
+      setHotelField(index, 'hotelCity', selected.city ?? '')
+      setHotelSearches((current) => ({
+        ...current,
+        [index]: { ...search, selectingId: null, error: null },
+      }))
+      hotelCatalog.reload()
+    } catch (error) {
+      setHotelSearches((current) => ({
+        ...current,
+        [index]: {
+          ...search,
+          selectingId: null,
+          error: error instanceof Error ? error.message : 'Could not save this hotel.',
+        },
+      }))
+    }
+  }
+
+  const searchFlightsForItem = async (index: number, item: FlightDraft) => {
+    if (
+      !/^[A-Z]{3}$/.test(item.searchOrigin)
+      || !/^[A-Z]{3}$/.test(item.searchDestination)
+      || !item.searchDate
+    ) {
+      setFlightSearches((current) => ({
+        ...current,
+        [index]: { loading: false, error: 'Choose a departure, destination, and date.', results: null },
+      }))
+      return
+    }
+
+    const query: FlightSearchQuery = {
+      origin: item.searchOrigin,
+      destination: item.searchDestination,
+      departureDate: item.searchDate,
+      adults: 1,
+      children: 0,
+      infants: 0,
+      cabinClass: 'ECONOMY',
+      airlines: [],
+      departureTimes: [],
+      sort: 'PRICE_ASC',
+      page: 0,
+      size: 8,
+    }
+    setFlightSearches((current) => ({
+      ...current,
+      [index]: { loading: true, error: null, results: null },
+    }))
+    try {
+      const results = await searchFlights(query)
+      setFlightSearches((current) => ({
+        ...current,
+        [index]: { loading: false, error: null, results },
+      }))
+    } catch (error) {
+      setFlightSearches((current) => ({
+        ...current,
+        [index]: {
+          loading: false,
+          error: error instanceof Error ? error.message : 'Could not search flights.',
+          results: null,
+        },
+      }))
+    }
+  }
+
+  const selectFlightOffer = (index: number, offer: FlightSearchResult['content'][number]) => {
+    const slice = offer.slices[0]
+    const segments = slice?.segments ?? []
+    if (!slice || segments.length === 0) {
+      setFlightSearches((current) => ({
+        ...current,
+        [index]: { ...current[index], error: 'This flight has no itinerary details.' },
+      }))
+      return
+    }
+    const firstSegment = segments[0]
+    const lastSegment = segments[segments.length - 1]
+    setDraft((current) => ({
+      ...current,
+      items: current.items.map((item, row) =>
+        row === index && item.kind === 'flight'
+          ? {
+              ...item,
+              flightId: '',
+              source: offer.source,
+              offerId: offer.offerId,
+              origin: slice.originCode,
+              destination: slice.destinationCode,
+              airline: offer.airlineName,
+              flightNumber: segments
+                .map((segment) => `${segment.carrierCode}${segment.flightNumber}`)
+                .join(' / '),
+              departureAt: slice.departingAtLocal ?? firstSegment.departingAtLocal,
+              arrivalAt: slice.arrivingAtLocal ?? lastSegment.arrivingAtLocal,
+              durationMinutes: String(slice.durationMinutes),
+              stops: String(slice.stops),
+              searchOrigin: slice.originCode,
+              searchDestination: slice.destinationCode,
+              searchDate: slice.departingAtLocal.slice(0, 10),
+              legacy: false,
+            }
+          : item,
       ),
     }))
   }
@@ -275,6 +655,7 @@ function PackageEditor({
     field: keyof DepartureDraft,
     value: string,
   ) => {
+    if (field === 'departureDate') setHotelSearches({})
     setDraft((current) => ({
       ...current,
       departures: current.departures.map((departure, row) =>
@@ -287,18 +668,35 @@ function PackageEditor({
     event.preventDefault()
     setFormError(null)
     const durationDays = Number(draft.durationDays)
-    if (draft.activities.some((activity) => Number(activity.dayNumber) > durationDays)) {
+    if (
+      draft.items.some(
+        (item) => item.kind === 'activity' && Number(item.dayNumber) > durationDays,
+      )
+    ) {
       setFormError('Activity day must be within the package duration.')
       return
     }
     if (
-      draft.flights.some(
-        (flight) =>
-          flight.flightId.trim() &&
-          (!Number.isSafeInteger(Number(flight.flightId)) || Number(flight.flightId) < 1),
+      draft.items.some(
+        (item) =>
+          item.kind === 'flight' &&
+          item.flightId.trim() &&
+          (!Number.isSafeInteger(Number(item.flightId)) || Number(item.flightId) < 1),
       )
     ) {
       setFormError('Flight IDs must be positive whole numbers.')
+      return
+    }
+    if (
+      draft.items.some(
+        (item) =>
+          item.kind === 'flight'
+          && !item.offerId.trim()
+          && !item.legacy
+          && !item.flightId.trim(),
+      )
+    ) {
+      setFormError('Select each new flight from the search results.')
       return
     }
     if (draft.departures.length === 0) {
@@ -409,83 +807,354 @@ function PackageEditor({
             </div>
           </section>
 
-          <section aria-labelledby="package-flights">
+          <section aria-labelledby="package-itinerary">
             <div className="filter-panel__header">
-              <h2 id="package-flights">Flights</h2>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  setDraft((current) => ({
-                    ...current,
-                    flights: [
-                      ...current.flights,
-                      { flightId: '', origin: '', destination: '', airline: '' },
-                    ],
-                  }))
-                }
-              >
-                Add flight
-              </Button>
-            </div>
-            {draft.flights.length === 0 ? (
-              <p className="field__hint">Flights are optional. Add one or more manual flight legs.</p>
-            ) : null}
-            {draft.flights.map((flight, index) => (
-              <div className="search-bar__fields" key={`flight-${index}`}>
-                <FormField
-                  id={`flight-id-${index}`}
-                  label={`Flight ID ${index + 1} (optional)`}
-                  hint="Optional reference only; flight catalog selection is not available yet."
-                >
-                  <Input
-                    id={`flight-id-${index}`}
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={flight.flightId}
-                    onChange={(event) => setFlightField(index, 'flightId', event.target.value)}
-                  />
-                </FormField>
-                <FormField id={`flight-origin-${index}`} label={`Origin ${index + 1}`}>
-                  <Input
-                    id={`flight-origin-${index}`}
-                    value={flight.origin}
-                    onChange={(event) => setFlightField(index, 'origin', event.target.value)}
-                    maxLength={120}
-                  />
-                </FormField>
-                <FormField id={`flight-destination-${index}`} label={`Destination ${index + 1}`}>
-                  <Input
-                    id={`flight-destination-${index}`}
-                    value={flight.destination}
-                    onChange={(event) => setFlightField(index, 'destination', event.target.value)}
-                    maxLength={120}
-                  />
-                </FormField>
-                <FormField id={`flight-airline-${index}`} label={`Airline ${index + 1}`}>
-                  <Input
-                    id={`flight-airline-${index}`}
-                    value={flight.airline}
-                    onChange={(event) => setFlightField(index, 'airline', event.target.value)}
-                    maxLength={120}
-                  />
-                </FormField>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Remove flight ${index + 1}`}
-                  onClick={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      flights: current.flights.filter((_, row) => row !== index),
-                    }))
-                  }
-                >
-                  Remove
+              <h2 id="package-itinerary">Package itinerary</h2>
+              <div className="package-itinerary__add">
+                <Button variant="secondary" size="sm" onClick={() => addItineraryItem('hotel')}>
+                  Add hotel
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => addItineraryItem('activity')}>
+                  Add activity
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => addItineraryItem('flight')}>
+                  Add flight
                 </Button>
               </div>
-            ))}
+            </div>
+            <p className="field__hint">
+              Add hotels, activities and flights in the order they should appear to travelers.
+              Use the arrows to change the order.
+            </p>
+            {draft.items.length === 0 ? (
+              <p className="field__hint">No itinerary items added yet.</p>
+            ) : null}
+            {draft.items.map((item, index) => {
+              const itemNumber =
+                draft.items.slice(0, index).filter((candidate) => candidate.kind === item.kind)
+                  .length + 1
+              const itemLabel =
+                item.kind === 'flight'
+                  ? 'Flight'
+                  : item.kind === 'hotel'
+                    ? 'Hotel'
+                    : 'Activity'
+              return (
+                <article className="package-itinerary__item" key={`${item.kind}-${itemNumber}`}>
+                  <div className="package-itinerary__item-head">
+                    <h3>
+                      {index + 1}. {itemLabel} {itemNumber}
+                    </h3>
+                    <div className="package-itinerary__actions">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Move ${itemLabel.toLowerCase()} ${itemNumber} up`}
+                        disabled={index === 0}
+                        onClick={() => moveItineraryItem(index, -1)}
+                      >
+                        Move up
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Move ${itemLabel.toLowerCase()} ${itemNumber} down`}
+                        disabled={index === draft.items.length - 1}
+                        onClick={() => moveItineraryItem(index, 1)}
+                      >
+                        Move down
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Remove ${itemLabel.toLowerCase()} ${itemNumber}`}
+                        onClick={() => removeItineraryItem(index)}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="search-bar__fields">
+                    {item.kind === 'flight' ? (
+                      <>
+                        <FormField
+                          id={`flight-origin-${itemNumber - 1}`}
+                          label={`Origin airport ${itemNumber}`}
+                        >
+                          <AirportInput
+                            id={`flight-origin-${itemNumber - 1}`}
+                            value={item.searchOrigin}
+                            placeholder="e.g. IST"
+                            onChange={(value) =>
+                              setFlightSearchField(index, 'searchOrigin', value)
+                            }
+                          />
+                        </FormField>
+                        <FormField
+                          id={`flight-destination-${itemNumber - 1}`}
+                          label={`Destination airport ${itemNumber}`}
+                        >
+                          <AirportInput
+                            id={`flight-destination-${itemNumber - 1}`}
+                            value={item.searchDestination}
+                            placeholder="e.g. FCO"
+                            onChange={(value) =>
+                              setFlightSearchField(index, 'searchDestination', value)
+                            }
+                          />
+                        </FormField>
+                        <FormField
+                          id={`flight-date-${itemNumber - 1}`}
+                          label={`Flight departure date ${itemNumber}`}
+                        >
+                          <Input
+                            id={`flight-date-${itemNumber - 1}`}
+                            type="date"
+                            min={localToday()}
+                            value={item.searchDate}
+                            onChange={(event) =>
+                              setFlightSearchField(index, 'searchDate', event.target.value)
+                            }
+                          />
+                        </FormField>
+                        <div className="form-field">
+                          <span className="field__label">Available flights</span>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => void searchFlightsForItem(index, item)}
+                            disabled={flightSearches[index]?.loading}
+                          >
+                            {flightSearches[index]?.loading ? 'Searching…' : 'Search flights'}
+                          </Button>
+                          <span className="field__hint">
+                            The selected schedule is saved with the package; the provider offer is not booked or price-locked.
+                          </span>
+                        </div>
+                        {item.offerId ? (
+                          <p className="field__hint" role="status">
+                            Selected: {item.airline} · {item.flightNumber} · {item.origin} → {item.destination}
+                            {item.departureAt ? ` · ${item.departureAt.replace('T', ' ')}` : ''}
+                          </p>
+                        ) : item.legacy ? (
+                          <p className="field__hint">
+                            Saved flight details from this older package. Search to replace it with a selectable offer.
+                          </p>
+                        ) : null}
+                        {flightSearches[index]?.error ? (
+                          <p className="field__hint" role="alert">{flightSearches[index].error}</p>
+                        ) : null}
+                        {flightSearches[index]?.results?.fallbackData ? (
+                          <p className="field__hint" role="status">
+                            Sample flight results are shown because the provider is unavailable.
+                          </p>
+                        ) : null}
+                        {flightSearches[index]?.results ? (
+                          <ul className="package-itinerary__choices" aria-label={`Flight search results ${itemNumber}`}>
+                            {flightSearches[index].results?.content.map((offer) => {
+                              const slice = offer.slices[0]
+                              const flightNumbers = slice?.segments
+                                .map((segment) => `${segment.carrierCode}${segment.flightNumber}`)
+                                .join(' / ')
+                              return (
+                                <li key={`${offer.source}-${offer.offerId}`}>
+                                  <span>
+                                    {offer.airlineName} · {flightNumbers || 'Flight details unavailable'}
+                                    {slice
+                                      ? ` · ${slice.originCode} → ${slice.destinationCode} · ${slice.departingAtLocal}`
+                                      : ''}
+                                    {` · ${offer.pricePerPassenger} ${offer.currency}`}
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => selectFlightOffer(index, offer)}
+                                  >
+                                    Select flight
+                                  </Button>
+                                </li>
+                              )
+                            })}
+                            {flightSearches[index].results?.content.length === 0 ? (
+                              <li>No flights found for this route and date.</li>
+                            ) : null}
+                          </ul>
+                        ) : null}
+                      </>
+                    ) : item.kind === 'hotel' ? (
+                      <>
+                        <FormField
+                          id={`hotel-select-${itemNumber - 1}`}
+                          label={`Hotel ${itemNumber}`}
+                          required
+                        >
+                          <select
+                            id={`hotel-select-${itemNumber - 1}`}
+                            value={item.hotelId}
+                            onChange={(event) => {
+                              const selected = hotelCatalog.data?.find(
+                                (hotel) => String(hotel.hotelId) === event.target.value,
+                              )
+                              setHotelField(index, 'hotelId', event.target.value)
+                              setHotelField(index, 'hotelName', selected?.name ?? '')
+                              setHotelField(index, 'hotelCity', selected?.city ?? '')
+                            }}
+                            required
+                          >
+                            <option value="">Choose a saved hotel</option>
+                            {item.hotelId
+                              && !hotelCatalog.data?.some(
+                                (hotel) => String(hotel.hotelId) === item.hotelId,
+                              ) ? (
+                                <option value={item.hotelId}>
+                                  {item.hotelName || `Hotel #${item.hotelId}`}
+                                </option>
+                              ) : null}
+                            {(hotelCatalog.data ?? []).map((hotel) => (
+                              <option key={hotel.hotelId} value={hotel.hotelId ?? ''}>
+                                {hotel.name} · {hotel.city} · ID {hotel.hotelId}
+                              </option>
+                            ))}
+                          </select>
+                        </FormField>
+                        {hotelCatalog.loading ? <p className="field__hint">Loading saved hotels…</p> : null}
+                        {hotelCatalog.error ? (
+                          <p className="field__hint" role="alert">{hotelCatalog.error}</p>
+                        ) : null}
+                        {hotelCatalog.data?.length === 0 ? (
+                          <p className="field__hint">No hotels are saved yet. Search below to add one.</p>
+                        ) : null}
+                        {item.hotelId ? (
+                          <p className="field__hint" role="status">
+                            Selected: {item.hotelName || `Hotel #${item.hotelId}`}
+                            {item.hotelCity ? ` · ${item.hotelCity}` : ''}
+                          </p>
+                        ) : null}
+                        <FormField
+                          id={`hotel-country-${itemNumber - 1}`}
+                          label={`Hotel country code ${itemNumber}`}
+                          hint="Two-letter code, for example IT or TR."
+                        >
+                          <Input
+                            id={`hotel-country-${itemNumber - 1}`}
+                            value={item.searchCountryCode}
+                            maxLength={2}
+                            onChange={(event) =>
+                              setHotelField(
+                                index,
+                                'searchCountryCode',
+                                event.target.value.toUpperCase(),
+                              )
+                            }
+                          />
+                        </FormField>
+                        <FormField
+                          id={`hotel-nights-${itemNumber - 1}`}
+                          label={`Nights ${itemNumber}`}
+                          required
+                        >
+                          <Input
+                            id={`hotel-nights-${itemNumber - 1}`}
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={item.nights}
+                            onChange={(event) =>
+                              setHotelField(index, 'nights', event.target.value)
+                            }
+                            required
+                          />
+                        </FormField>
+                        <div className="form-field">
+                          <span className="field__label">Find another hotel</span>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => void searchHotelForItem(index, item)}
+                            disabled={hotelSearches[index]?.loading || hotelCatalog.loading}
+                          >
+                            {hotelSearches[index]?.loading ? 'Searching…' : 'Search hotels'}
+                          </Button>
+                          <span className="field__hint">
+                            Searches {draft.destination || 'the package destination'} for the first departure and selected number of nights.
+                          </span>
+                        </div>
+                        {hotelSearches[index]?.error ? (
+                          <p className="field__hint" role="alert">{hotelSearches[index].error}</p>
+                        ) : null}
+                        {hotelSearches[index]?.results.length ? (
+                          <ul className="package-itinerary__choices" aria-label={`Hotel search results ${itemNumber}`}>
+                            {hotelSearches[index].results.map((hotel) => (
+                              <li key={`${hotel.source}-${hotel.externalId}`}>
+                                <span>
+                                  {hotel.name} · {hotel.city || 'Location unavailable'}
+                                  {hotel.stars ? ` · ${hotel.stars} stars` : ''}
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={hotelSearches[index].selectingId === hotel.externalId}
+                                  onClick={() => void selectHotelResult(index, hotel)}
+                                >
+                                  {hotelSearches[index].selectingId === hotel.externalId
+                                    ? 'Saving…'
+                                    : hotel.hotelId
+                                      ? 'Select hotel'
+                                      : 'Add and select'}
+                                </Button>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : hotelSearches[index]?.query && !hotelSearches[index].loading ? (
+                          <p className="field__hint">No hotels found for this stay.</p>
+                        ) : null}
+                      </>
+                    ) : (
+                      <>
+                        <FormField
+                          id={`activity-id-${itemNumber - 1}`}
+                          label={`Activity ID ${itemNumber}`}
+                          hint="Use an ID shown in the activity catalog."
+                          required
+                        >
+                          <Input
+                            id={`activity-id-${itemNumber - 1}`}
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={item.activityId}
+                            onChange={(event) =>
+                              setActivityField(index, 'activityId', event.target.value)
+                            }
+                            required
+                          />
+                        </FormField>
+                        <FormField
+                          id={`activity-day-${itemNumber - 1}`}
+                          label={`Day number ${itemNumber}`}
+                          required
+                        >
+                          <Input
+                            id={`activity-day-${itemNumber - 1}`}
+                            type="number"
+                            min="1"
+                            step="1"
+                            max={draft.durationDays || undefined}
+                            value={item.dayNumber}
+                            onChange={(event) =>
+                              setActivityField(index, 'dayNumber', event.target.value)
+                            }
+                            required
+                          />
+                        </FormField>
+                      </>
+                    )}
+                  </div>
+                </article>
+              )
+            })}
           </section>
 
           <section aria-labelledby="package-departures">
@@ -545,126 +1214,6 @@ function PackageEditor({
                     setDraft((current) => ({
                       ...current,
                       departures: current.departures.filter((_, row) => row !== index),
-                    }))
-                  }
-                >
-                  Remove
-                </Button>
-              </div>
-            ))}
-          </section>
-
-          <section aria-labelledby="package-hotels">
-            <div className="filter-panel__header">
-              <h2 id="package-hotels">Hotels</h2>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setDraft((current) => ({
-                  ...current,
-                  hotels: [...current.hotels, { hotelId: '', nights: '' }],
-                }))}
-              >
-                Add hotel
-              </Button>
-            </div>
-            {draft.hotels.map((hotel, index) => (
-              <div className="search-bar__fields" key={`hotel-${index}`}>
-                <FormField id={`hotel-id-${index}`} label={`Hotel ID ${index + 1}`} required>
-                  <Input
-                    id={`hotel-id-${index}`}
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={hotel.hotelId}
-                    onChange={(event) => setHotelField(index, 'hotelId', event.target.value)}
-                    required
-                  />
-                </FormField>
-                <FormField id={`hotel-nights-${index}`} label={`Nights ${index + 1}`} required>
-                  <Input
-                    id={`hotel-nights-${index}`}
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={hotel.nights}
-                    onChange={(event) => setHotelField(index, 'nights', event.target.value)}
-                    required
-                  />
-                </FormField>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Remove hotel ${index + 1}`}
-                  onClick={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      hotels: current.hotels.filter((_, row) => row !== index),
-                    }))
-                  }
-                >
-                  Remove
-                </Button>
-              </div>
-            ))}
-          </section>
-
-          <section aria-labelledby="package-activities">
-            <div className="filter-panel__header">
-              <h2 id="package-activities">Activities</h2>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setDraft((current) => ({
-                  ...current,
-                  activities: [...current.activities, { activityId: '', dayNumber: '' }],
-                }))}
-              >
-                Add activity
-              </Button>
-            </div>
-            {draft.activities.map((activity, index) => (
-              <div className="search-bar__fields" key={`activity-${index}`}>
-                <FormField
-                  id={`activity-id-${index}`}
-                  label={`Activity ID ${index + 1}`}
-                  hint="Use an ID shown in the activity catalog."
-                  required
-                >
-                  <Input
-                    id={`activity-id-${index}`}
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={activity.activityId}
-                    onChange={(event) => setActivityField(index, 'activityId', event.target.value)}
-                    required
-                  />
-                </FormField>
-                <FormField
-                  id={`activity-day-${index}`}
-                  label={`Day number ${index + 1}`}
-                  required
-                >
-                  <Input
-                    id={`activity-day-${index}`}
-                    type="number"
-                    min="1"
-                    step="1"
-                    max={draft.durationDays || undefined}
-                    value={activity.dayNumber}
-                    onChange={(event) => setActivityField(index, 'dayNumber', event.target.value)}
-                    required
-                  />
-                </FormField>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Remove activity ${index + 1}`}
-                  onClick={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      activities: current.activities.filter((_, row) => row !== index),
                     }))
                   }
                 >

@@ -222,8 +222,10 @@ class RecommendationIntegrationTest {
         long popular = trip("Rome", true);
         long poolTrip = trip("Paris", true);
         long inactive = trip("Oslo", false);
-        db.sql("INSERT INTO package_hotels(package_id,hotel_id,nights) VALUES (?,?,1),(?,?,1)")
-                .params(poolTrip, secondHotel, poolTrip, hotel).update();
+        db.sql("""
+                INSERT INTO package_hotels(package_id,hotel_id,nights,display_order)
+                VALUES (?,?,1,0),(?,?,1,1)
+                """).params(poolTrip, secondHotel, poolTrip, hotel).update();
         book(other, COMPLETED, null, popular, null);
         book(other, CONFIRMED, null, inactive, null);
         book(other, CANCELLED, null, poolTrip, null);
