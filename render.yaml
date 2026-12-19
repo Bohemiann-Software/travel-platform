@@ -29,4 +29,4 @@ services:
       - key: APP_MAIL_FROM
         sync: false
       - key: APP_FRONTEND_BASE_URL
-        value: https://travel-platform-5og.pages.dev
+        value: https://bohemian-software.online/
