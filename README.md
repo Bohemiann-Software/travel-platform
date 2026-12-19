@@ -61,5 +61,5 @@ Travel & Booking Platform for Software Engineering (BLG 411E) Project.
 #### Production
 
 - **Frontend:** `https://bohemian-software.online/`
-- **Backend API:** `https://travel-platform-backend-m711.onrender.com`
+- **Backend API:** `https://api.bohemian-software.online/`
 - **PostgreSQL:** `jdbc:postgresql://ep-steep-credit-bg4b74pq.c-9.eu-central-1.aws.neon.tech/neondb?sslmode=require`
