@@ -103,7 +103,7 @@ class EmailServiceIntegrationTest extends PostgresTestBase {
 
         JsonNode messages = mailpitMessages();
         assertThat(messages).hasSize(1);
-        assertThat(messages.get(0).path("Subject").asText()).isEqualTo("Welcome to Travel Platform");
+        assertThat(messages.get(0).path("Subject").asText()).isEqualTo("Welcome to Bohemian Software");
         assertThat(messages.get(0).path("To").get(0).path("Address").asText()).isEqualTo(email.value());
         assertThat(messages.get(0).path("From").path("Address").asText()).isEqualTo(properties.getMail().getFrom());
 

@@ -76,7 +76,7 @@ class ResendEmailServiceTest {
                 .andExpect(header(HttpHeaders.USER_AGENT, "travel-platform-backend/1.0"))
                 .andExpect(jsonPath("$.from").value("onboarding@resend.dev"))
                 .andExpect(jsonPath("$.to[0]").value("ada@example.com"))
-                .andExpect(jsonPath("$.subject").value("Reset your Travel Platform password"))
+                .andExpect(jsonPath("$.subject").value("Reset your Bohemian Software password"))
                 .andExpect(jsonPath("$.text").value(org.hamcrest.Matchers.containsString(
                         "https://travel.example/reset-password?token=raw-Tok3n")))
                 .andRespond(withSuccess("{\"id\":\"email_123\"}", MediaType.APPLICATION_JSON));

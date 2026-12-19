@@ -18,17 +18,17 @@ final class EmailTemplates {
     private static final String SIGNATURE = """
 
             Best regards,
-            The Travel Platform team
+            The Bohemian Software team
             """;
 
     private EmailTemplates() {
     }
 
     static EmailContent registration(RegistrationEmailData d) {
-        return new EmailContent("Welcome to Travel Platform", """
+        return new EmailContent("Welcome to Bohemian Software", """
                 Hello %s,
 
-                Your Travel Platform account is ready. You can log in with this email address and start
+                Your Bohemian Software account is ready. You can log in with this email address and start
                 searching flights, hotels and packages, plan your trips and book them.
                 """.formatted(d.firstName()) + SIGNATURE);
     }
@@ -37,7 +37,7 @@ final class EmailTemplates {
         String validity = d.expiresAt() == null
                 ? "The link can be used only once."
                 : "The link can be used only once and works until " + UTC_TIME.format(d.expiresAt()) + ".";
-        return new EmailContent("Reset your Travel Platform password", """
+        return new EmailContent("Reset your Bohemian Software password", """
                 Hello %s,
 
                 We received a request to reset your password. Open this link to choose a new one:
