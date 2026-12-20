@@ -70,6 +70,9 @@ export interface HotelSummary {
   city?: string | null
   countryCode?: string | null
   address?: string | null
+  /** Position of the hotel when the provider gives one; without it the map shows the city only. */
+  latitude?: number | null
+  longitude?: number | null
   stars?: number | null
   /** 1 to 5, computed inside this result set. */
   priceLevel?: number | null
@@ -117,6 +120,8 @@ export interface HotelDetail {
   city?: string | null
   countryCode?: string | null
   address?: string | null
+  latitude?: number | null
+  longitude?: number | null
   stars?: number | null
   mainPhotoUrl?: string | null
   thumbnailUrl?: string | null

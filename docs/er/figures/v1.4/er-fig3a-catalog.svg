@@ -1,0 +1,325 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="742" viewBox="0 0 1500 742" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif">
+<title id="title">Shahrud • ER 1.4 • Figure 3A • Hotels, activities and landing slides</title>
+<desc id="desc">Hotels and user preferences share the amenity catalog. An activity can appear in packages or in a personal itinerary. Landing slides have their own display order and no foreign keys. Solid lines identify foreign keys in a primary key. Circles mark optional ends, bars mark one and forks mark many.</desc>
+<rect x="0" y="0" width="1500" height="742" rx="0" fill="#f5f8fa" stroke="none"/>
+<rect x="0" y="0" width="1500" height="5" rx="0" fill="#2b5987" stroke="none"/>
+<text x="45" y="38" font-size="15" font-weight="700" fill="#2b5987" text-anchor="start">SHAHRUD   /   ER MODEL 1.4   /   FIGURE 3A</text>
+<text x="1455" y="38" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">PostgreSQL   /   V202612200600</text>
+<text x="45" y="81" font-size="34" font-weight="700" fill="#142f47" text-anchor="start">Hotels, activities and landing slides</text>
+<text x="1455" y="80" font-size="19" font-weight="600" fill="#142f47" text-anchor="end">5 tables   /   42 columns</text>
+<text x="45" y="113" font-size="16" font-weight="400" fill="#435d72" text-anchor="start">Circle = optional   ·   Bar = one   ·   Fork = many</text>
+<text x="1455" y="113" font-size="16" font-weight="400" fill="#435d72" text-anchor="end">Solid line = FK in primary key   ·   Dashed line = other FK</text>
+<g transform="translate(0 146)">
+<g id="fk-hotel_amenities.hotel_id"><title>hotels to hotel_amenities.hotel_id</title>
+<path d="M445 50 L550 50" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M445 50 L550 50" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(445 50) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(550 50) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-hotel_amenities.amenity_id"><title>amenities to hotel_amenities.amenity_id</title>
+<path d="M1055 74 L950 74" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1055 74 L950 74" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(1055 74) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(950 74) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="table-hotels"><title>hotels</title>
+<rect x="45" y="0" width="400" height="350" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="45" y="0" width="400" height="38" rx="5" fill="#2b5987" stroke="none"/>
+<rect x="45" y="30" width="400" height="8" rx="0" fill="#2b5987" stroke="none"/>
+<text x="59" y="26" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">hotels</text>
+<text x="430" y="25" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">13 fields</text>
+<g id="field-hotels-id">
+<text x="57" y="55" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start">PK</text>
+<text x="116" y="55" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">id</text>
+<text x="417" y="55" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-hotels-source">
+<rect x="46" y="62" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="79" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="79" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">source</text>
+<text x="417" y="79" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(30)</text>
+</g>
+<g id="field-hotels-external_id">
+<text x="57" y="103" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="103" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">external_id</text>
+<text x="417" y="103" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(100)</text>
+</g>
+<g id="field-hotels-name">
+<rect x="46" y="110" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="127" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="127" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">name</text>
+<text x="417" y="127" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(200)</text>
+</g>
+<g id="field-hotels-city">
+<text x="57" y="151" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="151" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">city</text>
+<text x="417" y="151" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(100)</text>
+</g>
+<g id="field-hotels-country">
+<rect x="46" y="158" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="175" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="175" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">country</text>
+<text x="417" y="175" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(100)</text>
+</g>
+<g id="field-hotels-address">
+<text x="57" y="199" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="199" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">address</text>
+<text x="417" y="199" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(300)</text>
+<text x="436" y="199" font-size="15" font-weight="700" fill="#2b5987" text-anchor="end">?</text>
+</g>
+<g id="field-hotels-stars">
+<rect x="46" y="206" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="223" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="223" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">stars</text>
+<text x="417" y="223" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">smallint</text>
+<text x="436" y="223" font-size="15" font-weight="700" fill="#2b5987" text-anchor="end">?</text>
+</g>
+<g id="field-hotels-price_level">
+<text x="57" y="247" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="247" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">price_level</text>
+<text x="417" y="247" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">smallint</text>
+<text x="436" y="247" font-size="15" font-weight="700" fill="#2b5987" text-anchor="end">?</text>
+</g>
+<g id="field-hotels-main_photo_url">
+<rect x="46" y="254" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="271" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="271" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">main_photo_url</text>
+<text x="417" y="271" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(500)</text>
+<text x="436" y="271" font-size="15" font-weight="700" fill="#2b5987" text-anchor="end">?</text>
+</g>
+<g id="field-hotels-thumbnail_url">
+<text x="57" y="295" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="295" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">thumbnail_url</text>
+<text x="417" y="295" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(500)</text>
+<text x="436" y="295" font-size="15" font-weight="700" fill="#2b5987" text-anchor="end">?</text>
+</g>
+<g id="field-hotels-created_at">
+<rect x="46" y="302" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="319" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="319" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="417" y="319" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+<g id="field-hotels-updated_at">
+<text x="57" y="343" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="116" y="343" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">updated_at</text>
+<text x="417" y="343" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+</g>
+<g id="table-hotel_amenities"><title>hotel_amenities</title>
+<rect x="550" y="0" width="400" height="86" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="550" y="0" width="400" height="38" rx="5" fill="#2b5987" stroke="none"/>
+<rect x="550" y="30" width="400" height="8" rx="0" fill="#2b5987" stroke="none"/>
+<text x="564" y="26" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">hotel_amenities</text>
+<text x="935" y="25" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">2 fields</text>
+<g id="field-hotel_amenities-hotel_id">
+<text x="562" y="55" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start">PK FK</text>
+<text x="621" y="55" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">hotel_id</text>
+<text x="922" y="55" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-hotel_amenities-amenity_id">
+<rect x="551" y="62" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="79" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start">PK FK</text>
+<text x="621" y="79" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">amenity_id</text>
+<text x="922" y="79" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+</g>
+<g id="table-amenities"><title>amenities</title>
+<rect x="1055" y="0" width="400" height="158" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="1055" y="0" width="400" height="38" rx="5" fill="#2b5987" stroke="none"/>
+<rect x="1055" y="30" width="400" height="8" rx="0" fill="#2b5987" stroke="none"/>
+<text x="1069" y="26" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">amenities</text>
+<text x="1440" y="25" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">5 fields</text>
+<g id="field-amenities-id">
+<text x="1067" y="55" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start">PK</text>
+<text x="1126" y="55" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">id</text>
+<text x="1427" y="55" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-amenities-code">
+<rect x="1056" y="62" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="79" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start">UK</text>
+<text x="1126" y="79" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">code</text>
+<text x="1427" y="79" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(40)</text>
+</g>
+<g id="field-amenities-name">
+<text x="1067" y="103" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="103" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">name</text>
+<text x="1427" y="103" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(100)</text>
+</g>
+<g id="field-amenities-created_at">
+<rect x="1056" y="110" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="127" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="127" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="1427" y="127" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+<g id="field-amenities-updated_at">
+<text x="1067" y="151" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="151" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">updated_at</text>
+<text x="1427" y="151" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+</g>
+<g id="table-activities"><title>activities</title>
+<rect x="550" y="128" width="400" height="278" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="550" y="128" width="400" height="38" rx="5" fill="#2b5987" stroke="none"/>
+<rect x="550" y="158" width="400" height="8" rx="0" fill="#2b5987" stroke="none"/>
+<text x="564" y="154" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">activities</text>
+<text x="935" y="153" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">10 fields</text>
+<g id="field-activities-id">
+<text x="562" y="183" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start">PK</text>
+<text x="621" y="183" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">id</text>
+<text x="922" y="183" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-activities-name">
+<rect x="551" y="190" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="207" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="621" y="207" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">name</text>
+<text x="922" y="207" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar</text>
+</g>
+<g id="field-activities-city">
+<text x="562" y="231" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="621" y="231" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">city</text>
+<text x="922" y="231" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar</text>
+</g>
+<g id="field-activities-description">
+<rect x="551" y="238" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="255" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="621" y="255" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">description</text>
+<text x="922" y="255" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">text</text>
+<text x="941" y="255" font-size="15" font-weight="700" fill="#2b5987" text-anchor="end">?</text>
+</g>
+<g id="field-activities-duration_minutes">
+<text x="562" y="279" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="621" y="279" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">duration_minutes</text>
+<text x="922" y="279" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">integer</text>
+</g>
+<g id="field-activities-price">
+<rect x="551" y="286" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="303" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="621" y="303" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">price</text>
+<text x="922" y="303" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">numeric(10,2)</text>
+</g>
+<g id="field-activities-currency">
+<text x="562" y="327" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="621" y="327" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">currency</text>
+<text x="922" y="327" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">char(3)</text>
+</g>
+<g id="field-activities-active">
+<rect x="551" y="334" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="351" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="621" y="351" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">active</text>
+<text x="922" y="351" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">boolean</text>
+</g>
+<g id="field-activities-created_at">
+<text x="562" y="375" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="621" y="375" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="922" y="375" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+<g id="field-activities-updated_at">
+<rect x="551" y="382" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="399" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="621" y="399" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">updated_at</text>
+<text x="922" y="399" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+</g>
+<g id="table-landing_slides"><title>landing_slides</title>
+<rect x="1055" y="200" width="400" height="326" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="1055" y="200" width="400" height="38" rx="5" fill="#2b5987" stroke="none"/>
+<rect x="1055" y="230" width="400" height="8" rx="0" fill="#2b5987" stroke="none"/>
+<text x="1069" y="226" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">landing_slides</text>
+<text x="1440" y="225" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">12 fields</text>
+<g id="field-landing_slides-id">
+<text x="1067" y="255" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start">PK</text>
+<text x="1126" y="255" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">id</text>
+<text x="1427" y="255" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-landing_slides-badge">
+<rect x="1056" y="262" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="279" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="279" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">badge</text>
+<text x="1427" y="279" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(60)</text>
+<text x="1446" y="279" font-size="15" font-weight="700" fill="#2b5987" text-anchor="end">?</text>
+</g>
+<g id="field-landing_slides-title">
+<text x="1067" y="303" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="303" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">title</text>
+<text x="1427" y="303" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(160)</text>
+</g>
+<g id="field-landing_slides-body">
+<rect x="1056" y="310" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="327" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="327" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">body</text>
+<text x="1427" y="327" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(600)</text>
+<text x="1446" y="327" font-size="15" font-weight="700" fill="#2b5987" text-anchor="end">?</text>
+</g>
+<g id="field-landing_slides-image_url">
+<text x="1067" y="351" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="351" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">image_url</text>
+<text x="1427" y="351" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(500)</text>
+</g>
+<g id="field-landing_slides-image_alt">
+<rect x="1056" y="358" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="375" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="375" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">image_alt</text>
+<text x="1427" y="375" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(200)</text>
+<text x="1446" y="375" font-size="15" font-weight="700" fill="#2b5987" text-anchor="end">?</text>
+</g>
+<g id="field-landing_slides-cta_label">
+<text x="1067" y="399" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="399" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">cta_label</text>
+<text x="1427" y="399" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(60)</text>
+<text x="1446" y="399" font-size="15" font-weight="700" fill="#2b5987" text-anchor="end">?</text>
+</g>
+<g id="field-landing_slides-cta_link">
+<rect x="1056" y="406" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="423" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="423" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">cta_link</text>
+<text x="1427" y="423" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(300)</text>
+<text x="1446" y="423" font-size="15" font-weight="700" fill="#2b5987" text-anchor="end">?</text>
+</g>
+<g id="field-landing_slides-display_order">
+<text x="1067" y="447" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="447" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">display_order</text>
+<text x="1427" y="447" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">integer</text>
+</g>
+<g id="field-landing_slides-active">
+<rect x="1056" y="454" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="471" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="471" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">active</text>
+<text x="1427" y="471" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">boolean</text>
+</g>
+<g id="field-landing_slides-created_at">
+<text x="1067" y="495" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="495" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="1427" y="495" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+<g id="field-landing_slides-updated_at">
+<rect x="1056" y="502" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="519" font-size="13" font-weight="700" fill="#2b5987" text-anchor="start"></text>
+<text x="1126" y="519" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">updated_at</text>
+<text x="1427" y="519" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+</g>
+</g>
+<path d="M45 686 L1455 686" fill="none" stroke="#bdcdd7" stroke-width="1" />
+<text x="45" y="711" font-size="16" font-weight="600" fill="#142f47" text-anchor="start">PK = Primary key   ·   FK = Foreign key   ·   UK = Single-column unique key   ·   ? = Nullable</text>
+<text x="1455" y="711" font-size="16" font-weight="400" fill="#435d72" text-anchor="end">Outlined headers refer to other figures.</text>
+</svg>

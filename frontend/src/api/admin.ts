@@ -20,7 +20,7 @@ export interface Activity extends ActivityInput {
 export interface AdminBooking {
   id: number
   bookingNumber: string
-  userId: number
+  userId: number | null
   itemType: BookingItemType
   status: BookingStatus
   serviceStartDate: string
@@ -38,7 +38,7 @@ export interface Statistics {
 }
 export interface Review {
   id: number
-  userId: number
+  userId: number | null
   rating: number
   comment: string
 }
@@ -61,7 +61,9 @@ export const adminApi = {
   editActivity: (id: number, input: ActivityInput) =>
     api.put<Activity>(`/admin/activities/${id}`, input),
   deactivateActivity: (id: number) => api.delete<void>(`/admin/activities/${id}`),
-  users: (page: number) => paged<AdminPage<UserResponse>>('/admin/users', page),
+  users: (page: number, search = '') =>
+    api.get<AdminPage<UserResponse>>('/admin/users', { query: { page, search: search.trim() || undefined } }),
+  deleteUser: (id: number) => api.delete<void>(`/admin/users/${id}`),
   setUserActive: (id: number, active: boolean) =>
     api.patch<UserResponse>(`/admin/users/${id}`, { active }),
   bookings: (page: number) => paged<AdminPage<AdminBooking>>('/admin/bookings', page),

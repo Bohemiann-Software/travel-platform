@@ -78,6 +78,17 @@ class PackageCapacityIntegrationTest {
     }
 
     @Test
+    void packageCoverIsPersistedAndReturnedToTravellers() throws Exception {
+        TravelPackage travelPackage = packageRepository.findById(packageId).orElseThrow();
+        travelPackage.setCoverImageUrl("/uploads/package-cover.jpg");
+        packageRepository.saveAndFlush(travelPackage);
+
+        mockMvc.perform(get("/api/v1/packages/" + packageId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.coverImageUrl").value("/uploads/package-cover.jpg"));
+    }
+
+    @Test
     @DisplayName("a booking takes seats on its own departure date only")
     void booking_takesSeatsOfItsDateOnly() throws Exception {
         book(FIRST, 8).andExpect(status().isCreated());

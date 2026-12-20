@@ -1,0 +1,419 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="884" viewBox="0 0 1500 884" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif">
+<title id="title">Shahrud • ER 1.4 • Figure 4 • Bookings, payments and reviews</title>
+<desc id="desc">A booking can survive account deletion. Each payment attempt belongs to a booking. A booking supports at most one review. The author and the moderator reference users in different roles. Solid lines identify foreign keys in a primary key. Circles mark optional ends, bars mark one and forks mark many.</desc>
+<rect x="0" y="0" width="1500" height="884" rx="0" fill="#f5f8fa" stroke="none"/>
+<rect x="0" y="0" width="1500" height="5" rx="0" fill="#98451c" stroke="none"/>
+<text x="45" y="38" font-size="15" font-weight="700" fill="#98451c" text-anchor="start">SHAHRUD   /   ER MODEL 1.4   /   FIGURE 4</text>
+<text x="1455" y="38" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">PostgreSQL   /   V202612200600</text>
+<text x="45" y="81" font-size="34" font-weight="700" fill="#142f47" text-anchor="start">Bookings, payments and reviews</text>
+<text x="1455" y="80" font-size="19" font-weight="600" fill="#142f47" text-anchor="end">3 tables   /   47 columns</text>
+<text x="45" y="113" font-size="16" font-weight="400" fill="#435d72" text-anchor="start">Circle = optional   ·   Bar = one   ·   Fork = many</text>
+<text x="1455" y="113" font-size="16" font-weight="400" fill="#435d72" text-anchor="end">Solid line = FK in primary key   ·   Dashed line = other FK</text>
+<g transform="translate(0 146)">
+<g id="fk-payments.booking_id"><title>bookings to payments.booking_id</title>
+<path d="M445 344 L550 344" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M445 344 L550 344" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(445 344) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(550 344) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-bookings.user_id"><title>users to bookings.user_id</title>
+<path d="M550 74 L495 74 L495 98 L445 98" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M550 74 L495 74 L495 98 L445 98" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(550 74) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+<g transform="translate(445 98) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-reviews.booking_id"><title>bookings to reviews.booking_id</title>
+<path d="M445 168 L1000 168 L1000 98 L1055 98" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M445 168 L1000 168 L1000 98 L1055 98" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(445 168) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1055 98) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-reviews.user_id"><title>users to reviews.user_id</title>
+<path d="M950 74 L1055 74" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M950 74 L1055 74" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(950 74) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1055 74) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-reviews.hotel_id"><title>hotels to reviews.hotel_id</title>
+<path d="M1255 432 L1255 326" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1255 432 L1255 326" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(1255 432) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+<g transform="translate(1255 326) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-reviews.deleted_by"><title>users to reviews.deleted_by</title>
+<path d="M750 96 L750 242 L1055 242" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M750 96 L750 242 L1055 242" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(750 96) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+<g transform="translate(1055 242) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="table-bookings"><title>bookings</title>
+<rect x="45" y="0" width="400" height="518" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="45" y="0" width="400" height="38" rx="5" fill="#98451c" stroke="none"/>
+<rect x="45" y="30" width="400" height="8" rx="0" fill="#98451c" stroke="none"/>
+<text x="59" y="26" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">bookings</text>
+<text x="430" y="25" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">20 fields</text>
+<g id="field-bookings-id">
+<text x="57" y="55" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">PK</text>
+<text x="116" y="55" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">id</text>
+<text x="417" y="55" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-bookings-booking_number">
+<rect x="46" y="62" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="79" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">UK</text>
+<text x="116" y="79" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">booking_number</text>
+<text x="417" y="79" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(20)</text>
+</g>
+<g id="field-bookings-user_id">
+<text x="57" y="103" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">FK</text>
+<text x="116" y="103" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">user_id</text>
+<text x="417" y="103" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+<text x="436" y="103" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-bookings-item_type">
+<rect x="46" y="110" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="127" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="127" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">item_type</text>
+<text x="417" y="127" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(20)</text>
+</g>
+<g id="field-bookings-hotel_id">
+<text x="57" y="151" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="151" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">hotel_id</text>
+<text x="417" y="151" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+<text x="436" y="151" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-bookings-package_id">
+<rect x="46" y="158" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="175" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="175" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">package_id</text>
+<text x="417" y="175" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+<text x="436" y="175" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-bookings-external_offer_id">
+<text x="57" y="199" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="199" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">external_offer_id</text>
+<text x="417" y="199" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">text</text>
+<text x="436" y="199" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-bookings-status">
+<rect x="46" y="206" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="223" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="223" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">status</text>
+<text x="417" y="223" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(20)</text>
+</g>
+<g id="field-bookings-traveler_count">
+<text x="57" y="247" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="247" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">traveler_count</text>
+<text x="417" y="247" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">smallint</text>
+</g>
+<g id="field-bookings-service_start_date">
+<rect x="46" y="254" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="271" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="271" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">service_start_date</text>
+<text x="417" y="271" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">date</text>
+</g>
+<g id="field-bookings-service_end_date">
+<text x="57" y="295" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="295" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">service_end_date</text>
+<text x="417" y="295" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">date</text>
+</g>
+<g id="field-bookings-total_amount">
+<rect x="46" y="302" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="319" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="319" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">total_amount</text>
+<text x="417" y="319" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">numeric(12,2)</text>
+</g>
+<g id="field-bookings-currency">
+<text x="57" y="343" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="343" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">currency</text>
+<text x="417" y="343" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(3)</text>
+</g>
+<g id="field-bookings-snapshot_details">
+<rect x="46" y="350" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="367" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="367" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">snapshot_details</text>
+<text x="417" y="367" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">jsonb</text>
+<text x="436" y="367" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-bookings-expires_at">
+<text x="57" y="391" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="391" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">expires_at</text>
+<text x="417" y="391" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+<g id="field-bookings-cancelled_at">
+<rect x="46" y="398" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="415" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="415" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">cancelled_at</text>
+<text x="417" y="415" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+<text x="436" y="415" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-bookings-version">
+<text x="57" y="439" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="439" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">version</text>
+<text x="417" y="439" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">integer</text>
+</g>
+<g id="field-bookings-created_at">
+<rect x="46" y="446" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="463" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="463" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="417" y="463" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+<g id="field-bookings-updated_at">
+<text x="57" y="487" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="487" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">updated_at</text>
+<text x="417" y="487" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+<g id="field-bookings-status_reason">
+<rect x="46" y="494" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="511" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="116" y="511" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">status_reason</text>
+<text x="417" y="511" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(30)</text>
+<text x="436" y="511" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+</g>
+<g id="table-payments"><title>payments</title>
+<rect x="550" y="270" width="400" height="398" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="550" y="270" width="400" height="38" rx="5" fill="#98451c" stroke="none"/>
+<rect x="550" y="300" width="400" height="8" rx="0" fill="#98451c" stroke="none"/>
+<text x="564" y="296" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">payments</text>
+<text x="935" y="295" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">15 fields</text>
+<g id="field-payments-id">
+<text x="562" y="325" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">PK</text>
+<text x="621" y="325" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">id</text>
+<text x="922" y="325" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-payments-booking_id">
+<rect x="551" y="332" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="349" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">FK</text>
+<text x="621" y="349" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">booking_id</text>
+<text x="922" y="349" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-payments-gateway">
+<text x="562" y="373" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="621" y="373" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">gateway</text>
+<text x="922" y="373" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(30)</text>
+</g>
+<g id="field-payments-gateway_payment_id">
+<rect x="551" y="380" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="397" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">UK</text>
+<text x="621" y="397" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">gateway_payment_id</text>
+<text x="922" y="397" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(255)</text>
+<text x="941" y="397" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-payments-token">
+<text x="562" y="421" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">UK</text>
+<text x="621" y="421" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">token</text>
+<text x="922" y="421" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(255)</text>
+</g>
+<g id="field-payments-payment_transaction_id">
+<rect x="551" y="428" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="445" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="621" y="445" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">payment_transaction_id</text>
+<text x="922" y="445" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(255)</text>
+<text x="941" y="445" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-payments-fraud_status">
+<text x="562" y="469" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="621" y="469" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">fraud_status</text>
+<text x="922" y="469" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(20)</text>
+<text x="941" y="469" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-payments-amount">
+<rect x="551" y="476" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="493" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="621" y="493" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">amount</text>
+<text x="922" y="493" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">numeric(12,2)</text>
+</g>
+<g id="field-payments-currency">
+<text x="562" y="517" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="621" y="517" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">currency</text>
+<text x="922" y="517" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(3)</text>
+</g>
+<g id="field-payments-status">
+<rect x="551" y="524" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="541" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="621" y="541" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">status</text>
+<text x="922" y="541" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(20)</text>
+</g>
+<g id="field-payments-paid_at">
+<text x="562" y="565" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="621" y="565" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">paid_at</text>
+<text x="922" y="565" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+<text x="941" y="565" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-payments-gateway_refund_id">
+<rect x="551" y="572" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="589" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="621" y="589" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">gateway_refund_id</text>
+<text x="922" y="589" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(255)</text>
+<text x="941" y="589" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-payments-refunded_at">
+<text x="562" y="613" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="621" y="613" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">refunded_at</text>
+<text x="922" y="613" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+<text x="941" y="613" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-payments-created_at">
+<rect x="551" y="620" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="637" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="621" y="637" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="922" y="637" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+<g id="field-payments-updated_at">
+<text x="562" y="661" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="621" y="661" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">updated_at</text>
+<text x="922" y="661" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+</g>
+<g id="table-users"><title>users</title>
+<rect x="550" y="52" width="400" height="44" rx="6" fill="#ffffff" stroke="#a5baca"/>
+<text x="566" y="80" font-size="19" font-weight="700" fill="#006e66" text-anchor="start">users</text>
+<text x="936" y="79" font-size="14" font-weight="700" fill="#435d72" text-anchor="end">SEE FIG. 2</text>
+</g>
+<g id="table-hotels"><title>hotels</title>
+<rect x="1055" y="432" width="400" height="44" rx="6" fill="#ffffff" stroke="#a5baca"/>
+<text x="1071" y="460" font-size="19" font-weight="700" fill="#2b5987" text-anchor="start">hotels</text>
+<text x="1441" y="459" font-size="14" font-weight="700" fill="#435d72" text-anchor="end">SEE FIG. 3A</text>
+</g>
+<g id="table-reviews"><title>reviews</title>
+<rect x="1055" y="0" width="400" height="326" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="1055" y="0" width="400" height="38" rx="5" fill="#98451c" stroke="none"/>
+<rect x="1055" y="30" width="400" height="8" rx="0" fill="#98451c" stroke="none"/>
+<text x="1069" y="26" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">reviews</text>
+<text x="1440" y="25" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">12 fields</text>
+<g id="field-reviews-id">
+<text x="1067" y="55" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">PK</text>
+<text x="1126" y="55" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">id</text>
+<text x="1427" y="55" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-reviews-user_id">
+<rect x="1056" y="62" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="79" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">FK</text>
+<text x="1126" y="79" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">user_id</text>
+<text x="1427" y="79" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-reviews-booking_id">
+<text x="1067" y="103" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">FK UK</text>
+<text x="1126" y="103" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">booking_id</text>
+<text x="1427" y="103" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-reviews-hotel_id">
+<rect x="1056" y="110" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="127" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">FK</text>
+<text x="1126" y="127" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">hotel_id</text>
+<text x="1427" y="127" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+<text x="1446" y="127" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-reviews-package_id">
+<text x="1067" y="151" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="1126" y="151" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">package_id</text>
+<text x="1427" y="151" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+<text x="1446" y="151" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-reviews-rating">
+<rect x="1056" y="158" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="175" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="1126" y="175" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">rating</text>
+<text x="1427" y="175" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">smallint</text>
+</g>
+<g id="field-reviews-comment">
+<text x="1067" y="199" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="1126" y="199" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">comment</text>
+<text x="1427" y="199" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">text</text>
+</g>
+<g id="field-reviews-status">
+<rect x="1056" y="206" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="223" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="1126" y="223" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">status</text>
+<text x="1427" y="223" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(20)</text>
+</g>
+<g id="field-reviews-deleted_by">
+<text x="1067" y="247" font-size="13" font-weight="700" fill="#98451c" text-anchor="start">FK</text>
+<text x="1126" y="247" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">deleted_by</text>
+<text x="1427" y="247" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+<text x="1446" y="247" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-reviews-deleted_at">
+<rect x="1056" y="254" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="271" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="1126" y="271" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">deleted_at</text>
+<text x="1427" y="271" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+<text x="1446" y="271" font-size="15" font-weight="700" fill="#98451c" text-anchor="end">?</text>
+</g>
+<g id="field-reviews-created_at">
+<text x="1067" y="295" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="1126" y="295" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="1427" y="295" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+<g id="field-reviews-updated_at">
+<rect x="1056" y="302" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="319" font-size="13" font-weight="700" fill="#98451c" text-anchor="start"></text>
+<text x="1126" y="319" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">updated_at</text>
+<text x="1427" y="319" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+</g>
+</g>
+<path d="M45 828 L1455 828" fill="none" stroke="#bdcdd7" stroke-width="1" />
+<text x="45" y="853" font-size="16" font-weight="600" fill="#142f47" text-anchor="start">PK = Primary key   ·   FK = Foreign key   ·   UK = Single-column unique key   ·   ? = Nullable</text>
+<text x="1455" y="853" font-size="16" font-weight="400" fill="#435d72" text-anchor="end">Outlined headers refer to other figures.</text>
+</svg>

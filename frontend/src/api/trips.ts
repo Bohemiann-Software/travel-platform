@@ -17,6 +17,8 @@ export interface ItineraryItemResponse {
   title: string | null
   startTime: string | null
   notes: string | null
+  /** What is needed to book this item later, as JSON; null for plain planning items. */
+  bookingDraft?: string | null
   position: number
 }
 
@@ -51,6 +53,7 @@ export interface ItineraryItemRequest {
   title?: string | null
   startTime?: string | null
   notes?: string | null
+  bookingDraft?: string | null
 }
 
 export function getTrips(): Promise<TripResponse[]> {

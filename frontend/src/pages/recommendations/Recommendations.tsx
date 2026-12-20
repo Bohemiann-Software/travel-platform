@@ -17,7 +17,8 @@ function HotelCard({ hotel, stay }: { hotel: HotelRecommendation; stay: string }
   const photo = hotel.thumbnailUrl || hotel.mainPhotoUrl
   const href = `/hotels/${encodeURIComponent(hotel.source)}/${encodeURIComponent(hotel.externalId)}?${stay}`
   return (
-    <Link className="rec-card" to={href}>
+    // the city goes along in the link state: when the stay has no rooms on these dates, the page can offer its city
+    <Link className="rec-card" to={href} state={{ city: hotel.city, country: hotel.country }}>
       <span className="rec-card__tile" aria-hidden="true">
         {photo && !failed ? (
           <img src={photo} alt="" loading="lazy" onError={() => setFailed(true)} />

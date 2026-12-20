@@ -152,12 +152,12 @@ describe('PackageDetailPage', () => {
 
     const included = screen.getByRole('region', { name: 'What is included' })
     expect(within(included).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Hotel del Corso · 2 nights',
-      'Day 2 · Food walk, Rome',
+      '1Hotel del Corso · 2 nights',
+      '2Day 2 · Food walk, Rome',
       'Flight IST → FCO · ITA Airways · AZ123 · 2030-01-15 08:30:00',
-      'Hotel reference #8 · 1 night',
+      '3Hotel reference #8 · 1 night',
       'Flight FCO → IST · ID 42',
-      'Day 3 · Colosseum tour, Rome · 90 min',
+      '4Day 3 · Colosseum tour, Rome · 90 min',
     ])
 
     const rail = screen.getByRole('complementary', { name: 'Your package' })

@@ -65,6 +65,9 @@ public class TravelPackage {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "cover_image_url", length = 500)
+    private String coverImageUrl;
+
     @Column(name = "duration_days", nullable = false)
     private Short durationDays;
 
@@ -96,6 +99,25 @@ public class TravelPackage {
     @Builder.Default
     @Column(name = "active", nullable = false)
     private boolean active = true;
+
+    /** The admin put this package on the opening page. */
+    @Builder.Default
+    @Column(name = "featured", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT FALSE")
+    private boolean featured = false;
+
+    /** The percentage taken off the price (1 to 90). Null for none. */
+    @Column(name = "discount_percent")
+    private Short discountPercent;
+
+    /** What one traveller pays: the price less the discount, when there is one. */
+    public java.math.BigDecimal effectivePricePerPerson() {
+        if (discountPercent == null || discountPercent <= 0) {
+            return pricePerPerson;
+        }
+        return pricePerPerson
+                .multiply(java.math.BigDecimal.valueOf(100 - discountPercent))
+                .divide(java.math.BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
+    }
 
     @Builder.Default
     @ElementCollection(fetch = FetchType.LAZY)
@@ -133,6 +155,18 @@ public class TravelPackage {
     )
     private Set<PackageActivity> activities = new LinkedHashSet<>();
 
+    @Builder.Default
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "package_days",
+            joinColumns = @JoinColumn(name = "package_id"),
+            uniqueConstraints = @UniqueConstraint(
+                    name = "uk_package_days_package_day",
+                    columnNames = {"package_id", "day_number"}
+            )
+    )
+    private Set<PackageDay> days = new LinkedHashSet<>();
+
     @Embeddable
     @Getter
     @Setter
@@ -152,6 +186,34 @@ public class TravelPackage {
         @NotNull
         @Column(name = "display_order", nullable = false)
         private Integer displayOrder;
+
+        /** Where this stop is, set by the admin; null when it should not appear on the map. */
+        @Column(name = "latitude")
+        private Double latitude;
+
+        @Column(name = "longitude")
+        private Double longitude;
+
+        /** Optional time of day for this stop; the order of the itinerary does not depend on it. */
+        @Column(name = "start_time")
+        private java.time.LocalTime startTime;
+
+        /** What the admin says about this stay in this package; empty to use nothing. */
+        @Column(name = "description", columnDefinition = "TEXT")
+        private String description;
+
+        /** Photo addresses, one on each line. */
+        @Column(name = "photo_urls", columnDefinition = "TEXT")
+        private String photoUrls;
+
+        public PackageHotel(Long hotelId, Short nights, Integer displayOrder, Double latitude, Double longitude,
+                            java.time.LocalTime startTime) {
+            this(hotelId, nights, displayOrder, latitude, longitude, startTime, null, null);
+        }
+
+        public PackageHotel(Long hotelId, Short nights, Integer displayOrder) {
+            this(hotelId, nights, displayOrder, null, null, null, null, null);
+        }
 
         public PackageHotel(Long hotelId, Short nights) {
             this(hotelId, nights, 0);
@@ -231,9 +293,57 @@ public class TravelPackage {
         @Column(name = "display_order", nullable = false)
         private Integer displayOrder;
 
+        /** Where this stop is, set by the admin; null when it should not appear on the map. */
+        @Column(name = "latitude")
+        private Double latitude;
+
+        @Column(name = "longitude")
+        private Double longitude;
+
+        /** Optional time of day for this stop; the order of the itinerary does not depend on it. */
+        @Column(name = "start_time")
+        private java.time.LocalTime startTime;
+
+        /** What the admin says about this activity in this package; the activity's own text is used when empty. */
+        @Column(name = "description", columnDefinition = "TEXT")
+        private String description;
+
+        /** Photo addresses, one on each line. */
+        @Column(name = "photo_urls", columnDefinition = "TEXT")
+        private String photoUrls;
+
+        public PackageActivity(Long activityId, Short dayNumber, Integer displayOrder, Double latitude,
+                               Double longitude, java.time.LocalTime startTime) {
+            this(activityId, dayNumber, displayOrder, latitude, longitude, startTime, null, null);
+        }
+
+        public PackageActivity(Long activityId, Short dayNumber, Integer displayOrder) {
+            this(activityId, dayNumber, displayOrder, null, null, null, null, null);
+        }
+
         public PackageActivity(Long activityId, Short dayNumber) {
             this(activityId, dayNumber, 0);
         }
+    }
+
+    /** What the admin writes about one day of the package. */
+    @Embeddable
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @EqualsAndHashCode
+    public static class PackageDay {
+
+        @NotNull
+        @Column(name = "day_number", nullable = false)
+        private Short dayNumber;
+
+        @Column(name = "title", length = 160)
+        private String title;
+
+        @Column(name = "body", columnDefinition = "TEXT")
+        private String body;
     }
 
     @Embeddable

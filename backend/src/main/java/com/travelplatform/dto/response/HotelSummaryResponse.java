@@ -19,6 +19,10 @@ public class HotelSummaryResponse {
     private String city;
     private String countryCode;
     private String address;
+
+    /** Where the hotel is; null when the provider does not say. */
+    private Double latitude;
+    private Double longitude;
     private Short stars;
 
     /** 1 to 5, computed within this result set (ER v1.3, decision 20). */

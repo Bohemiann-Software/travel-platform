@@ -158,7 +158,9 @@ public class MockHotelProvider implements HotelProvider {
                     hotel.mainPhotoUrl(),
                     hotel.thumbnailUrl(),
                     amenityCodes(hotel),
-                    roomOffer));
+                    roomOffer,
+                    hotel.latitude(),
+                    hotel.longitude()));
         }
         return offers;
     }
@@ -184,7 +186,9 @@ public class MockHotelProvider implements HotelProvider {
             String mainPhotoUrl,
             String thumbnailUrl,
             List<String> amenityCodes,
-            List<SeededRoom> rooms
+            List<SeededRoom> rooms,
+            Double latitude,
+            Double longitude
     ) {
     }
 

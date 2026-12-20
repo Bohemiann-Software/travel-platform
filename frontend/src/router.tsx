@@ -1,3 +1,4 @@
+import { SearchPage } from './pages/search/SearchPage'
 import { Route, Routes } from 'react-router-dom'
 import { AdminLayout, AppLayout } from './components'
 import { ProtectedRoute } from './auth/ProtectedRoute'
@@ -5,7 +6,7 @@ import { RoleRoute } from './auth/RoleRoute'
 import { FlightComparePage } from './pages/flights/FlightComparePage'
 import { FlightDetailPage } from './pages/flights/FlightDetailPage'
 import { FlightSearchPage } from './pages/flights/FlightSearchPage'
-import { HomePage } from './pages/HomePage'
+import { HomeRoute } from './pages/HomeRoute'
 import { HotelComparePage } from './pages/hotels/HotelComparePage'
 import { HotelDetailPage } from './pages/hotels/HotelDetailPage'
 import { HotelSearchPage } from './pages/hotels/HotelSearchPage'
@@ -15,6 +16,10 @@ import { ForbiddenPage, NotFoundPage } from './pages/StatusPages'
 import {
   BookingDetailPage,
   BookingsPage,
+  SummaryPage,
+  PlannerPage,
+  MyPackagesPage,
+  SavedPackagePage,
   CheckoutPage,
   ForgotPasswordPage,
   MockPaymentPage,
@@ -30,6 +35,7 @@ import {
 import {
   AdminActivitiesPage,
   AdminBookingsPage,
+  AdminSlidesPage,
   AdminDashboardPage,
   AdminPackagesPage,
   AdminReviewsPage,
@@ -46,7 +52,8 @@ export function AppRoutes() {
     <Routes>
       <Route element={<AppLayout />}>
         {/* public */}
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<HomeRoute />} />
+        <Route path="/search" element={<SearchPage />} />
         <Route path="/flights" element={<FlightSearchPage />} />
         <Route path="/flights/compare" element={<FlightComparePage />} />
         <Route path="/flights/:offerId" element={<FlightDetailPage />} />
@@ -67,6 +74,10 @@ export function AppRoutes() {
 
         {/* traveller only */}
         <Route element={<ProtectedRoute />}>
+          <Route path="/plan" element={<PlannerPage />} />
+          <Route path="/my-packages" element={<MyPackagesPage />} />
+          <Route path="/my-packages/:packageId" element={<SavedPackagePage />} />
+          <Route path="/summary" element={<SummaryPage />} />
           <Route path="/trips" element={<TripsPage />} />
           <Route path="/trips/:tripId" element={<TripPlannerPage />} />
           <Route path="/trips/:tripId/print" element={<TripPrintPage />} />
@@ -93,6 +104,7 @@ export function AppRoutes() {
           <Route path="packages" element={<AdminPackagesPage />} />
           <Route path="activities" element={<AdminActivitiesPage />} />
           <Route path="reviews" element={<AdminReviewsPage />} />
+          <Route path="slides" element={<AdminSlidesPage />} />
         </Route>
       </Route>
     </Routes>

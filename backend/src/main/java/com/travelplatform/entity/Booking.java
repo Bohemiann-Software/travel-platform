@@ -37,7 +37,8 @@ public class Booking extends BaseEntity {
     @Column(name = "booking_number", length = 20, nullable = false, unique = true)
     private String bookingNumber;
 
-    @Column(name = "user_id", nullable = false)
+    /** Null after the account was deleted by an administrator; the booking is kept for the records. */
+    @Column(name = "user_id")
     private Long userId;
 
     @Enumerated(EnumType.STRING)
@@ -90,6 +91,10 @@ public class Booking extends BaseEntity {
 
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
+
+    /** Why a booking is EXPIRED: PAYMENT_TIME_EXPIRED, FLIGHT_UNAVAILABLE or HOTEL_UNAVAILABLE. Null otherwise. */
+    @Column(name = "status_reason", length = 30)
+    private String statusReason;
 
     @Version
     @Column(name = "version", nullable = false)

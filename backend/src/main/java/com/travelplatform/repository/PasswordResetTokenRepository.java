@@ -15,6 +15,10 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
 
     Optional<PasswordResetToken> findByTokenHash(String tokenHash);
 
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from PasswordResetToken t where t.userId = :userId")
+    int deleteByUser(@Param("userId") Long userId);
+
     /** Marks any previous unused tokens for the user as used when a newer reset is requested. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE PasswordResetToken t SET t.usedAt = :now WHERE t.userId = :userId AND t.usedAt IS NULL")

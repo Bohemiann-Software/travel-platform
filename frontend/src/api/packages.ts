@@ -12,6 +12,29 @@ export interface PackageHotel {
   name?: string | null
   nights: number
   displayOrder?: number
+  /** Where the stop is and when; set by the admin, empty for a stop that should not be drawn on the map. */
+  latitude?: number | null
+  longitude?: number | null
+  /** "HH:mm" */
+  startTime?: string | null
+  /** What the admin says about this stay in this package, and its photo addresses. */
+  description?: string | null
+  photoUrls?: string[] | null
+  /** The hotel's own page and basics; filled by the backend, ignored when sent. */
+  source?: string | null
+  externalId?: string | null
+  city?: string | null
+  countryCode?: string | null
+  address?: string | null
+  stars?: number | null
+  mainPhotoUrl?: string | null
+}
+
+/** What the admin wrote about one day of a package. */
+export interface PackageDay {
+  dayNumber: number
+  title?: string | null
+  body?: string | null
 }
 
 export interface PackageActivity {
@@ -24,6 +47,10 @@ export interface PackageActivity {
   price?: number | null
   currency?: string | null
   displayOrder?: number
+  latitude?: number | null
+  longitude?: number | null
+  startTime?: string | null
+  photoUrls?: string[] | null
 }
 
 export interface PackageDeparture {
@@ -52,10 +79,13 @@ export interface PackageResponse {
   title: string
   destination: string
   description?: string | null
+  coverImageUrl?: string | null
   durationDays: number
   pricePerPerson: number
   currency: string
   flightOrigin?: string | null
+  /** Two-letter code of the country the first flight starts in, when its airport is known. */
+  originCountryCode?: string | null
   flightDestination?: string | null
   airline?: string | null
   flights?: PackageFlight[] | null
@@ -63,12 +93,22 @@ export interface PackageResponse {
   ourRating?: ReviewRating | null
   hotels?: PackageHotel[] | null
   activities?: PackageActivity[] | null
+  days?: PackageDay[] | null
+  /** The admin put it on the opening page. */
+  featured?: boolean
+  /**
+   * A package with a discount above zero is shown in its own row above the other packages on the opening page.
+   * `pricePerPerson` is already the price after the discount; `originalPricePerPerson` is the price before it.
+   */
+  discountPercent?: number | null
+  originalPricePerPerson?: number | null
 }
 
 export interface PackageRequest {
   title: string
   destination: string
   description?: string | null
+  coverImageUrl?: string | null
   durationDays: number
   pricePerPerson: number
   currency: string
@@ -79,6 +119,10 @@ export interface PackageRequest {
   departures: PackageDeparture[]
   hotels?: PackageHotel[] | null
   activities?: PackageActivity[] | null
+  days?: PackageDay[] | null
+  featured?: boolean
+  /** 1 to 90; the price already has it taken off. */
+  discountPercent?: number | null
 }
 
 export type PackageItineraryEntry =

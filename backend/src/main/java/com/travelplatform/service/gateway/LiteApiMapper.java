@@ -253,7 +253,9 @@ class LiteApiMapper {
                 meta == null ? null : meta.mainPhoto(),
                 meta == null ? null : meta.thumbnail(),
                 Set.of(),
-                room);
+                room,
+                meta == null ? null : meta.latitude(),
+                meta == null ? null : meta.longitude());
     }
 
     private static String captionOf(Image image) {

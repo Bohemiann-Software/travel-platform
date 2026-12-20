@@ -135,6 +135,7 @@ public class TripService {
                 .title(normalizeOptionalText(request.getTitle()))
                 .startTime(request.getStartTime())
                 .notes(request.getNotes())
+                .bookingDraft(request.getBookingDraft())
                 .position((short) day.getItems().size())
                 .build();
 
@@ -172,6 +173,9 @@ public class TripService {
         item.setTitle(normalizeOptionalText(request.getTitle()));
         item.setStartTime(request.getStartTime());
         item.setNotes(request.getNotes());
+        if (request.getBookingDraft() != null) {
+            item.setBookingDraft(request.getBookingDraft());
+        }
 
         return itineraryMapper.toResponse(item);
     }

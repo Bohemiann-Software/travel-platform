@@ -18,6 +18,7 @@ import {
   bookingGroup,
   bookingSubtitle,
   bookingTitle,
+  expiredReason,
   formatDate,
   isPayable,
   reviewPath,
@@ -28,7 +29,7 @@ const FILTERS = [
   { value: 'all', label: 'All' },
   { value: 'upcoming', label: 'Upcoming' },
   { value: 'past', label: 'Past' },
-  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'cancelled', label: 'Cancelled and expired' },
 ]
 
 /** My bookings (design flow screen 15, FR-24, FR-25). */
@@ -99,7 +100,12 @@ export function BookingsPage() {
     {
       key: 'status',
       header: 'Status',
-      render: (booking) => <StatusBadge domain="booking" value={booking.status} />,
+      render: (booking) => (
+        <>
+          <StatusBadge domain="booking" value={booking.status} />
+          {expiredReason(booking) ? <small className="booking-reason">{expiredReason(booking)}</small> : null}
+        </>
+      ),
     },
     {
       key: 'amount',
@@ -138,7 +144,7 @@ export function BookingsPage() {
   ]
 
   return (
-    <>
+    <div className="bookings-page">
       {header}
       <SegmentedTabs
         label="Filter bookings"
@@ -154,6 +160,6 @@ export function BookingsPage() {
         emptyTitle="No bookings in this group"
       />
       <CancelBookingDialog booking={toCancel} onClose={closeDialog} onDone={afterCancel} />
-    </>
+    </div>
   )
 }

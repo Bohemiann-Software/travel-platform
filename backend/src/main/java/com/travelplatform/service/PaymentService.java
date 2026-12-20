@@ -30,6 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -48,6 +49,12 @@ public class PaymentService {
     private final BookingService bookingService;
     private final TransactionTemplate transactionTemplate;
     private final RefundService refundService;
+
+    /** Optional: without it (a plain unit test) payments start without the availability re-check. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private BookingAvailabilityChecker availabilityChecker;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private BookingTransitioner availabilityTransitioner;
 
     /**
      * What the traveler's browser is told after the callback. {@code result} is {@code success},
@@ -75,6 +82,15 @@ public class PaymentService {
         Instant now = Instant.now(clock);
         if (booking.getStatus() != BookingStatus.PENDING_PAYMENT || !booking.getExpiresAt().isAfter(now)) {
             throw new InvalidBookingStateException("Only bookings waiting for payment can be paid");
+        }
+
+        if (availabilityChecker != null && availabilityTransitioner != null) {
+            Optional<String> gone = availabilityChecker.unavailableReason(booking);
+            if (gone.isPresent()) {
+                availabilityTransitioner.apply(booking.getId(), BookingStatus.EXPIRED, gone.get());
+                throw new InvalidBookingStateException(
+                        "This booking can no longer be paid: the flight is not available any more");
+            }
         }
 
         User user = userRepository.findById(userId)

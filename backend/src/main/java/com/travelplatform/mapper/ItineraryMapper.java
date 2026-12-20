@@ -49,6 +49,7 @@ public class ItineraryMapper {
                 .title(item.getTitle())
                 .startTime(item.getStartTime())
                 .notes(item.getNotes())
+                .bookingDraft(item.getBookingDraft())
                 .position(item.getPosition())
                 .build();
     }

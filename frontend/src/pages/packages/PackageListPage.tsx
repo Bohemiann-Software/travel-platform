@@ -1,24 +1,27 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  Button,
+  DateInput,
   EmptyState,
   ErrorMessage,
-  FormField,
   Input,
-  PageHeader,
-  PriceTag,
   RatingSummary,
+  Select,
   Skeleton,
-  Table,
+  SortSelect,
 } from '../../components'
-import type { TableColumn } from '../../components'
+import { destinationCode, destinationPhoto } from '../landing/landing-content'
+import { PackagePrice } from './PackagePrice'
+import { SuggestInput } from './SuggestInput'
+import { cityOptions, countryOf, countryOptions, destinationMatches } from './destinations'
 import {
   getPackageItinerary,
   searchPackages,
   type PackageResponse,
 } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
+import { originCountries, readOriginCountry, writeOriginCountry } from '../../lib/origin-country'
+import { assetUrl } from '../../lib/assets'
 
 function packageNights(packageItem: PackageResponse): number {
   if (packageItem.hotels && packageItem.hotels.length > 0) {
@@ -51,140 +54,403 @@ function packageIncludes(packageItem: PackageResponse): string {
   return includes.length > 0 ? includes.join(' · ') : 'Package details'
 }
 
-export function PackageListPage() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const searchKey = searchParams.toString()
-  const destination = searchParams.get('destination') ?? ''
-  const keyword = searchParams.get('keyword') ?? ''
+type SortKey = 'recommended' | 'price-asc' | 'price-desc' | 'rating' | 'departure' | 'nights-asc' | 'nights-desc' | 'seats' | 'destination'
 
-  const packages = useAsync(
-    () =>
-      searchPackages({
-        destination: destination || undefined,
-        keyword: keyword || undefined,
-      }),
-    [searchKey],
-  )
+const SORT_OPTIONS: Array<{ value: SortKey; label: string }> = [
+  { value: 'recommended', label: 'Recommended' },
+  { value: 'price-asc', label: 'Price: low to high' },
+  { value: 'price-desc', label: 'Price: high to low' },
+  { value: 'rating', label: 'Best rated' },
+  { value: 'departure', label: 'Earliest departure' },
+  { value: 'nights-asc', label: 'Nights: fewest first' },
+  { value: 'nights-desc', label: 'Nights: most first' },
+  { value: 'seats', label: 'Most seats left' },
+  { value: 'destination', label: 'Destination A to Z' },
+]
 
-  const columns = useMemo<TableColumn<PackageResponse>[]>(
-    () => [
-      {
-        key: 'package',
-        header: 'Package',
-        render: (packageItem) => (
-          <>
-            <Link to={`/packages/${packageItem.id}`}>{packageItem.title}</Link>
-            <span className="stay-row__per">{packageItem.destination}</span>
-          </>
-        ),
-      },
-      {
-        key: 'includes',
-        header: 'Includes',
-        render: packageIncludes,
-      },
-      {
-        key: 'nights',
-        header: 'Nights',
-        render: (packageItem) => `${packageNights(packageItem)} nights`,
-      },
-      {
-        key: 'rating',
-        header: 'Rating',
-        render: (packageItem) => (
-          <RatingSummary
-            average={packageItem.ourRating?.average ?? null}
-            count={packageItem.ourRating?.count}
-          />
-        ),
-      },
-      {
-        key: 'price',
-        header: 'From',
-        render: (packageItem) => (
-          <PriceTag
-            amount={packageItem.pricePerPerson}
-            currency={packageItem.currency}
-            unit="per person"
-          />
-        ),
-      },
-      {
-        key: 'view',
-        header: '',
-        render: (packageItem) => (
-          <Link to={`/packages/${packageItem.id}`} aria-label={`View ${packageItem.title}`}>
-            View
-          </Link>
-        ),
-      },
-    ],
-    [],
-  )
+/** The first departure that has not left yet, as a date text "2026-12-24"; null when none is set. */
+function nextDeparture(packageItem: PackageResponse): string | null {
+  const today = new Date().toISOString().slice(0, 10)
+  const dates = (packageItem.departures ?? [])
+    .map((departure) => departure.departureDate)
+    .filter((date) => date >= today)
+    .sort()
+  return dates[0] ?? null
+}
 
-  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const formData = new FormData(event.currentTarget)
-    const nextDestination = String(formData.get('destination') ?? '').trim()
-    const nextKeyword = String(formData.get('keyword') ?? '').trim()
-    const nextParams = new URLSearchParams()
-    if (nextDestination) nextParams.set('destination', nextDestination)
-    if (nextKeyword) nextParams.set('keyword', nextKeyword)
-    setSearchParams(nextParams)
+function seatsLeft(packageItem: PackageResponse): number | null {
+  const today = new Date().toISOString().slice(0, 10)
+  const open = (packageItem.departures ?? []).filter((departure) => departure.departureDate >= today)
+  if (open.length === 0) return null
+  return open.reduce((total, departure) => total + (departure.remainingCapacity ?? departure.capacity), 0)
+}
+
+function sortPackages(items: PackageResponse[], key: SortKey): PackageResponse[] {
+  const copy = [...items]
+  // a missing value goes to the end whichever way the list is sorted
+  const byNumber = (value: (item: PackageResponse) => number | null, direction: 1 | -1) =>
+    copy.sort((first, second) => {
+      const a = value(first)
+      const b = value(second)
+      if (a === null && b === null) return 0
+      if (a === null) return 1
+      if (b === null) return -1
+      return (a - b) * direction
+    })
+  switch (key) {
+    case 'price-asc':
+      return byNumber((item) => item.pricePerPerson, 1)
+    case 'price-desc':
+      return byNumber((item) => item.pricePerPerson, -1)
+    case 'rating':
+      return byNumber((item) => item.ourRating?.average ?? null, -1)
+    case 'nights-asc':
+      return byNumber(packageNights, 1)
+    case 'nights-desc':
+      return byNumber(packageNights, -1)
+    case 'seats':
+      return byNumber(seatsLeft, -1)
+    case 'departure':
+      return copy.sort((first, second) => {
+        const a = nextDeparture(first)
+        const b = nextDeparture(second)
+        if (a === b) return 0
+        if (a === null) return 1
+        if (b === null) return -1
+        return a < b ? -1 : 1
+      })
+    case 'destination':
+      return copy.sort((first, second) => first.destination.localeCompare(second.destination))
+    default:
+      return copy
   }
+}
+
+/** What the filter rail holds; every value is text so an empty box means "no limit". */
+interface PackageFilters {
+  /** The country the package starts in (a two-letter code). */
+  from: string
+  country: string
+  city: string
+  maxPrice: string
+  minNights: string
+  maxNights: string
+  departFrom: string
+  departTo: string
+  minRating: string
+  travellers: string
+}
+
+const NO_FILTERS: PackageFilters = {
+  from: '',
+  country: '',
+  city: '',
+  maxPrice: '',
+  minNights: '',
+  maxNights: '',
+  departFrom: '',
+  departTo: '',
+  minRating: '',
+  travellers: '',
+}
+
+const RATING_OPTIONS = [
+  { value: '3', label: '3 and up' },
+  { value: '4', label: '4 and up' },
+  { value: '4.5', label: '4.5 and up' },
+]
+
+function filterPackages(items: PackageResponse[], filters: PackageFilters): PackageResponse[] {
+  const today = new Date().toISOString().slice(0, 10)
+  const number = (value: string) => (value.trim() === '' ? null : Number(value))
+  const maxPrice = number(filters.maxPrice)
+  const minNights = number(filters.minNights)
+  const maxNights = number(filters.maxNights)
+  const minRating = number(filters.minRating)
+  const travellers = number(filters.travellers)
+
+  return items.filter((item) => {
+    if (filters.from && item.originCountryCode?.toUpperCase() !== filters.from.toUpperCase()) return false
+    if (!destinationMatches(item.destination, filters.country, filters.city)) return false
+    if (maxPrice !== null && item.pricePerPerson > maxPrice) return false
+    const nights = packageNights(item)
+    if (minNights !== null && nights < minNights) return false
+    if (maxNights !== null && nights > maxNights) return false
+    if (minRating !== null && (item.ourRating?.average ?? 0) < minRating) return false
+    // a departure counts when it has not left, falls in the dates asked for and has room for the party
+    if (filters.departFrom || filters.departTo || travellers !== null) {
+      const fits = (item.departures ?? []).some(
+        (departure) =>
+          departure.departureDate >= today &&
+          (!filters.departFrom || departure.departureDate >= filters.departFrom) &&
+          (!filters.departTo || departure.departureDate <= filters.departTo) &&
+          (travellers === null || (departure.remainingCapacity ?? departure.capacity) >= travellers),
+      )
+      if (!fits) return false
+    }
+    return true
+  })
+}
+
+function PackageCard({ packageItem }: { packageItem: PackageResponse }) {
+  const photo = packageItem.coverImageUrl ? assetUrl(packageItem.coverImageUrl) : destinationPhoto(packageItem.destination)
+  const departure = nextDeparture(packageItem)
+  const seats = seatsLeft(packageItem)
+  const nights = packageNights(packageItem)
+  const country = countryOf(packageItem.destination)
+  const discount = packageItem.discountPercent && packageItem.discountPercent > 0 ? packageItem.discountPercent : null
+  const rating = packageItem.ourRating?.count ? packageItem.ourRating : null
+  return (
+    <li className="pkg">
+      <div className="pkg__media">
+        {photo ? (
+          <img className="pkg__photo" src={photo} alt="" />
+        ) : (
+          <span className="pkg__tile" aria-hidden="true">
+            {destinationCode(packageItem.destination)}
+          </span>
+        )}
+        <span className="pkg__tags">
+          <span className="pkg__tag">{`${nights} nights`}</span>
+          {discount ? <span className="pkg__tag pkg__tag--deal">{discount}% off</span> : null}
+        </span>
+      </div>
+      <div className="pkg__body">
+        <div className="pkg__top">
+          <div>
+            <h3 className="pkg__title">
+              <Link to={`/packages/${packageItem.id}`}>{packageItem.title}</Link>
+            </h3>
+            <p className="pkg__where">{country ? `${packageItem.destination} · ${country}` : packageItem.destination}</p>
+          </div>
+          <PackagePrice packageItem={packageItem} />
+        </div>
+        <p className="pkg__includes">{packageIncludes(packageItem)}</p>
+        <dl className="pkg__facts">
+          <div>
+            <dt>Next departure</dt>
+            <dd>{departure ?? 'To be announced'}</dd>
+          </div>
+          <div>
+            <dt>Seats left</dt>
+            <dd>{seats ?? '–'}</dd>
+          </div>
+          {rating ? (
+            <div className="pkg__rating">
+              <RatingSummary average={rating.average} count={rating.count} />
+            </div>
+          ) : null}
+          <span className="pkg__go" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+        </dl>
+      </div>
+    </li>
+  )
+}
+
+export function PackageListPage() {
+  const [searchParams] = useSearchParams()
+  // a link such as /packages?destination=Lisbon opens the list with the box filled in
+  const [filters, setFilters] = useState<PackageFilters>(() => ({
+    ...NO_FILTERS,
+    from: readOriginCountry(),
+    city: searchParams.get('destination') ?? '',
+  }))
+  const changeFilter = (patch: Partial<PackageFilters>) => {
+    // the start country is the same choice as on the home page
+    if (patch.from !== undefined) writeOriginCountry(patch.from)
+    setFilters((current) => ({ ...current, ...patch }))
+  }
+  const [sort, setSort] = useState<SortKey>('recommended')
+
+  // every package is loaded once and the filters work on that list, so the suggestions and the count stay in step
+  const packages = useAsync(() => searchPackages(), [])
+
+  const destinations = (packages.data ?? []).map((item) => item.destination)
+  const countries = countryOptions(destinations, '')
+
+  const shown = useMemo(
+    () => sortPackages(filterPackages(packages.data ?? [], filters), sort),
+    [packages.data, filters, sort],
+  )
 
   return (
-    <>
-      <PageHeader
-        title="Travel packages"
-        subtitle="Flights, stays and activities sold together. Prices are per person."
-      />
-
-      <form key={searchKey} className="search-bar" onSubmit={submitSearch}>
-        <div className="search-bar__fields">
-          <FormField id="package-destination" label="Destination">
-            <Input
-              id="package-destination"
-              name="destination"
-              defaultValue={destination}
-              placeholder="Anywhere"
-            />
-          </FormField>
-          <FormField id="package-keyword" label="Search packages">
-            <Input
-              id="package-keyword"
-              name="keyword"
-              defaultValue={keyword}
-              placeholder="Package name or destination"
-            />
-          </FormField>
-          <Button type="submit">Show packages</Button>
+    <div className="packages-page">
+      <header className="packages-head">
+        <div>
+          <h1>Travel packages</h1>
+          <p className="page-header__subtitle">Flights, stays and activities sold together. Prices are per person.</p>
         </div>
-      </form>
+        <p className="packages-count" role="status" aria-live="polite">
+          {packages.loading ? 'Loading packages…' : `${shown.length} packages`}
+        </p>
+      </header>
 
-      <p className="result-meta" role="status" aria-live="polite">
-        {packages.loading
-          ? 'Loading packages…'
-          : `${packages.data?.length ?? 0} packages`}
-      </p>
+      <div className="packages-bar" role="search" aria-label="Filter the packages">
+        <div className="packages-bar__cell">
+          <label htmlFor="filter-from">Starting from</label>
+          <Select
+            id="filter-from"
+            value={filters.from}
+            placeholder="Any country"
+            options={originCountries(packages.data ?? []).map((option) => ({ value: option.code, label: option.name }))}
+            onChange={(event) => changeFilter({ from: event.target.value })}
+          />
+        </div>
+        <div className="packages-bar__cell">
+          <label htmlFor="filter-country">Country</label>
+          <SuggestInput
+            id="filter-country"
+            value={filters.country}
+            options={countryOptions(destinations, filters.country)}
+            placeholder="Any country"
+            onChange={(country) => changeFilter({ country })}
+          />
+        </div>
+        <div className="packages-bar__cell">
+          <label htmlFor="filter-city">City</label>
+          <SuggestInput
+            id="filter-city"
+            value={filters.city}
+            options={cityOptions(destinations, filters.country, filters.city)}
+            placeholder="Any city"
+            onChange={(city) =>
+              // choosing a city also fills in its country
+              changeFilter({ city, country: countryOf(city) ?? filters.country })
+            }
+          />
+        </div>
+        <div className="packages-bar__cell">
+          <label htmlFor="filter-price">Max price</label>
+          <Input
+            id="filter-price"
+            type="number"
+            min={0}
+            inputMode="numeric"
+            placeholder="No limit"
+            value={filters.maxPrice}
+            onChange={(event) => changeFilter({ maxPrice: event.target.value })}
+          />
+        </div>
+        <div className="packages-bar__cell packages-bar__cell--pair">
+          <span className="packages-bar__label">Departs</span>
+          <div>
+            <DateInput
+              aria-label="Departs from"
+              value={filters.departFrom}
+              onChange={(event) => changeFilter({ departFrom: event.target.value })}
+            />
+            <DateInput
+              aria-label="Departs until"
+              value={filters.departTo}
+              onChange={(event) => changeFilter({ departTo: event.target.value })}
+            />
+          </div>
+        </div>
+        <div className="packages-bar__cell packages-bar__cell--pair">
+          <span className="packages-bar__label">Nights</span>
+          <div>
+            <Input
+              type="number"
+              min={0}
+              inputMode="numeric"
+              placeholder="From"
+              aria-label="Fewest nights"
+              value={filters.minNights}
+              onChange={(event) => changeFilter({ minNights: event.target.value })}
+            />
+            <Input
+              type="number"
+              min={0}
+              inputMode="numeric"
+              placeholder="To"
+              aria-label="Most nights"
+              value={filters.maxNights}
+              onChange={(event) => changeFilter({ maxNights: event.target.value })}
+            />
+          </div>
+        </div>
+        <div className="packages-bar__cell">
+          <label htmlFor="filter-travellers">Travellers</label>
+          <Input
+            id="filter-travellers"
+            type="number"
+            min={1}
+            inputMode="numeric"
+            placeholder="Any"
+            value={filters.travellers}
+            onChange={(event) => changeFilter({ travellers: event.target.value })}
+          />
+        </div>
+        <button type="button" className="packages-bar__clear" onClick={() => {
+            writeOriginCountry('')
+            setFilters(NO_FILTERS)
+          }}>
+          Clear all
+        </button>
+      </div>
+
+      <div className="packages-chips">
+        <div className="packages-chips__list" role="group" aria-label="Countries">
+          <button
+            type="button"
+            className="packages-chip"
+            aria-pressed={filters.country === ''}
+            onClick={() => changeFilter({ country: '', city: '' })}
+          >
+            All
+          </button>
+          {countries.map((country) => (
+            <button
+              key={country}
+              type="button"
+              className="packages-chip"
+              aria-pressed={filters.country === country}
+              onClick={() => changeFilter({ country, city: '' })}
+            >
+              {country}
+            </button>
+          ))}
+        </div>
+        <div className="packages-chips__tools">
+          <label className="choice" htmlFor="filter-rating">
+            <span>Our rating</span>
+            <Select
+              id="filter-rating"
+              value={filters.minRating}
+              options={RATING_OPTIONS}
+              placeholder="Any"
+              onChange={(event) => changeFilter({ minRating: event.target.value })}
+            />
+          </label>
+          <SortSelect
+            id="package-sort"
+            value={sort}
+            options={SORT_OPTIONS}
+            onChange={(value) => setSort(value as SortKey)}
+          />
+        </div>
+      </div>
 
       {packages.error ? (
         <ErrorMessage message={packages.error} onRetry={packages.reload} />
       ) : packages.loading ? (
         <Skeleton lines={6} height={18} />
-      ) : packages.data && packages.data.length > 0 ? (
-        <Table
-          columns={columns}
-          rows={packages.data}
-          keyOf={(packageItem) => packageItem.id}
-          caption="Available travel packages"
-        />
+      ) : shown.length > 0 ? (
+        <ul className="package-grid" aria-label="Available travel packages">
+          {shown.map((packageItem) => (
+            <PackageCard key={packageItem.id} packageItem={packageItem} />
+          ))}
+        </ul>
       ) : (
         <EmptyState
           title="No packages match this search"
-          description="Try another destination or search term."
+          description="Try another destination, or clear the filters."
         />
       )}
-    </>
+    </div>
   )
 }

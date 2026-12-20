@@ -14,6 +14,11 @@ export interface BookingSnapshot {
   source?: string
   externalId?: string
   roomName?: string
+  /** Where the hotel is, kept when it was booked so the booking page can show it on a map. */
+  latitude?: number
+  longitude?: number
+  address?: string
+  countryCode?: string
   boardType?: string
   rooms?: number
   nights?: number
@@ -21,6 +26,10 @@ export interface BookingSnapshot {
   refundable?: boolean
   fallbackData?: boolean
   freeCancellationUntil?: string | null
+  /** A flight: how it is named and what it flies. */
+  flightName?: string
+  route?: string
+  flightNumbers?: string
 }
 
 export interface Booking {
@@ -39,6 +48,8 @@ export interface Booking {
   snapshotDetails: BookingSnapshot | null
   expiresAt: string
   cancelledAt: string | null
+  /** Why it expired: PAYMENT_TIME_EXPIRED, FLIGHT_UNAVAILABLE or HOTEL_UNAVAILABLE. */
+  statusReason?: string | null
   createdAt: string
 }
 

@@ -2579,6 +2579,11 @@ components:
         description:
           type: string
           nullable: true
+        coverImageUrl:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: Uploaded picture path or HTTP(S) image URL for the package cover.
         durationDays:
           type: integer
           minimum: 1
@@ -2722,6 +2727,10 @@ components:
         description:
           type: string
           nullable: true
+        coverImageUrl:
+          type: string
+          nullable: true
+          description: Uploaded picture path or HTTP(S) image URL for the package cover.
         durationDays:
           type: integer
         pricePerPerson:

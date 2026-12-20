@@ -63,6 +63,8 @@ public class SecurityConfig {
                                 "/h2-console/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/packages", "/api/v1/packages/**").permitAll()
+                        // the pictures the admin uploaded, and the slides of the opening page
+                        .requestMatchers(HttpMethod.GET, "/uploads/**", "/api/v1/landing/slides").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

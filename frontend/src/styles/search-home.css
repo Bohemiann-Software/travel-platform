@@ -1,0 +1,246 @@
+/* The search page: five ways to plan a trip. */
+.search-home__title {
+  margin: var(--space-4) 0 var(--space-1);
+  line-height: 0.95;
+}
+
+.search-home__lead {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+}
+
+.search-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.search-option {
+  grid-column: span 2;
+}
+
+.search-option--own,
+.search-option--existing {
+  grid-column: span 3;
+}
+
+.search-option__link {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+  min-height: 18rem;
+  padding: 26px;
+  border-radius: 32px;
+  box-shadow: 0 8px 24px rgba(42, 15, 46, 0.1);
+  color: var(--color-text-strong);
+  text-decoration: none;
+  background: #fff;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.search-option__link:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(42, 15, 46, 0.16);
+}
+
+.search-option__icon {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary);
+  color: var(--color-yellow, #ffdd23);
+}
+
+.search-option__pair {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.search-option__title {
+  position: relative;
+  z-index: 1;
+  margin: 14px 0 8px;
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 2.9rem;
+  line-height: 1;
+}
+
+.search-option__text {
+  position: relative;
+  max-width: 19rem;
+}
+
+.search-option__flow {
+  position: relative;
+  margin-top: auto;
+  padding: 16px 64px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.search-option__step-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.search-option__step {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--color-bg);
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+}
+
+.search-option__go {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-yellow, #ffdd23);
+  color: var(--color-primary);
+}
+
+.search-option__tag {
+  position: absolute;
+  z-index: 1;
+  top: 20px;
+  right: 20px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--color-yellow, #ffdd23);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* hotel only: coral icon tile and ring */
+.search-option--hotel .search-option__icon {
+  background: var(--color-coral);
+  color: var(--color-primary);
+}
+
+.search-option--hotel .search-option__go {
+  background: var(--color-coral);
+}
+
+/* flight and hotel: the dark card */
+.search-option--both .search-option__link {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.search-option--both .search-option__link::after {
+  content: '';
+  position: absolute;
+  right: -80px;
+  top: -80px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: var(--color-purple, #6e1a72);
+  opacity: 0.8;
+}
+
+.search-option--both .search-option__icon {
+  background: var(--color-yellow, #ffdd23);
+  color: var(--color-primary);
+}
+
+.search-option--both .search-option__text {
+  color: #e4d3e6;
+}
+
+.search-option--both .search-option__step {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* make your own package: coral card */
+.search-option--own .search-option__link {
+  background: var(--color-coral);
+}
+
+.search-option--own .search-option__step {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.search-option--own .search-option__go {
+  background: var(--color-primary);
+  color: var(--color-coral);
+}
+
+/* choose an existing package: yellow card */
+.search-option--existing .search-option__link {
+  background: var(--color-yellow, #ffdd23);
+}
+
+.search-option--existing .search-option__link::after {
+  content: '';
+  position: absolute;
+  right: -90px;
+  top: -90px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: var(--color-coral);
+  opacity: 0.85;
+}
+
+.search-option--existing .search-option__step {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.search-option--existing .search-option__go {
+  background: var(--color-primary);
+  color: var(--color-yellow, #ffdd23);
+}
+
+@media (max-width: 960px) {
+  .search-option,
+  .search-option--own,
+  .search-option--existing {
+    grid-column: span 3;
+  }
+
+  .search-option--both {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 640px) {
+  .search-option,
+  .search-option--own,
+  .search-option--existing,
+  .search-option--both {
+    grid-column: span 6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-option__link {
+    transition: none;
+  }
+
+  .search-option__link:hover {
+    transform: none;
+  }
+}

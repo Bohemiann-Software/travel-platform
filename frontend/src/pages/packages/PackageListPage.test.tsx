@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -61,41 +61,102 @@ describe('PackageListPage', () => {
 
     renderPage()
 
-    const row = within(await screen.findByRole('row', { name: /Rome in four days/ }))
+    const row = within(await screen.findByRole('listitem'))
     expect(screen.getByRole('heading', { name: 'Travel packages' })).toBeInTheDocument()
-    expect(row.getByRole('link', { name: 'Rome in four days' })).toHaveAttribute(
-      'href',
-      '/packages/12',
-    )
-    expect(row.getByText('Rome')).toBeInTheDocument()
-    expect(row.getByRole('cell', { name: /Hotel #7/ }).textContent).toBe(
-      'Hotel #7 · Day 2 · Activity #9 · Flight IST → FCO · ITA Airways · Flight FCO → IST · ID 42',
-    )
-    expect(row.getByText(/IST → FCO/)).toBeInTheDocument()
-    expect(row.getByText(/FCO → IST · ID 42/)).toBeInTheDocument()
+    expect(row.getByRole('link', { name: 'Rome in four days' })).toHaveAttribute('href', '/packages/12')
+    expect(row.getByText('Rome · Italy')).toBeInTheDocument()
+    expect(row.getByText(/Hotel #7 · Day 2 · Activity #9 · Flight IST → FCO/)).toBeInTheDocument()
     expect(row.getByText('3 nights')).toBeInTheDocument()
     expect(row.getByText('4.5 / 5')).toBeInTheDocument()
     expect(row.getByText('our reviews (2)')).toBeInTheDocument()
     expect(row.getByText(/USD\s*612\.00/)).toBeInTheDocument()
   })
 
-  it('sends the destination and keyword search to the packages API', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse([packageItem()]))
-    vi.stubGlobal('fetch', fetchMock)
-    const user = userEvent.setup()
-
+  it('shows the package cover instead of the destination fallback', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([
+      packageItem({ destination: 'Unknown city', coverImageUrl: 'https://example.com/cover.jpg' }),
+    ])))
     renderPage()
-    await screen.findByRole('row', { name: /Rome in four days/ })
+    const row = within(await screen.findByRole('listitem'))
+    expect(row.getByRole('presentation')).toHaveAttribute('src', 'https://example.com/cover.jpg')
+    expect(row.queryByText('UNK')).not.toBeInTheDocument()
+  })
 
-    await user.type(screen.getByRole('textbox', { name: 'Destination' }), 'Rome')
-    await user.type(screen.getByRole('textbox', { name: 'Search packages' }), 'four days')
-    await user.click(screen.getByRole('button', { name: 'Show packages' }))
+  it('finds a city from the first letters and shows its country', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse([
+            packageItem({ id: 1, title: 'Bosphorus trip', destination: 'Istanbul' }),
+            packageItem({ id: 2, title: 'Pyramids trip', destination: 'Cairo' }),
+            packageItem({ id: 3, title: 'Cappadocia trip', destination: 'Cappadocia' }),
+          ]),
+        ),
+      ),
+    )
+    renderPage()
+    await screen.findByText('Bosphorus trip')
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
-    const url = new URL(fetchMock.mock.calls[1][0] as string)
-    expect(url.pathname).toMatch(/\/packages$/)
-    expect(url.searchParams.get('destination')).toBe('Rome')
-    expect(url.searchParams.get('keyword')).toBe('four days')
+    await user.type(screen.getByLabelText('City'), 'ist')
+    await user.click(await screen.findByRole('option', { name: 'Istanbul' }))
+    // choosing the city fills in its country
+    expect(screen.getByRole('combobox', { name: 'Country' })).toHaveValue('Türkiye')
+    expect(screen.queryByText('Pyramids trip')).not.toBeInTheDocument()
+
+    // a country alone means every city in it
+    await user.clear(screen.getByLabelText('City'))
+    expect(screen.getByText('Bosphorus trip')).toBeInTheDocument()
+    expect(screen.getByText('Cappadocia trip')).toBeInTheDocument()
+    expect(screen.queryByText('Pyramids trip')).not.toBeInTheDocument()
+
+    // empty boxes mean anywhere
+    await user.clear(screen.getByRole('combobox', { name: 'Country' }))
+    expect(screen.getByText('Pyramids trip')).toBeInTheDocument()
+  })
+
+  it('sorts the packages by price when asked', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse([
+            packageItem({ id: 1, title: 'Dear trip', pricePerPerson: 900 }),
+            packageItem({ id: 2, title: 'Cheap trip', pricePerPerson: 300 }),
+          ]),
+        ),
+      ),
+    )
+    renderPage()
+    await screen.findByText('Dear trip')
+    const titles = () => screen.getAllByRole('link').map((link) => link.textContent).filter((text) => /trip$/.test(text ?? ''))
+    expect(titles()).toEqual(['Dear trip', 'Cheap trip'])
+    await user.selectOptions(screen.getByLabelText('Sort by'), 'price-asc')
+    expect(titles()).toEqual(['Cheap trip', 'Dear trip'])
+  })
+
+  it('filters the packages by the highest price', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse([
+            packageItem({ id: 1, title: 'Dear trip', pricePerPerson: 900 }),
+            packageItem({ id: 2, title: 'Cheap trip', pricePerPerson: 300 }),
+          ]),
+        ),
+      ),
+    )
+    renderPage()
+    await screen.findByText('Dear trip')
+    await user.type(screen.getByLabelText('Max price'), '500')
+    expect(screen.queryByText('Dear trip')).not.toBeInTheDocument()
+    expect(screen.getByText('Cheap trip')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear all' }))
+    expect(screen.getByText('Dear trip')).toBeInTheDocument()
   })
 
   it('shows an empty state when no packages match', async () => {
@@ -104,6 +165,45 @@ describe('PackageListPage', () => {
     renderPage()
 
     expect(await screen.findByText('No packages match this search')).toBeInTheDocument()
+  })
+
+  it('filters by the country the package starts in and keeps the choice for other pages', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse([
+            packageItem({ id: 1, title: 'From Istanbul trip', originCountryCode: 'TR' }),
+            packageItem({ id: 2, title: 'From Paris trip', originCountryCode: 'FR' }),
+          ]),
+        ),
+      ),
+    )
+    renderPage()
+    await screen.findByText('From Istanbul trip')
+    await user.selectOptions(screen.getByLabelText('Starting from'), 'FR')
+    expect(screen.queryByText('From Istanbul trip')).not.toBeInTheDocument()
+    expect(screen.getByText('From Paris trip')).toBeInTheDocument()
+    expect(window.localStorage.getItem('travel-platform.origin-country')).toBe('FR')
+  })
+
+  it('opens with the start country chosen on the home page', async () => {
+    window.localStorage.setItem('travel-platform.origin-country', 'TR')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse([
+            packageItem({ id: 1, title: 'From Istanbul trip', originCountryCode: 'TR' }),
+            packageItem({ id: 2, title: 'From Paris trip', originCountryCode: 'FR' }),
+          ]),
+        ),
+      ),
+    )
+    renderPage()
+    expect(await screen.findByText('From Istanbul trip')).toBeInTheDocument()
+    expect(screen.queryByText('From Paris trip')).not.toBeInTheDocument()
   })
 
   it('offers a retry when loading packages fails', async () => {
@@ -119,6 +219,6 @@ describe('PackageListPage', () => {
     await screen.findByText(/could not be reached/i)
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByRole('row', { name: /Rome in four days/ })).toBeInTheDocument()
+    expect(await screen.findByRole('listitem')).toBeInTheDocument()
   })
 })

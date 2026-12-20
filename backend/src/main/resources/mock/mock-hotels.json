@@ -3,6 +3,8 @@
   "hotels": [
     {
       "externalId": "lpc9aef",
+      "latitude": 41.0396,
+      "longitude": 28.9418,
       "name": "Millennium Istanbul Golden Horn",
       "city": "Istanbul",
       "country": "TR",
@@ -49,6 +51,8 @@
     },
     {
       "externalId": "lp8a2f3",
+      "latitude": 40.9948,
+      "longitude": 28.9015,
       "name": "Radisson Blu Hotel Istanbul Ottomare",
       "city": "Istanbul",
       "country": "TR",
@@ -93,6 +97,8 @@
     },
     {
       "externalId": "lp3d8d2",
+      "latitude": 41.0007,
+      "longitude": 28.9786,
       "name": "Radisson Hotel Istanbul Sultanahmet",
       "city": "Istanbul",
       "country": "TR",
@@ -137,6 +143,8 @@
     },
     {
       "externalId": "lp6a1c2",
+      "latitude": 41.0535,
+      "longitude": 28.9873,
       "name": "Radisson Blu Hotel, Istanbul Sisli",
       "city": "Istanbul",
       "country": "TR",
@@ -183,6 +191,8 @@
     },
     {
       "externalId": "lp6c2c9",
+      "latitude": 40.8183,
+      "longitude": 29.3,
       "name": "Radisson Blu Hotel & Spa, Istanbul Tuzla",
       "city": "Istanbul",
       "country": "TR",
@@ -229,6 +239,8 @@
     },
     {
       "externalId": "mock-antalya-01",
+      "latitude": 36.857,
+      "longitude": 30.8,
       "name": "Lara Beach Resort & Spa",
       "city": "Antalya",
       "country": "TR",
@@ -275,6 +287,8 @@
     },
     {
       "externalId": "mock-antalya-02",
+      "latitude": 36.8847,
+      "longitude": 30.7058,
       "name": "Kaleici Boutique Hotel",
       "city": "Antalya",
       "country": "TR",
@@ -318,6 +332,8 @@
     },
     {
       "externalId": "mock-antalya-03",
+      "latitude": 36.878,
+      "longitude": 30.64,
       "name": "Konyaalti Park Hotel",
       "city": "Antalya",
       "country": "TR",
@@ -362,6 +378,8 @@
     },
     {
       "externalId": "mock-izmir-04",
+      "latitude": 38.435,
+      "longitude": 27.14,
       "name": "Alsancak Marina Hotel",
       "city": "Izmir",
       "country": "TR",
@@ -406,6 +424,8 @@
     },
     {
       "externalId": "mock-izmir-05",
+      "latitude": 38.419,
+      "longitude": 27.133,
       "name": "Kemeralti Old Town Inn",
       "city": "Izmir",
       "country": "TR",
@@ -449,6 +469,8 @@
     },
     {
       "externalId": "mock-ankara-06",
+      "latitude": 39.919,
+      "longitude": 32.854,
       "name": "Kizilay Business Hotel",
       "city": "Ankara",
       "country": "TR",
@@ -493,6 +515,8 @@
     },
     {
       "externalId": "mock-ankara-07",
+      "latitude": 39.902,
+      "longitude": 32.863,
       "name": "Cankaya Suites",
       "city": "Ankara",
       "country": "TR",
@@ -539,6 +563,8 @@
     },
     {
       "externalId": "mock-bodrum-08",
+      "latitude": 37.0344,
+      "longitude": 27.4305,
       "name": "Bodrum Bay Hotel",
       "city": "Bodrum",
       "country": "TR",
@@ -585,6 +611,8 @@
     },
     {
       "externalId": "mock-bodrum-09",
+      "latitude": 37.025,
+      "longitude": 27.4,
       "name": "Gumbet Garden Hotel",
       "city": "Bodrum",
       "country": "TR",
@@ -628,6 +656,8 @@
     },
     {
       "externalId": "mock-trabzon-10",
+      "latitude": 40.619,
+      "longitude": 40.624,
       "name": "Uzungol View Hotel",
       "city": "Trabzon",
       "country": "TR",
@@ -672,6 +702,8 @@
     },
     {
       "externalId": "mock-trabzon-11",
+      "latitude": 41.0027,
+      "longitude": 39.7195,
       "name": "Meydan City Hotel",
       "city": "Trabzon",
       "country": "TR",

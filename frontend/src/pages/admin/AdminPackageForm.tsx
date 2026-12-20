@@ -1,17 +1,22 @@
 import { useState } from 'react'
+import { adminApi, type Activity } from '../../api/admin'
+import { RouteMap } from '../../components/map/RouteMap'
+import { PictureUpload } from './PictureUpload'
 import {
   Button,
+  DateInput,
   EmptyState,
   ErrorMessage,
   FormField,
   Input,
+  NumberStepper,
   PageHeader,
+  Pagination,
   Skeleton,
   Textarea,
   useToast,
 } from '../../components'
 import {
-  getAdminHotelCatalog,
   searchHotels,
   storeHotelFromSearch,
   type HotelSearchQuery,
@@ -38,6 +43,9 @@ import type {
 } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
 import { AirportInput } from '../flights/AirportInput'
+import { PackageDays } from '../packages/PackageDays'
+import { defaultStay } from '../hotels/hotel-search-params'
+import { assetUrl } from '../../lib/assets'
 
 interface AdminPackageFormProps {
   packageId: number | null
@@ -50,12 +58,34 @@ interface HotelDraft {
   hotelName: string
   hotelCity: string
   searchCity: string
+  searchCheckIn: string
+  searchCheckOut: string
+  searchAdults: string
+  searchRooms: string
   nights: string
+  latitude: string
+  longitude: string
+  startTime: string
+  description: string
+  /** One address on each line. */
+  photoUrls: string
 }
 
 interface ActivityDraft {
   activityId: string
+  /** The activity is written here and added to the catalogue when the package is saved. */
+  isNew: boolean
+  city: string
+  durationMinutes: string
+  price: string
   dayNumber: string
+  latitude: string
+  longitude: string
+  startTime: string
+  description: string
+  photoUrls: string
+  /** The name of the activity, when it is known (an activity that was saved before); only for the preview. */
+  name: string
 }
 
 interface FlightDraft {
@@ -90,11 +120,16 @@ interface PackageDraft {
   title: string
   destination: string
   description: string
+  coverImageUrl: string
   durationDays: string
   pricePerPerson: string
   currency: string
+  featured: boolean
+  discountPercent: string
   departures: DepartureDraft[]
   items: PackageItemDraft[]
+  /** What is written about each day, by day number. */
+  days: Record<number, { title: string; body: string }>
 }
 
 interface HotelSearchState {
@@ -103,6 +138,8 @@ interface HotelSearchState {
   error: string | null
   query: HotelSearchQuery | null
   results: HotelSummary[]
+  fallbackData?: boolean
+  totalPages?: number
 }
 
 interface FlightSearchState {
@@ -111,18 +148,27 @@ interface FlightSearchState {
   results: FlightSearchResult | null
 }
 
+const NEW_ACTIVITY = 'new'
+
 function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
   return {
     title: packageItem?.title ?? '',
     destination: packageItem?.destination ?? '',
     description: packageItem?.description ?? '',
+    coverImageUrl: packageItem?.coverImageUrl ?? '',
     durationDays: packageItem?.durationDays.toString() ?? '',
-    pricePerPerson: packageItem?.pricePerPerson.toString() ?? '',
+    // the form holds the price before the discount; the response gives the one after it
+    pricePerPerson: (packageItem?.originalPricePerPerson ?? packageItem?.pricePerPerson)?.toString() ?? '',
+    featured: packageItem?.featured ?? false,
+    discountPercent: packageItem?.discountPercent?.toString() ?? '',
     currency: packageItem?.currency ?? 'EUR',
     departures: (packageItem?.departures ?? []).map((departure) => ({
       departureDate: departure.departureDate,
       capacity: departure.capacity.toString(),
     })),
+    days: Object.fromEntries(
+      (packageItem?.days ?? []).map((day) => [day.dayNumber, { title: day.title ?? '', body: day.body ?? '' }]),
+    ),
     items: packageItem
       ? getPackageItinerary(packageItem).map((entry) => {
           if (entry.kind === 'flight') {
@@ -157,17 +203,162 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
               hotelName: entry.hotel.name ?? '',
               hotelCity: '',
               searchCity: packageItem.destination,
+              searchCheckIn: packageItem.departures?.[0]?.departureDate ?? defaultStay().checkIn,
+              searchCheckOut: addDays(packageItem.departures?.[0]?.departureDate ?? defaultStay().checkIn, entry.hotel.nights),
+              searchAdults: '2',
+              searchRooms: '1',
               nights: entry.hotel.nights.toString(),
+              latitude: entry.hotel.latitude?.toString() ?? '',
+              longitude: entry.hotel.longitude?.toString() ?? '',
+              startTime: entry.hotel.startTime?.slice(0, 5) ?? '',
+              description: entry.hotel.description ?? '',
+              photoUrls: (entry.hotel.photoUrls ?? []).join('\n'),
             }
           }
           return {
             kind: entry.kind,
             activityId: entry.activity.activityId.toString(),
+            isNew: false,
+            city: '',
+            durationMinutes: '',
+            price: '',
             dayNumber: entry.activity.dayNumber.toString(),
+            latitude: entry.activity.latitude?.toString() ?? '',
+            longitude: entry.activity.longitude?.toString() ?? '',
+            startTime: entry.activity.startTime?.slice(0, 5) ?? '',
+            description: entry.activity.description ?? '',
+            photoUrls: (entry.activity.photoUrls ?? []).join('\n'),
+            name: entry.activity.name ?? '',
           }
         })
       : [],
   }
+}
+
+function PlaceFields({
+  prefix,
+  kindLabel,
+  itemNumber,
+  item,
+  onChange,
+}: {
+  prefix: string
+  kindLabel: string
+  itemNumber: number
+  item: { latitude: string; longitude: string; startTime: string }
+  onChange: (field: 'latitude' | 'longitude' | 'startTime', value: string) => void
+}) {
+  const problem = placeProblem(item)
+  const [picking, setPicking] = useState(false)
+  const placed = item.latitude.trim() !== '' && item.longitude.trim() !== '' && !problem
+  const here = placed ? { lat: Number(item.latitude), lon: Number(item.longitude) } : null
+  return (
+    <>
+      <div className="admin-actions">
+        <Button variant="secondary" size="sm" onClick={() => setPicking((open) => !open)}>
+          {picking ? `Close the map ${itemNumber}` : `Pick ${kindLabel.toLowerCase()} ${itemNumber} on the map`}
+        </Button>
+      </div>
+      {picking ? (
+        <div className="admin-pick-map">
+          <p className="field__hint">Click the map where the place is. The latitude and longitude below are filled in.</p>
+          <RouteMap
+            pins={here ? [{ id: 'picked', label: `${kindLabel} ${itemNumber}`, lat: here.lat, lon: here.lon, tone: kindLabel === 'Hotel' ? 'hotel' : 'stop' }] : []}
+            arc={false}
+            center={{ ...(here ?? { lat: 41.0082, lon: 28.9784 }), zoom: here ? 14 : 4 }}
+            description={`Map to pick the place of ${kindLabel.toLowerCase()} ${itemNumber}`}
+            height={280}
+            onMapClick={(point) => {
+              onChange('latitude', point.lat.toFixed(5))
+              onChange('longitude', point.lon.toFixed(5))
+            }}
+          />
+        </div>
+      ) : null}
+      <FormField
+        id={`${prefix}-latitude`}
+        label={`${kindLabel} latitude ${itemNumber}`}
+        hint="Optional. In Google Maps, right-click the place and click the numbers to copy them."
+        error={problem ?? undefined}
+      >
+        <Input
+          id={`${prefix}-latitude`}
+          inputMode="decimal"
+          placeholder="41.0082"
+          value={item.latitude}
+          onChange={(event) => onChange('latitude', event.target.value)}
+        />
+      </FormField>
+      <FormField id={`${prefix}-longitude`} label={`${kindLabel} longitude ${itemNumber}`}>
+        <Input
+          id={`${prefix}-longitude`}
+          inputMode="decimal"
+          placeholder="28.9784"
+          value={item.longitude}
+          onChange={(event) => onChange('longitude', event.target.value)}
+        />
+      </FormField>
+      <FormField
+        id={`${prefix}-time`}
+        label={`${kindLabel} time ${itemNumber}`}
+        hint="Optional. The order above decides the numbers on the map, not the time."
+      >
+        <Input
+          id={`${prefix}-time`}
+          type="time"
+          value={item.startTime}
+          onChange={(event) => onChange('startTime', event.target.value)}
+        />
+      </FormField>
+    </>
+  )
+}
+
+/** What the traveller reads about a stay or an activity: a description, and photos by their addresses. */
+function ItemTextFields({
+  prefix,
+  label,
+  item,
+  onChange,
+}: {
+  prefix: string
+  label: string
+  item: { description: string; photoUrls: string }
+  onChange: (field: 'description' | 'photoUrls', value: string) => void
+}) {
+  const problem = photoProblem(item.photoUrls)
+  return (
+    <>
+      <FormField id={`${prefix}-description`} label={`${label} description`} hint="Optional. Shown on the day of the package.">
+        <Textarea
+          id={`${prefix}-description`}
+          rows={3}
+          maxLength={4000}
+          value={item.description}
+          onChange={(event) => onChange('description', event.target.value)}
+        />
+      </FormField>
+      <FormField
+        id={`${prefix}-photos`}
+        label={`${label} photos`}
+        hint="Optional. Upload pictures, or put an address (https://…) on each line; up to 12. The first one is shown first."
+        error={problem ?? undefined}
+      >
+        <Textarea
+          id={`${prefix}-photos`}
+          rows={3}
+          value={item.photoUrls}
+          onChange={(event) => onChange('photoUrls', event.target.value)}
+        />
+      </FormField>
+      <div className="admin-actions">
+        <PictureUpload
+          label={`Upload a photo for ${label}`}
+          onUploaded={(url) => onChange('photoUrls', [item.photoUrls.trim(), url].filter(Boolean).join('\n'))}
+        />
+      </div>
+    </>
+  )
 }
 
 function optionalText(value: string): string | null {
@@ -193,7 +384,82 @@ function addDays(date: string, days: number): string {
   return value.toISOString().slice(0, 10)
 }
 
-function buildPackageRequest(draft: PackageDraft): PackageRequest {
+/** The optional place and time of a stop; a stop needs both numbers or neither to be drawn on the map. */
+/** The description and the photo addresses (one on each line) of a stay or an activity. */
+function textsOf(item: { description: string; photoUrls: string }) {
+  const photoUrls = photoLines(item.photoUrls)
+  return { description: optionalText(item.description) ?? undefined, photoUrls: photoUrls.length > 0 ? photoUrls : undefined }
+}
+
+function photoLines(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+function photoProblem(text: string): string | null {
+  const lines = photoLines(text)
+  if (lines.length > 12) return 'Give 12 photos at most.'
+  return lines.some((line) => !/^(https?:\/\/|\/uploads\/)\S+$/.test(line)) ? 'Each photo must be an uploaded picture or an address that starts with http:// or https://.' : null
+}
+
+function placeOf(item: { latitude: string; longitude: string; startTime: string }) {
+  const hasPlace = item.latitude.trim() !== '' && item.longitude.trim() !== ''
+  return {
+    latitude: hasPlace ? Number(item.latitude) : null,
+    longitude: hasPlace ? Number(item.longitude) : null,
+    startTime: item.startTime.trim() || null,
+  }
+}
+
+function placeProblem(item: { latitude: string; longitude: string }): string | null {
+  const lat = item.latitude.trim()
+  const lon = item.longitude.trim()
+  if (lat === '' && lon === '') return null
+  if (lat === '' || lon === '') return 'Give both the latitude and the longitude, or leave both empty.'
+  const latitude = Number(lat)
+  const longitude = Number(lon)
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) return 'Latitude is a number from -90 to 90.'
+  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) return 'Longitude is a number from -180 to 180.'
+  return null
+}
+
+/** The package as the traveller will see it, built from what is in the form now, for the preview. */
+function previewOf(draft: PackageDraft): PackageResponse {
+  const request = buildPackageRequest(draft)
+  const names = new Map<string, string>()
+  for (const item of draft.items) {
+    if (item.kind === 'hotel') names.set(`h${item.hotelId}`, item.hotelName)
+    if (item.kind === 'activity') names.set(`a${item.isNew ? -(draft.items.indexOf(item) + 1) : item.activityId}`, item.name)
+  }
+  return {
+    id: 0,
+    title: request.title,
+    destination: request.destination,
+    durationDays: Number.isFinite(request.durationDays) && request.durationDays > 0 ? request.durationDays : 1,
+    pricePerPerson: Number.isFinite(request.pricePerPerson) ? request.pricePerPerson : 0,
+    currency: request.currency,
+    flights: request.flights,
+    hotels: (request.hotels ?? []).filter((hotel) => Number.isFinite(hotel.hotelId) && hotel.nights > 0).map((hotel) => ({
+      ...hotel,
+      name: names.get(`h${hotel.hotelId}`) || undefined,
+    })),
+    activities: (request.activities ?? []).filter((activity) => Number.isFinite(activity.activityId) && activity.dayNumber > 0).map((activity) => ({
+      ...activity,
+      name: names.get(`a${activity.activityId}`) || undefined,
+    })),
+    days: request.days,
+  }
+}
+
+/** The id of the activity of a row: the chosen one, the one just created, or (for the preview only) a stand-in. */
+function activityIdOf(item: ActivityDraft, index: number, created: Map<number, number>): number {
+  if (!item.isNew) return Number(item.activityId)
+  return created.get(index) ?? -(index + 1)
+}
+
+function buildPackageRequest(draft: PackageDraft, created: Map<number, number> = new Map()): PackageRequest {
   const flights: PackageFlight[] = draft.items.flatMap((item, displayOrder) =>
     item.kind === 'flight' &&
     (item.offerId.trim() || item.legacy || item.flightId.trim())
@@ -219,19 +485,24 @@ function buildPackageRequest(draft: PackageDraft): PackageRequest {
   }))
   const hotels: PackageHotel[] = draft.items.flatMap((item, displayOrder) =>
     item.kind === 'hotel'
-      ? [{ hotelId: Number(item.hotelId), nights: Number(item.nights), displayOrder }]
+      ? [{ hotelId: Number(item.hotelId), nights: Number(item.nights), displayOrder, ...placeOf(item), ...textsOf(item) }]
       : [],
   )
   const activities: PackageActivity[] = draft.items.flatMap((item, displayOrder) =>
     item.kind === 'activity'
-      ? [{ activityId: Number(item.activityId), dayNumber: Number(item.dayNumber), displayOrder }]
+      ? [{ activityId: activityIdOf(item, displayOrder, created), dayNumber: Number(item.dayNumber), displayOrder, ...placeOf(item), ...textsOf(item) }]
       : [],
   )
+
+  const dayTexts = Object.entries(draft.days)
+    .map(([day, text]) => ({ dayNumber: Number(day), title: optionalText(text.title), body: optionalText(text.body) }))
+    .filter((day) => (day.title || day.body) && day.dayNumber >= 1 && day.dayNumber <= Number(draft.durationDays))
 
   return {
     title: draft.title.trim(),
     destination: draft.destination.trim(),
     description: optionalText(draft.description),
+    coverImageUrl: optionalText(draft.coverImageUrl),
     durationDays: Number(draft.durationDays),
     pricePerPerson: Number(draft.pricePerPerson),
     currency: draft.currency,
@@ -242,6 +513,9 @@ function buildPackageRequest(draft: PackageDraft): PackageRequest {
     departures,
     hotels,
     activities,
+    days: dayTexts.length > 0 ? dayTexts : undefined,
+    featured: draft.featured || undefined,
+    discountPercent: draft.discountPercent.trim() ? Number(draft.discountPercent) : undefined,
   }
 }
 
@@ -317,15 +591,22 @@ function PackageEditor({
 }) {
   const [draft, setDraft] = useState(() => packageToDraft(initialPackage))
   const [saving, setSaving] = useState(false)
+  const [uploadingCover, setUploadingCover] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [hotelSearches, setHotelSearches] = useState<Record<number, HotelSearchState>>({})
   const [flightSearches, setFlightSearches] = useState<Record<number, FlightSearchState>>({})
-  const hotelCatalog = useAsync(getAdminHotelCatalog, [])
+  // the catalogue is only fetched once the package has an activity to choose
+  const hasActivity = draft.items.some((item) => item.kind === 'activity')
+  const activityCatalog = useAsync(
+    () => adminApi.activities(0).catch(() => ({ items: [] as Activity[], totalPages: 0 })),
+    [],
+    { enabled: hasActivity },
+  )
   const { showToast } = useToast()
   const isEditing = packageId !== null
 
   const setField = (
-    field: keyof Omit<PackageDraft, 'departures' | 'items'>,
+    field: keyof Omit<PackageDraft, 'departures' | 'items' | 'days' | 'featured'>,
     value: string,
   ) => {
     if (field === 'destination') {
@@ -379,7 +660,7 @@ function PackageEditor({
   }
 
   const setHotelField = (index: number, field: keyof HotelDraft, value: string) => {
-    if (field === 'hotelId' || field === 'nights' || field === 'searchCity') {
+    if (['hotelId', 'searchCity', 'searchCheckIn', 'searchCheckOut', 'searchAdults', 'searchRooms'].includes(field)) {
       setHotelSearches((current) => ({
         ...current,
         [index]: {
@@ -393,8 +674,34 @@ function PackageEditor({
     }
     setDraft((current) => ({
       ...current,
+      items: current.items.map((item, row) => {
+        if (row !== index || item.kind !== 'hotel') return item
+        const next = { ...item, [field]: value }
+        if (field === 'searchCheckOut') {
+          const days = (Date.parse(`${value}T00:00:00Z`) - Date.parse(`${item.searchCheckIn}T00:00:00Z`)) / 86400000
+          next.nights = Number.isSafeInteger(days) && days > 0 ? String(days) : ''
+        } else if (field === 'searchCheckIn') {
+          const nights = Number(next.nights)
+          const checkout = new Date(Date.parse(`${next.searchCheckIn}T00:00:00Z`) + nights * 86400000)
+          next.searchCheckOut = next.searchCheckIn && Number.isSafeInteger(nights) && nights > 0
+            && !Number.isNaN(checkout.valueOf()) && checkout.getUTCFullYear() <= 9999
+            ? checkout.toISOString().slice(0, 10) : ''
+        }
+        return next
+      }),
+    }))
+  }
+
+  const chooseActivity = (index: number, value: string) => {
+    const known = (activityCatalog.data?.items ?? []).find((activity) => String(activity.id) === value)
+    setDraft((current) => ({
+      ...current,
       items: current.items.map((item, row) =>
-        row === index && item.kind === 'hotel' ? { ...item, [field]: value } : item,
+        row === index && item.kind === 'activity'
+          ? value === NEW_ACTIVITY
+            ? { ...item, isNew: true, activityId: '', name: '' , city: item.city || current.destination }
+            : { ...item, isNew: false, activityId: value, name: known?.name ?? '', description: item.description || (known?.description ?? '') }
+          : item,
       ),
     }))
   }
@@ -441,9 +748,32 @@ function PackageEditor({
                 hotelName: '',
                 hotelCity: '',
                 searchCity: current.destination,
-                nights: '',
+                searchCheckIn: current.departures.find((departure) => departure.departureDate > localToday())?.departureDate ?? defaultStay().checkIn,
+                searchCheckOut: addDays(current.departures.find((departure) => departure.departureDate > localToday())?.departureDate ?? defaultStay().checkIn, 2),
+                searchAdults: '2',
+                searchRooms: '1',
+                nights: '2',
+                latitude: '',
+                longitude: '',
+                startTime: '',
+                description: '',
+                photoUrls: '',
               }
-            : { kind, activityId: '', dayNumber: '' },
+            : {
+                kind,
+                activityId: '',
+                isNew: false,
+                city: '',
+                durationMinutes: '120',
+                price: '0',
+                dayNumber: '',
+                latitude: '',
+                longitude: '',
+                startTime: '',
+                description: '',
+                photoUrls: '',
+                name: '',
+              },
       ],
     }))
   }
@@ -469,12 +799,14 @@ function PackageEditor({
     }))
   }
 
-  const searchHotelForItem = async (index: number, item: HotelDraft) => {
-    const departureDate = draft.departures.find((departure) => departure.departureDate)?.departureDate
+  const searchHotelForItem = async (index: number, item: HotelDraft, page = 0) => {
+    const departureDate = item.searchCheckIn
     const nights = Number(item.nights)
     if (
       !item.searchCity.trim()
       || !departureDate
+      || !item.searchCheckOut
+      || item.searchCheckOut <= departureDate
       || !Number.isSafeInteger(nights)
       || nights < 1
     ) {
@@ -483,7 +815,7 @@ function PackageEditor({
         [index]: {
           loading: false,
           selectingId: null,
-          error: 'Enter a hotel city, a departure date, and hotel nights first.',
+          error: 'Enter a hotel city and a check-out date after check-in.',
           query: null,
           results: [],
         },
@@ -494,13 +826,13 @@ function PackageEditor({
     const query: HotelSearchQuery = {
       city: item.searchCity.trim(),
       checkIn: departureDate,
-      checkOut: addDays(departureDate, nights),
-      adults: 1,
-      rooms: 1,
+      checkOut: item.searchCheckOut,
+      adults: Number(item.searchAdults),
+      rooms: Number(item.searchRooms),
       currency: draft.currency,
-      sort: 'NAME_ASC',
-      page: 0,
-      size: 8,
+      sort: 'PRICE_ASC',
+      page,
+      size: 10,
     }
     setHotelSearches((current) => ({
       ...current,
@@ -516,6 +848,8 @@ function PackageEditor({
           error: null,
           query,
           results: response.content,
+          fallbackData: response.fallbackData,
+          totalPages: response.totalPages,
         },
       }))
     } catch (error) {
@@ -557,7 +891,6 @@ function PackageEditor({
         ...current,
         [index]: { ...search, selectingId: null, error: null },
       }))
-      hotelCatalog.reload()
     } catch (error) {
       setHotelSearches((current) => ({
         ...current,
@@ -676,14 +1009,36 @@ function PackageEditor({
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (uploadingCover) return
     setFormError(null)
+    if (draft.coverImageUrl.trim() && photoProblem(draft.coverImageUrl)) {
+      setFormError(photoProblem(draft.coverImageUrl))
+      return
+    }
+    if (draft.items.some((item) => item.kind === 'hotel' && !item.hotelId)) {
+      setFormError('Select each hotel from the search results.')
+      return
+    }
     const durationDays = Number(draft.durationDays)
+    if (draft.discountPercent.trim() && !(Number.isInteger(Number(draft.discountPercent)) && Number(draft.discountPercent) >= 1 && Number(draft.discountPercent) <= 90)) {
+      setFormError('The discount must be a whole number from 1 to 90, or empty.')
+      return
+    }
     if (
       draft.items.some(
         (item) => item.kind === 'activity' && Number(item.dayNumber) > durationDays,
       )
     ) {
       setFormError('Activity day must be within the package duration.')
+      return
+    }
+    const badPhotos = draft.items.find((item) => item.kind !== 'flight' && photoProblem(item.photoUrls))
+    if (badPhotos && badPhotos.kind !== 'flight') {
+      setFormError(photoProblem(badPhotos.photoUrls))
+      return
+    }
+    if (draft.items.some((item) => item.kind !== 'flight' && placeProblem(item))) {
+      setFormError('Check the latitude and longitude of the stops: give both numbers or leave both empty.')
       return
     }
     if (
@@ -727,7 +1082,22 @@ function PackageEditor({
 
     setSaving(true)
     try {
-      const request = buildPackageRequest(draft)
+      // an activity written in this form is added to the catalogue first, then the package uses its id
+      const created = new Map<number, number>()
+      for (const [index, item] of draft.items.entries()) {
+        if (item.kind === 'activity' && item.isNew) {
+          const saved = await adminApi.createActivity({
+            name: item.name.trim(),
+            city: item.city.trim(),
+            description: optionalText(item.description),
+            durationMinutes: Number(item.durationMinutes),
+            price: Number(item.price || 0),
+            currency: draft.currency,
+          })
+          created.set(index, saved.id)
+        }
+      }
+      const request = buildPackageRequest(draft, created)
       if (packageId === null) {
         await createPackage(request)
       } else {
@@ -806,6 +1176,48 @@ function PackageEditor({
                   required
                 />
               </FormField>
+              <FormField
+                id="package-discount"
+                label="Discount (%)"
+                hint="Optional, 1 to 90. The price above is the price before the discount; travellers pay less and see the old price struck through."
+              >
+                <Input
+                  id="package-discount"
+                  type="number"
+                  min="1"
+                  max="90"
+                  step="1"
+                  value={draft.discountPercent}
+                  onChange={(event) => setField('discountPercent', event.target.value)}
+                />
+                <span className="discount-chips" role="group" aria-label="Quick discounts">
+                  {[0, 5, 10, 15, 20, 30, 50].map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`leg-chip${String(value || '') === draft.discountPercent ? ' leg-chip--active' : ''}`}
+                      onClick={() => setField('discountPercent', value ? String(value) : '')}
+                    >
+                      {value === 0 ? 'No discount' : `${value}%`}
+                    </button>
+                  ))}
+                </span>
+                {Number(draft.pricePerPerson) > 0 && Number(draft.discountPercent) >= 1 && Number(draft.discountPercent) <= 90 ? (
+                  <span className="field__hint">
+                    Travellers pay {draft.currency} {(Number(draft.pricePerPerson) * (100 - Number(draft.discountPercent)) / 100).toFixed(2)} per person.
+                  </span>
+                ) : null}
+              </FormField>
+              <div className="form-field">
+                <label className="admin-check">
+                  <input
+                    type="checkbox"
+                    checked={draft.featured}
+                    onChange={(event) => setDraft((current) => ({ ...current, featured: event.target.checked }))}
+                  />
+                  Show on the opening page
+                </label>
+              </div>
               <FormField id="package-description" label="Description">
                 <Textarea
                   id="package-description"
@@ -814,6 +1226,22 @@ function PackageEditor({
                   onChange={(event) => setField('description', event.target.value)}
                   rows={1}
                 />
+              </FormField>
+              <FormField id="package-cover" label="Package picture" hint="Upload a picture or enter an image URL.">
+                <Input
+                  id="package-cover"
+                  value={draft.coverImageUrl}
+                  onChange={(event) => setField('coverImageUrl', event.target.value)}
+                  placeholder="https://..."
+                  maxLength={500}
+                />
+                <PictureUpload label="Upload package picture" onUploaded={(url) => setField('coverImageUrl', url)} onBusyChange={setUploadingCover} />
+                {draft.coverImageUrl ? (
+                  <>
+                    <img className="package-cover-preview" src={assetUrl(draft.coverImageUrl)} alt="Package picture preview" />
+                    <Button variant="secondary" size="sm" onClick={() => setField('coverImageUrl', '')}>Remove picture</Button>
+                  </>
+                ) : null}
               </FormField>
             </div>
           </section>
@@ -995,47 +1423,6 @@ function PackageEditor({
                       </>
                     ) : item.kind === 'hotel' ? (
                       <>
-                        <FormField
-                          id={`hotel-select-${itemNumber - 1}`}
-                          label={`Hotel ${itemNumber}`}
-                          required
-                        >
-                          <select
-                            id={`hotel-select-${itemNumber - 1}`}
-                            value={item.hotelId}
-                            onChange={(event) => {
-                              const selected = hotelCatalog.data?.find(
-                                (hotel) => String(hotel.hotelId) === event.target.value,
-                              )
-                              setHotelField(index, 'hotelId', event.target.value)
-                              setHotelField(index, 'hotelName', selected?.name ?? '')
-                              setHotelField(index, 'hotelCity', selected?.city ?? '')
-                            }}
-                            required
-                          >
-                            <option value="">Choose a saved hotel</option>
-                            {item.hotelId
-                              && !hotelCatalog.data?.some(
-                                (hotel) => String(hotel.hotelId) === item.hotelId,
-                              ) ? (
-                                <option value={item.hotelId}>
-                                  {item.hotelName || `Hotel #${item.hotelId}`}
-                                </option>
-                              ) : null}
-                            {(hotelCatalog.data ?? []).map((hotel) => (
-                              <option key={hotel.hotelId} value={hotel.hotelId ?? ''}>
-                                {hotel.name} · {hotel.city} · ID {hotel.hotelId}
-                              </option>
-                            ))}
-                          </select>
-                        </FormField>
-                        {hotelCatalog.loading ? <p className="field__hint">Loading saved hotels…</p> : null}
-                        {hotelCatalog.error ? (
-                          <p className="field__hint" role="alert">{hotelCatalog.error}</p>
-                        ) : null}
-                        {hotelCatalog.data?.length === 0 ? (
-                          <p className="field__hint">No hotels are saved yet. Search below to add one.</p>
-                        ) : null}
                         {item.hotelId ? (
                           <p className="field__hint" role="status">
                             Selected: {item.hotelName || `Hotel #${item.hotelId}`}
@@ -1047,10 +1434,12 @@ function PackageEditor({
                             id={`hotel-city-${itemNumber - 1}`}
                             label={`Hotel city ${itemNumber}`}
                             hint="Hotel results are searched by city."
+                            required
                           >
                             <Input
                               id={`hotel-city-${itemNumber - 1}`}
                               value={item.searchCity}
+                              required
                               onChange={(event) =>
                                 setHotelField(index, 'searchCity', event.target.value)
                               }
@@ -1059,7 +1448,7 @@ function PackageEditor({
                           <FormField
                             id={`hotel-nights-${itemNumber - 1}`}
                             label={`Nights ${itemNumber}`}
-                            required
+                            hint="Calculated from the check-in and check-out dates."
                           >
                             <Input
                               id={`hotel-nights-${itemNumber - 1}`}
@@ -1067,78 +1456,178 @@ function PackageEditor({
                               min="1"
                               step="1"
                               value={item.nights}
-                              onChange={(event) =>
-                                setHotelField(index, 'nights', event.target.value)
-                              }
-                              required
+                              readOnly
                             />
                           </FormField>
                         </div>
+                        <div className="package-itinerary__search-details">
+                          <FormField id={`hotel-checkin-${itemNumber}`} label={`Check-in ${itemNumber}`} required>
+                            <DateInput
+                              id={`hotel-checkin-${itemNumber}`}
+                              value={item.searchCheckIn}
+                              onChange={(event) => setHotelField(index, 'searchCheckIn', event.target.value)}
+                              required
+                            />
+                          </FormField>
+                          <FormField id={`hotel-checkout-${itemNumber}`} label={`Check-out ${itemNumber}`} required>
+                            <DateInput
+                              id={`hotel-checkout-${itemNumber}`}
+                              value={item.searchCheckOut}
+                              min={item.searchCheckIn}
+                              onChange={(event) => setHotelField(index, 'searchCheckOut', event.target.value)}
+                              required
+                            />
+                          </FormField>
+                          <NumberStepper
+                            label={`Adults ${itemNumber}`}
+                            value={Number(item.searchAdults)}
+                            min={1}
+                            max={9}
+                            onChange={(value) => setHotelField(index, 'searchAdults', String(value))}
+                          />
+                          <NumberStepper
+                            label={`Rooms ${itemNumber}`}
+                            value={Number(item.searchRooms)}
+                            min={1}
+                            max={5}
+                            onChange={(value) => setHotelField(index, 'searchRooms', String(value))}
+                          />
+                        </div>
                         <div className="form-field">
-                          <span className="field__label">Find another hotel</span>
+                          <span className="field__label">Find a hotel</span>
                           <Button
                             type="button"
                             variant="secondary"
                             onClick={() => void searchHotelForItem(index, item)}
-                            disabled={hotelSearches[index]?.loading || hotelCatalog.loading}
+                            disabled={hotelSearches[index]?.loading || Boolean(hotelSearches[index]?.selectingId)}
                           >
                             {hotelSearches[index]?.loading ? 'Searching…' : 'Search hotels'}
                           </Button>
                           <span className="field__hint">
-                            Searches {item.searchCity || 'the hotel city'} for the first departure and selected number of nights.
+                            Search by city, dates and guests to select a hotel.
                           </span>
                         </div>
                         {hotelSearches[index]?.error ? (
                           <p className="field__hint" role="alert">{hotelSearches[index].error}</p>
                         ) : null}
+                        {hotelSearches[index]?.fallbackData ? (
+                          <p className="field__hint" role="status">The provider is unavailable; these sample results are not live availability.</p>
+                        ) : null}
                         {hotelSearches[index]?.results.length ? (
-                          <ul className="package-itinerary__choices" aria-label={`Hotel search results ${itemNumber}`}>
-                            {hotelSearches[index].results.map((hotel) => (
-                              <li key={`${hotel.source}-${hotel.externalId}`}>
-                                <span>
-                                  {hotel.name} · {hotel.city || 'Location unavailable'}
-                                  {hotel.stars ? ` · ${hotel.stars} stars` : ''}
-                                </span>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  disabled={hotelSearches[index].selectingId === hotel.externalId}
-                                  onClick={() => void selectHotelResult(index, hotel)}
-                                >
-                                  {hotelSearches[index].selectingId === hotel.externalId
-                                    ? 'Saving…'
-                                    : hotel.hotelId
-                                      ? 'Select hotel'
-                                      : 'Add and select'}
-                                </Button>
-                              </li>
-                            ))}
-                          </ul>
+                          <>
+                            <ul className="package-itinerary__choices" aria-label={`Hotel search results ${itemNumber}`}>
+                              {hotelSearches[index].results.map((hotel) => (
+                                <li key={`${hotel.source}-${hotel.externalId}`}>
+                                  <span>
+                                    {hotel.name} · {hotel.city || 'Location unavailable'}
+                                    {hotel.stars ? ` · ${hotel.stars} stars` : ''}
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={Boolean(hotelSearches[index].selectingId)}
+                                    onClick={() => void selectHotelResult(index, hotel)}
+                                  >
+                                    {hotelSearches[index].selectingId === hotel.externalId
+                                      ? 'Saving…'
+                                      : hotel.hotelId ? 'Select hotel' : 'Add and select'}
+                                  </Button>
+                                </li>
+                              ))}
+                            </ul>
+                            <Pagination
+                              page={(hotelSearches[index].query?.page ?? 0) + 1}
+                              pageCount={hotelSearches[index].totalPages ?? 0}
+                              onChange={(page) => void searchHotelForItem(index, item, page - 1)}
+                            />
+                          </>
                         ) : hotelSearches[index]?.query && !hotelSearches[index].loading ? (
                           <p className="field__hint">No hotels found for this stay.</p>
                         ) : null}
+                        <PlaceFields
+                          prefix={`hotel-${itemNumber - 1}`}
+                          kindLabel="Hotel"
+                          itemNumber={itemNumber}
+                          item={item}
+                          onChange={(field, value) => setHotelField(index, field, value)}
+                        />
+                        <ItemTextFields
+                          prefix={`hotel-${itemNumber - 1}`}
+                          label={`Hotel ${itemNumber}`}
+                          item={item}
+                          onChange={(field, value) => setHotelField(index, field, value)}
+                        />
                       </>
                     ) : (
                       <div className="package-itinerary__paired-fields">
                         <FormField
                           id={`activity-id-${itemNumber - 1}`}
-                          label={`Activity ID ${itemNumber}`}
-                          hint="Use an ID shown in the activity catalog."
+                          label={`Activity ${itemNumber}`}
+                          hint="Choose one that exists, or write a new one here."
                           required
                         >
-                          <Input
+                          <select
                             id={`activity-id-${itemNumber - 1}`}
-                            type="number"
-                            min="1"
-                            step="1"
-                            value={item.activityId}
-                            onChange={(event) =>
-                              setActivityField(index, 'activityId', event.target.value)
-                            }
+                            className="select"
+                            value={item.isNew ? NEW_ACTIVITY : item.activityId}
+                            onChange={(event) => chooseActivity(index, event.target.value)}
                             required
-                          />
+                          >
+                            <option value="">Choose an activity</option>
+                            <option value={NEW_ACTIVITY}>New activity…</option>
+                            {item.activityId && !(activityCatalog.data?.items ?? []).some((activity) => String(activity.id) === item.activityId) ? (
+                              <option value={item.activityId}>{item.name || `Activity #${item.activityId}`}</option>
+                            ) : null}
+                            {(activityCatalog.data?.items ?? []).filter((activity) => activity.active).map((activity) => (
+                              <option key={activity.id} value={activity.id}>
+                                {activity.name} · {activity.city}
+                              </option>
+                            ))}
+                          </select>
                         </FormField>
+                        {item.isNew ? (
+                          <>
+                            <FormField id={`activity-name-${itemNumber - 1}`} label={`Activity name ${itemNumber}`} required>
+                              <Input
+                                id={`activity-name-${itemNumber - 1}`}
+                                maxLength={150}
+                                value={item.name}
+                                onChange={(event) => setActivityField(index, 'name', event.target.value)}
+                                required
+                              />
+                            </FormField>
+                            <FormField id={`activity-city-${itemNumber - 1}`} label={`Activity city ${itemNumber}`} required>
+                              <Input
+                                id={`activity-city-${itemNumber - 1}`}
+                                value={item.city}
+                                onChange={(event) => setActivityField(index, 'city', event.target.value)}
+                                required
+                              />
+                            </FormField>
+                            <FormField id={`activity-duration-${itemNumber - 1}`} label={`Duration in minutes ${itemNumber}`} required>
+                              <Input
+                                id={`activity-duration-${itemNumber - 1}`}
+                                type="number"
+                                min="1"
+                                step="1"
+                                value={item.durationMinutes}
+                                onChange={(event) => setActivityField(index, 'durationMinutes', event.target.value)}
+                                required
+                              />
+                            </FormField>
+                            <FormField id={`activity-price-${itemNumber - 1}`} label={`Price of the activity ${itemNumber}`} hint={`In ${draft.currency}. Use 0 when it is in the package price.`}>
+                              <Input
+                                id={`activity-price-${itemNumber - 1}`}
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={item.price}
+                                onChange={(event) => setActivityField(index, 'price', event.target.value)}
+                              />
+                            </FormField>
+                          </>
+                        ) : null}
                         <FormField
                           id={`activity-day-${itemNumber - 1}`}
                           label={`Day number ${itemNumber}`}
@@ -1157,12 +1646,74 @@ function PackageEditor({
                             required
                           />
                         </FormField>
+                        <PlaceFields
+                          prefix={`activity-${itemNumber - 1}`}
+                          kindLabel="Activity"
+                          itemNumber={itemNumber}
+                          item={item}
+                          onChange={(field, value) => setActivityField(index, field, value)}
+                        />
+                        <ItemTextFields
+                          prefix={`activity-${itemNumber - 1}`}
+                          label={`Activity ${itemNumber}`}
+                          item={item}
+                          onChange={(field, value) => setActivityField(index, field, value)}
+                        />
                       </div>
                     )}
                   </div>
                 </article>
               )
             })}
+          </section>
+
+          <section aria-labelledby="package-days">
+            <h2 id="package-days">Day by day</h2>
+            <p className="field__hint">
+              This is how the traveller sees the package. Write a text for each day; the stays and activities above
+              appear on their days, with their time, description and photos.
+            </p>
+            {Number(draft.durationDays) >= 1 ? (
+              <PackageDays
+                pkg={previewOf(draft)}
+                startDate={draft.departures[0]?.departureDate || null}
+                travelers={1}
+                preview
+                renderDayEditor={(day) => (
+                  <div className="pkg-day-editor">
+                    <FormField id={`day-title-${day}`} label={`Day ${day} title`} hint="Optional, for example “Old town”.">
+                      <Input
+                        id={`day-title-${day}`}
+                        maxLength={160}
+                        value={draft.days[day]?.title ?? ''}
+                        onChange={(event) =>
+                          setDraft((current) => ({
+                            ...current,
+                            days: { ...current.days, [day]: { title: event.target.value, body: current.days[day]?.body ?? '' } },
+                          }))
+                        }
+                      />
+                    </FormField>
+                    <FormField id={`day-body-${day}`} label={`Day ${day} text`} hint="Optional. What the traveller should know about this day.">
+                      <Textarea
+                        id={`day-body-${day}`}
+                        rows={4}
+                        maxLength={4000}
+                        value={draft.days[day]?.body ?? ''}
+                        onChange={(event) =>
+                          setDraft((current) => ({
+                            ...current,
+                            days: { ...current.days, [day]: { title: current.days[day]?.title ?? '', body: event.target.value } },
+                          }))
+                        }
+                      />
+                    </FormField>
+                  </div>
+                )}
+              />
+            ) : (
+              <p className="field__hint">Fill in the number of days above to plan them.</p>
+            )}
           </section>
 
           <section aria-labelledby="package-departures">
@@ -1245,7 +1796,7 @@ function PackageEditor({
               Packages are automatically removed from sale when their final departure date arrives.
               Prices use the package currency shown above.
             </p>
-            <Button variant="accent" block type="submit" loading={saving}>
+            <Button variant="accent" block type="submit" loading={saving} disabled={uploadingCover}>
               {isEditing ? 'Save changes' : 'Save package'}
             </Button>
             <Button

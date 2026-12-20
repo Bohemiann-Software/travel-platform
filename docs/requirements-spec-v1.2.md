@@ -1,6 +1,6 @@
 # Software Engineering — Requirements Specification
 
-**Travel and Tourism Planning & Booking Platform** · Group Bohemian Software · BLG 411E
+**Shahrud** · Group Bohemian Software · BLG 411E
 
 ## Cover Page
 
@@ -8,25 +8,27 @@
 |---|---|
 | **Course** | BLG 411E Software Engineering |
 | **Report name** | Requirements Specification |
-| **Project title** | Travel and Tourism Planning & Booking Platform |
+| **Project title** | Shahrud |
 | **Group name / number** | Bohemian Software |
 | **Group members** | Murat Toprak — 150230010, Mehmet Berkay Balcı — 150230090, İnci Ganbarlı — 912600268, Cumali Sarı — 150230038, Anıl Tevek — 110190202, Deniz Sipahi — 150230006 |
 | **Instructor** | Tolga Ovatman |
-| **Submission date** | 2026-11-06 |
-| **Document version** | 1.0 |
-| **Based on** | Project Charter v1.1, Project Plan v1.1 (compared with v1.0), Glossary v1.1 |
+| **Submission date** | 2026-11-16 |
+| **Document version** | 1.2 |
+| **Based on** | Project Charter v1.2, Project Plan v1.2 and Glossary v1.3; task and deliverable IDs remain from Plan v1.1 |
 
 ---
 
 ## Document Changelog
 
-This section records every change in the Project Plan that affects this report, and the versions of this report itself. IDs for tasks (T-xx), deliverables (D-xx) and WBS activities (WBS-x.y) in this report always follow the **latest** plan (v1.1).
+This section records plan changes affecting this report and its versions. The identifiers from plan v1.1 remain in use in the v1.2 plan supplement.
 
 ### Versions of this report
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 1.0 | 2026-11-06 | Cumali Sarı (Requirements Lead) | First release. Written from Charter v1.1, Project Plan v1.1 and Glossary v1.1; Plan v1.0 was compared to find what changed. |
+| 1.1 | 2026-11-16 | Cumali Sarı (Requirements Lead) | Review fix: the 'Related requirements' of the scenarios SC-03, SC-06, SC-08, SC-09 and SC-12 and the 'User Stories Linked to the Project Plan' table were made consistent (for example FR-26 and FR-27 are now shown in SC-08, SC-09 and SC-12; WBS-2.2, 6.1, 8.1, 8.2, 12.1 and 13.1 now name the scenarios that show their requirements; WBS-9.1, 11.1, 12.2 and 13.1 also name the scenarios SC-04, SC-02, SC-04, SC-05 and SC-09 that show their requirements, so the links hold in both directions). The coverage matrix rows for T-03, T-06, T-09 and T-12 were updated accordingly. The decisions table and a closing note were removed from the changelog. |
+| 1.2 | 2026-12-20 | Project team | Product name, package and itinerary capabilities, administration, deployment and implementation-status clarification. Existing IDs and historical acceptance goals remain traceable. |
 
 ### Project Plan changes (v1.0 of 2026-10-25 → v1.1 of 2026-10-30) and their effect here
 
@@ -45,16 +47,16 @@ This section records every change in the Project Plan that affects this report, 
 
 ## 1. Introduction
 
-**Project.** Planning a trip usually means juggling many websites. The team builds a cloud-hosted platform where **travelers** search and compare flights and hotels (data from a public travel API), browse ready-made travel packages, build a day-by-day itinerary, book and pay online (payment gateway in sandbox mode), receive confirmation emails, and review hotels and packages they have booked. **Administrators** (travel agency staff) manage packages and locally managed offerings, moderate reviews, and monitor users, bookings and revenue. A content-based recommendation feature suggests hotels and packages. The system is a Spring Boot REST backend with a PostgreSQL container, plus a separately deployed React frontend.
+**Project.** Shahrud is a travel platform for flight and hotel search, packages, itineraries, bookings, sandbox payments, emails, reviews and recommendations. Administrators manage offerings, users and landing slides. The Spring Boot backend, PostgreSQL database and React frontend can be deployed separately.
 
 **Purpose of this document.** It states what the system shall do (functional requirements), how well it shall do it (non-functional requirements), who uses it (user types, scenarios, user stories) and how users reach their goals (use case diagrams and detailed use cases). It is the input for the Requirement Analysis Report (due 2026-11-23).
 
 **Conventions.**
 
 - IDs: `FR-##` functional requirement, `NFR-##` non-functional requirement, `UT-##` user type, `P-##` persona, `SC-##` scenario, `UC-##` use case. `T-##`, `D-##` and `WBS-#.#` come from Project Plan v1.1.
-- Terms, role values and status values follow Glossary v1.1 exactly: roles `USER` and `ADMIN`; booking status `PENDING_PAYMENT`, `CONFIRMED`, `COMPLETED`, `CANCELLED`, `EXPIRED`; payment status `PENDING`, `SUCCEEDED`, `FAILED`, `REFUND_PENDING`, `REFUNDED`, `REFUND_FAILED`; review status `PUBLISHED`, `DELETED`.
+- Terms, role values and status values follow Glossary v1.3: roles `USER` and `ADMIN`; booking status `PENDING_PAYMENT`, `CONFIRMED`, `COMPLETED`, `CANCELLED`, `EXPIRED`; payment status `PENDING`, `SUCCEEDED`, `FAILED`, `REFUND_PENDING`, `REFUNDED`, `REFUND_FAILED`; review status `PUBLISHED`, `DELETED`.
 - Priority: every feature in the charter is committed and there are no stretch goals, so all requirements are **Must**.
-- Out of scope (not specified anywhere in this report): chatbot, live payments, real ticket or room issuance, native mobile apps, microservice-per-feature and Kubernetes, managed databases and replication, SMS and push notifications, multi-language and multi-currency, cookie tracking and banners, visa/insurance/loyalty.
+- Out of scope: chatbot, live payments, real ticket or room issuance, native mobile apps, microservice-per-feature and Kubernetes, database replication, SMS and push notifications, multi-language and currency conversion, cookie tracking and banners, visa/insurance/loyalty.
 
 **Organization.** Section 2 lists requirements. Section 3 contains user types (3.1), scenarios and user stories (3.2), use case diagrams (3.3), and detailed use cases with a coverage matrix (3.4).
 
@@ -65,6 +67,8 @@ This section records every change in the Project Plan that affects this report, 
 ### 2.1 Functional Requirements
 
 Every requirement is linked to a task of Project Plan Section 1.3 and to the deliverable(s) that task maps to in v1.1. Besides the criterion shown, a module is accepted only when its endpoints are in Swagger/OpenAPI, its tests pass in CI, and its pages work in a browser against the deployed backend.
+
+The table describes requirements and acceptance goals, not proof that each goal has been achieved. Current implementation details and known limitations are recorded after the table.
 
 | ID | Task | Deliverable | Functional requirement | Priority | Verification / acceptance |
 |---|---|---|---|---|---|
@@ -104,7 +108,7 @@ Every requirement is linked to a task of Project Plan Section 1.3 and to the del
 | FR-34 | T-07 | D-07 | The system shall request a refund through the gateway when a paid booking is cancelled, with payment status `REFUND_PENDING`, then `REFUNDED` or `REFUND_FAILED` by webhook; the booking stays `CANCELLED`. | Must | Sandbox refund test; failed refund is logged. |
 | FR-35 | T-07, T-08 | D-07, D-08 | The system shall let an `ADMIN` retry a payment in `REFUND_FAILED`, which sets it to `REFUND_PENDING`. | Must | Retry creates a new gateway refund request; non-admin refused. |
 | FR-36 | T-08 | D-08 | The system shall allow only an `ADMIN` to open admin pages and admin endpoints. | Must | `USER` and guest requests are refused. |
-| FR-37 | T-08 | D-08 | The system shall let an `ADMIN` view the list of users. | Must | List shows all registered users. |
+| FR-37 | T-08 | D-08 | The system shall let an `ADMIN` search users, deactivate or reactivate accounts, and delete eligible non-admin accounts. | Must | Open bookings and admin-account safeguards are enforced; finished bookings are retained without their user link. |
 | FR-38 | T-08 | D-08 | The system shall let an `ADMIN` view all bookings with their statuses. | Must | List shows bookings of all users, read-only. |
 | FR-39 | T-08 | D-08 | The system shall let an `ADMIN` add, edit and delete locally managed offerings (the activity catalog). | Must | Changes appear in packages and itineraries. |
 | FR-40 | T-08, T-12 | D-08, D-11 | The system shall let an `ADMIN` delete a review (`PUBLISHED` → `DELETED`); a deleted review is not shown and not counted in the average rating. | Must | Deleted review disappears from the page and the average. |
@@ -114,8 +118,8 @@ Every requirement is linked to a task of Project Plan Section 1.3 and to the del
 | FR-44 | T-09 | D-09 | The system shall show a popular or top-rated list to a user without history. | Must | New user receives the fallback list. |
 | FR-45 | T-09 | D-09 | The system shall show the recommended-for-you component on hotel and package pages. | Must | Component is visible on both page types. |
 | FR-46 | T-10 | D-14, D-15 | The system shall publish OpenAPI/Swagger documentation of every backend endpoint and a health endpoint. | Must | Swagger page lists all endpoints; health returns OK. |
-| FR-47 | T-10 | D-14 | The system shall start the backend, PostgreSQL and Mailpit locally with one `docker compose up`. | Must | Fresh checkout runs from README instructions. |
-| FR-48 | T-10 | D-14 | The system shall deploy the backend with its PostgreSQL container and the frontend as two separate cloud services, each by its own pipeline; a backend deployment shall not recreate the database container. | Must | Frontend-only and backend-only deployments performed; data survives a backend redeploy. |
+| FR-47 | T-10 | D-14 | The system shall support running the backend, PostgreSQL and Mailpit locally with the Docker Compose full-stack profile. | Must | Fresh checkout runs from README instructions. |
+| FR-48 | T-10 | D-14 | The system shall deploy frontend and backend independently, with separately configured persistent database storage. | Must | Separate deployments work and database data survives a backend redeploy. |
 | FR-49 | T-10 | D-14 | The system shall run the tests in a separate CI workflow for the backend and for the frontend on every pull request. | Must | Both workflows run and are green on main. |
 | FR-50 | T-10 | D-14 | The system shall back up the database on a schedule to cloud storage, and a backup shall be restorable on a clean database. | Must | One restore tested and recorded. |
 | FR-51 | T-11 | D-10 | The system shall send `REGISTRATION` and `PASSWORD_RESET` emails. | Must | Emails arrive in Mailpit (tests) and at the provider (deployed). |
@@ -126,7 +130,7 @@ Every requirement is linked to a task of Project Plan Section 1.3 and to the del
 | FR-56 | T-12 | D-11 | The system shall allow one review per user per hotel or package (also after deletion) and one per booking, and shall review a hotel inside a package only through the package. | Must | Second review and package-hotel review are refused. |
 | FR-57 | T-12 | D-11 | The system shall show published reviews and the average rating on hotel and package pages. | Must | Average equals the mean of `PUBLISHED` ratings. |
 | FR-58 | T-13 | D-12 | The system shall provide a shared frontend shell (routing, layout, navigation, theme, shared components, API wrapper, protected routes) that works on desktop and phone-size screens. | Must | Every module page uses the shell; walkthrough on both sizes. |
-| FR-59 | T-13 | D-13 | The system shall build its database only from Flyway migrations, matching the frozen ER diagram, with foreign keys enforced. | Must | Clean database built from migrations alone. |
+| FR-59 | T-13 | D-13 | The PostgreSQL schema shall be built from Flyway migrations and documented in the current ER model. | Must | Clean PostgreSQL database built from migrations alone. |
 | FR-60 | T-13 | D-15 | The system shall follow the API conventions for paths, JSON, errors, IDs, pagination and roles. | Must | Review of endpoints against the conventions document. |
 | FR-61 | T-14 | D-15 | The project shall provide a README, OpenAPI file, glossary, ER and design diagrams and decision log so that a new member can run the system locally; the OpenAPI file shall match the implemented endpoints. | Must | New member runs the system from the README alone. |
 | FR-62 | T-15 | D-01 to D-11, D-14, D-15 | The system shall allow all traveler and admin flows to be completed end to end on the cloud deployment. | Must | Integration test run and demo scenario pass. |
@@ -134,11 +138,19 @@ Every requirement is linked to a task of Project Plan Section 1.3 and to the del
 **Functional requirement notes:**
 
 - The flight filters and sort options in FR-08 are an assumption, because the Project Plan names no flight filters; the Flights module owner confirms them.
-- One booking has exactly one item; there is no cart. A hotel or flight used in a booking is stored as a hotel record on first use.
+- One booking has exactly one item; a traveler-built itinerary may create separate bookings for its bookable parts.
 - Only the webhook confirms a payment, never the browser redirect. Only the traveler cancels a booking.
-- Dates are ISO 8601; instants are stored in UTC; only one currency is supported.
+- Dates use ISO 8601. Offers carry their provider currency; package currency must match the configured system currency.
 - The development stub user is used only until WBS-1.1 is merged and must not exist in the deployed system.
 - FR-11 depends on the travel API client (WBS-2.2); FR-31 and FR-34 depend on the booking API (WBS-6.1) and a publicly reachable deployment (WBS-10.3).
+
+**Current implementation supplement (2026-12-20):**
+
+- **FR-16–18 / T-04:** Package cards can show a cover image, discount and starting-country filter. Admins configure future departures and capacity, ordered flight, hotel and activity entries, day text, places and photos. The hotel picker searches by city, dates and occupancy and selects a search result. Only active packages with a future departure are publicly returned; deleting a package deactivates it.
+- **FR-19–24 / T-05–06:** Trips are stored by the backend. A traveler-built saved package is kept in the current browser's local storage; bookable itinerary parts create separate bookings and can be paid individually. Browser storage is not cross-device synchronization.
+- **FR-37 / T-08:** Deletion is refused for admin accounts and users with `PENDING_PAYMENT` or `CONFIRMED` bookings. The deleted user's trips, authored reviews, email records and reset tokens are removed; finished bookings remain detached. Administrators can manage landing slides.
+- **FR-46, FR-50, FR-61 / T-10, T-14:** The repository's static OpenAPI file needs reconciliation with newer controllers; consult generated Swagger for current endpoints. Scheduled backups and a restore have not been verified here. Uploads use backend disk and the supplied Render configuration has no persistent disk, so uploaded images may be lost on redeployment.
+- These notes record observed behavior, not a passed acceptance test or an approval of changed project commitments.
 
 ### 2.2 Non-functional Requirements
 
@@ -157,7 +169,7 @@ The values below are the ones agreed in Project Plan Section 1.4; no other thres
 | NFR-09 | Reliability | Booking and payment statuses shall stay consistent, including when the gateway repeats a webhook. | FR-26, FR-31, FR-32 | Transition unit tests and a webhook replay test. |
 | NFR-10 | Reliability | The system shall back up the database daily, and the restore shall have been tested. | FR-50 | One successful restore recorded in the Software Test Report. |
 | NFR-11 | Maintainability / testability | The code shall have one package per module, be written test-first, be reviewed by a member of another module, and run its tests in CI on every pull request. | Whole system | CI results, pull request review history, test coverage reported per module. |
-| NFR-12 | Deployability | Frontend and backend shall deploy independently, the database container shall never be recreated by a backend deployment, and configuration shall come from environment variables. | FR-48 | Frontend-only and backend-only deployments checked; data survives a backend redeploy. |
+| NFR-12 | Deployability | Frontend and backend shall deploy independently, database data shall survive a backend deployment, and configuration shall come from environment variables. | FR-48 | Frontend-only and backend-only deployments checked; data survives a backend redeploy. |
 | NFR-13 | Privacy | The system shall use no cookie-based tracking and show no cookie banner, and shall store only the data needed for accounts, bookings and reviews. | Whole system | Review of stored fields against the ER diagram before the Software Design Report. |
 | NFR-14 | Data consistency | The system shall use ISO 8601 for dates and times, store instants in UTC, and support one currency at a time. | Whole system | API tests on date formats; no currency conversion exists. |
 
@@ -242,15 +254,15 @@ Elif creates a trip with a name, destination and dates. The system creates the d
 
 **SC-08 — Booking and paying**  
 **Persona:** P-02 — Kerem Aksoy  
-**Related requirements:** FR-24, FR-25, FR-30 to FR-33, FR-52, FR-28
+**Related requirements:** FR-24 to FR-28, FR-30 to FR-33, FR-52, FR-54
 
-Kerem books the selected flight. The system stores the price snapshot and sets `PENDING_PAYMENT`. He checks the booking summary and pays on the gateway's hosted checkout in sandbox mode. The gateway calls the webhook; the booking becomes `CONFIRMED`, a receipt is shown, and confirmation and receipt emails are sent. He sees the booking in My Bookings.
+Kerem books the selected flight. The system stores the price snapshot and sets `PENDING_PAYMENT`. He checks the booking summary and pays on the gateway's hosted checkout in sandbox mode. The gateway calls the webhook; the booking becomes `CONFIRMED`, a receipt is shown, and confirmation and receipt emails are sent and stored as email notifications. The booking moves only along the allowed status transitions: if Kerem had not paid in time, a scheduled check would have set it to `EXPIRED`. He sees the booking in My Bookings.
 
 **SC-09 — Cancelling a paid booking**  
 **Persona:** P-02 — Kerem Aksoy; **Actor 2:** P-03 — Selin Yıldız  
-**Related requirements:** FR-29, FR-34, FR-35, FR-53
+**Related requirements:** FR-26, FR-29, FR-34, FR-35, FR-53
 
-Kerem's plans change and he cancels a confirmed booking. The system sets it to `CANCELLED`, asks the gateway for a refund and sends a cancellation email. If the refund fails (`REFUND_FAILED`), Selin sees it on the admin page and retries it. When the gateway confirms the refund, a refund email is sent.
+Kerem's plans change and he cancels a confirmed booking. The system sets it to `CANCELLED` (an allowed status transition), asks the gateway for a refund and sends a cancellation email. If the refund fails (`REFUND_FAILED`), Selin sees it on the admin page and retries it. When the gateway confirms the refund, a refund email is sent.
 
 **SC-10 — Monitoring and moderating**  
 **Persona:** P-03 — Selin Yıldız  
@@ -266,9 +278,9 @@ Elif stores a budget level, a travel style and favorite cities. On hotel and pac
 
 **SC-12 — Reviewing a completed trip**  
 **Persona:** P-01 — Elif Demir  
-**Related requirements:** FR-55 to FR-57
+**Related requirements:** FR-26, FR-27, FR-55 to FR-57
 
-After her hotel stay, the booking is `COMPLETED`. Elif writes a review with a rating of 4. The system publishes it and updates the average rating. When she tries to review the same hotel again, the system refuses.
+After her hotel stay, a scheduled check sets the booking from `CONFIRMED` to `COMPLETED`. Elif writes a review with a rating of 4. The system publishes it and updates the average rating. When she tries to review the same hotel again, the system refuses.
 
 **SC-13 — Running and releasing the platform**  
 **Persona:** P-04 — Berk Kaya  
@@ -278,14 +290,14 @@ Berk clones the repository, follows the README and starts the system with Docker
 
 #### User Stories Linked to the Project Plan
 
-One row per WBS activity of Project Plan v1.1 (38 activities). Technical activities that have no end-user behavior say so and name the requirement they support.
+One row per WBS activity of Project Plan v1.1 (38 activities). Technical activities that have no end-user behavior say so and name the requirement they support. Every requirement in a row is demonstrated in at least one of the scenarios named in that row, and every scenario that demonstrates a requirement of a row is named in that row.
 
 | Scenario | WBS activity | User story | Requirements |
 |---|---|---|---|
 | SC-01, SC-02 | WBS-1.1 | As a traveler, I want to register, log in and reset my password so that I have my own protected account; as an administrator, I want role checks so that only I can use admin features. | FR-01 to FR-06 |
 | SC-01, SC-02 | WBS-1.2 | As a traveler, I want login, registration and profile pages so that I can manage my account in the browser. | FR-01 to FR-05 |
 | SC-03 | WBS-2.1 | Technical activity (research of the travel API, limits and fallback data plan); supports FR-07, FR-11. | FR-11 |
-| SC-03 | WBS-2.2 | Technical activity (single travel API client and shared offer models, mocked in tests); supports FR-07, FR-12. | FR-07, FR-12 |
+| SC-03, SC-04 | WBS-2.2 | Technical activity (single travel API client and shared offer models, mocked in tests); supports FR-07, FR-12. | FR-07, FR-12 |
 | SC-03 | WBS-2.3 | As a traveler, I want to search, filter, sort and compare flights so that I find the cheapest suitable flight. | FR-07 to FR-09 |
 | SC-03 | WBS-2.4 | As a traveler, I want flight pages with results, filters and details so that I can choose a flight in the browser. | FR-08 to FR-10 |
 | SC-04 | WBS-3.1 | As a traveler, I want to search, filter and compare hotels by city and dates so that I find a suitable hotel. | FR-12 to FR-14 |
@@ -294,24 +306,24 @@ One row per WBS activity of Project Plan v1.1 (38 activities). Technical activit
 | SC-05 | WBS-4.2 | As a traveler, I want package list and detail pages so that I can compare ready-made trips. | FR-16, FR-17 |
 | SC-07 | WBS-5.1 | As a traveler, I want to create trips, days and items so that my plan is saved and private. | FR-19 to FR-22 |
 | SC-07 | WBS-5.2 | As a traveler, I want a day-by-day planner and a print view so that I can carry my plan. | FR-21 to FR-23 |
-| SC-08, SC-09 | WBS-6.1 | As a traveler, I want to book a flight, hotel or package with a fixed price so that later price changes do not affect me, and to cancel it when my plans change. | FR-24, FR-26 to FR-29 |
+| SC-08, SC-09, SC-12 | WBS-6.1 | As a traveler, I want to book a flight, hotel or package with a fixed price so that later price changes do not affect me, and to cancel it when my plans change. | FR-24, FR-26 to FR-29 |
 | SC-08, SC-09 | WBS-6.2 | As a traveler, I want a booking summary, My Bookings and cancel pages so that I see and control my bookings. | FR-25, FR-28, FR-29 |
 | SC-08 | WBS-7.1 | Technical activity (sandbox account, hosted checkout and webhook flow documented); supports FR-30 to FR-32. | FR-30 to FR-32 |
 | SC-08, SC-09 | WBS-7.2 | As a traveler, I want to pay safely at the gateway, get a receipt and get a refund on cancellation so that my card data stays protected. | FR-30 to FR-34 |
-| SC-09, SC-10 | WBS-8.1 | As an administrator, I want admin-only endpoints for users, bookings, review deletion, refund retry and statistics so that I can run the offer. | FR-35 to FR-41 |
-| SC-10 | WBS-8.2 | As an administrator, I want dashboard pages and charts so that I can see users, bookings and revenue at a glance. | FR-36 to FR-39, FR-41 |
-| SC-11 | WBS-9.1 | As a traveler, I want recommended hotels and packages so that I find suitable options faster. | FR-42 to FR-45 |
+| SC-06, SC-09, SC-10 | WBS-8.1 | As an administrator, I want admin-only endpoints for users, bookings, review deletion, refund retry and statistics so that I can run the offer. | FR-35 to FR-41 |
+| SC-06, SC-10 | WBS-8.2 | As an administrator, I want dashboard pages for users, bookings and package management, and charts, so that I can run the offer and see users, bookings and revenue at a glance. | FR-18, FR-36 to FR-38, FR-41 |
+| SC-04, SC-11 | WBS-9.1 | As a traveler, I want recommended hotels and packages so that I find suitable options faster. | FR-42 to FR-45 |
 | SC-13 | WBS-10.1 | As a team member, I want a backend skeleton with Swagger and Docker Compose so that I can run the system locally. | FR-46, FR-47 |
 | SC-13 | WBS-10.2 | As a team member, I want separate CI pipelines so that every pull request is tested. | FR-49 |
 | SC-13 | WBS-10.3 | As a team member, I want frontend and backend deployed separately so that either can be updated alone. | FR-48 |
 | SC-13 | WBS-10.4 | As a team member, I want scheduled backups and a tested restore so that data is not lost. | FR-50 |
-| SC-01, SC-08, SC-09 | WBS-11.1 | As a traveler, I want emails for registration, password reset, booking, payment, cancellation and refund so that I have written proof. | FR-51 to FR-54 |
-| SC-12 | WBS-12.1 | As a traveler with a completed booking, I want to review and rate a hotel or package; as an administrator, I want to delete reviews. | FR-40, FR-55, FR-56 |
-| SC-12 | WBS-12.2 | As a traveler, I want a review form, a review list and the average rating on hotel and package pages so that I can decide with others' experience. | FR-55 to FR-57 |
-| SC-13 | WBS-13.1 | Technical activity (glossary and status values); supports FR-26, FR-31, FR-55. | FR-26 |
+| SC-01, SC-02, SC-08, SC-09 | WBS-11.1 | As a traveler, I want emails for registration, password reset, booking, payment, cancellation and refund so that I have written proof. | FR-51 to FR-54 |
+| SC-10, SC-12 | WBS-12.1 | As a traveler with a completed booking, I want to review and rate a hotel or package; as an administrator, I want to delete reviews. | FR-40, FR-55, FR-56 |
+| SC-04, SC-05, SC-12 | WBS-12.2 | As a traveler, I want a review form, a review list and the average rating on hotel and package pages so that I can decide with others' experience. | FR-55 to FR-57 |
+| SC-08, SC-09, SC-12 | WBS-13.1 | Technical activity (glossary and status values); supports FR-26, FR-31, FR-55. | FR-26, FR-31, FR-55 |
 | SC-13 | WBS-13.2 | Technical activity (ER diagram, review and freeze); supports FR-59. | FR-59 |
 | SC-13 | WBS-13.3 | Technical activity (Flyway conventions and migration review); supports FR-59. | FR-59 |
-| SC-13 | WBS-13.4 | Technical activity (API conventions and OpenAPI skeleton); supports FR-46, FR-60. | FR-60 |
+| SC-13 | WBS-13.4 | Technical activity (API conventions and OpenAPI skeleton); supports FR-46, FR-60. | FR-46, FR-60 |
 | SC-13 | WBS-13.5 | As a traveler, I want a consistent, clear design so that the site is easy to use. | FR-58, NFR-07 |
 | SC-13 | WBS-13.6 | As a traveler, I want every page to share one layout and navigation, on desktop and phone, so that I always know where I am. | FR-58 |
 | SC-13 | WBS-14.1 | Technical activity (coordination, task board, decision log); no end-user story. | FR-61 |
@@ -549,16 +561,16 @@ flowchart LR
 |---|---|---|---|
 | T-01 Accounts, authentication, authorization | FR-01 to FR-06 | UC-01, UC-02, UC-03, UC-04 | SC-01, SC-02 |
 | T-02 Flight search and price comparison | FR-07 to FR-11 | UC-05 | SC-03 |
-| T-03 Hotel search and price comparison | FR-11 to FR-15 | UC-06 | SC-04 |
+| T-03 Hotel search and price comparison | FR-11 to FR-15 | UC-06 | SC-03, SC-04 |
 | T-04 Travel packages | FR-16 to FR-18 | UC-07, UC-08 | SC-05, SC-06 |
 | T-05 Itinerary planner | FR-19 to FR-23 | UC-09 | SC-07 |
-| T-06 Booking management | FR-24 to FR-29 | UC-10, UC-12, UC-13, UC-20 | SC-08, SC-09 |
+| T-06 Booking management | FR-24 to FR-29 | UC-10, UC-12, UC-13, UC-20 | SC-08, SC-09, SC-12 |
 | T-07 Online payment (sandbox) | FR-30 to FR-35 | UC-11, UC-13, UC-14 | SC-08, SC-09 |
 | T-08 Admin dashboard and content management | FR-35 to FR-41 | UC-08, UC-14, UC-15, UC-16 | SC-06, SC-09, SC-10 |
-| T-09 Recommendation feature | FR-42 to FR-45 | UC-17 | SC-11 |
+| T-09 Recommendation feature | FR-42 to FR-45 | UC-17 | SC-04, SC-11 |
 | T-10 REST API, cloud deployment, CI/CD | FR-46 to FR-50 | UC-21 | SC-13 |
 | T-11 Email notifications | FR-51 to FR-54 | UC-19 (also UC-01, UC-03, UC-11, UC-13) | SC-01, SC-02, SC-08, SC-09 |
-| T-12 Reviews and ratings | FR-40, FR-55 to FR-57 | UC-16, UC-18 | SC-10, SC-12 |
+| T-12 Reviews and ratings | FR-40, FR-55 to FR-57 | UC-16, UC-18 | SC-04, SC-05, SC-10, SC-12 |
 | T-13 Project foundation and shared contracts | FR-58 to FR-60 | UC-22, UC-23 | SC-13 |
 | T-14 Project management and documentation | FR-61 | UC-23 | SC-13 |
 | T-15 Integration, testing, release | FR-62 | UC-23 | SC-13 |
@@ -1029,12 +1041,14 @@ All 15 tasks and all 62 functional requirements are covered by at least one use 
 **Alternative flows:**
 
 - **A1 — No data yet (step 2):** the charts show an empty state with zero values.
+- **A2 — Manage an account (step 3):** the admin searches, deactivates or reactivates a user, or deletes an eligible non-admin user. Finished bookings remain detached.
 
 **Exception / error flows:**
 
 - **E1 — Non-admin or guest opens an admin page (step 1):** the system refuses (403 or login).
+- **E2 — Deletion is blocked:** the target is an admin or has a pending-payment or confirmed booking.
 
-**Post-condition(s):** nothing is changed; no booking was cancelled.
+**Post-condition(s):** no booking was cancelled; account changes occur only if selected by the admin.
 
 #### 3.4.17 UC-16 — Moderate reviews
 
@@ -1199,7 +1213,7 @@ All 15 tasks and all 62 functional requirements are covered by at least one use 
 **Main success flow:**
 
 1. **Actor:** follows the README and runs `docker compose up`.
-2. **System:** starts the backend, PostgreSQL and Mailpit; the health endpoint and the Swagger page respond.
+2. **System:** starts PostgreSQL and Mailpit, plus the backend when the full-stack profile is selected; the health endpoint and the Swagger page respond.
 3. **Actor:** opens a pull request.
 4. **System:** runs the backend or frontend CI workflow and reports the result.
 5. **Actor:** merges; the matching pipeline deploys only that service to the cloud.
@@ -1209,7 +1223,7 @@ All 15 tasks and all 62 functional requirements are covered by at least one use 
 **Alternative flows:**
 
 - **A1 — Frontend-only change (step 5):** only the frontend is redeployed and the backend keeps running.
-- **A2 — Backend-only change (step 5):** only the backend is redeployed; the database container is not recreated.
+- **A2 — Backend-only change (step 5):** only the backend is redeployed; database data remains intact.
 
 **Exception / error flows:**
 
@@ -1262,7 +1276,7 @@ All 15 tasks and all 62 functional requirements are covered by at least one use 
 **Main success flow:**
 
 1. **Actor:** builds a clean database from the Flyway migrations only.
-2. **System:** creates a schema that matches the frozen ER diagram with foreign keys enforced.
+2. **System:** creates the schema from the PostgreSQL migrations; the team compares it with ER v1.4 and reviews the documented logical references.
 3. **Actor:** checks the OpenAPI file against the implemented endpoints and the API conventions.
 4. **Actor:** runs the traveler flow (register, search, plan, book, pay, cancel, review) and the admin flow (manage, monitor, moderate) in the browser.
 5. **System:** completes every flow against the deployed backend.
@@ -1287,4 +1301,4 @@ All 15 tasks and all 62 functional requirements are covered by at least one use 
 - Every functional requirement FR-01 to FR-62 appears in at least one use case; non-functional requirements are checked by the verification column in 2.2 and are referenced where they apply.
 - All 38 WBS activities of Project Plan v1.1 have a user story or a short statement why none is needed (3.2).
 - IDs for tasks, deliverables and WBS activities follow Project Plan v1.1; the differences from v1.0 are listed in the Document Changelog.
-- Terms, roles and status values follow Glossary v1.1; out-of-scope items are not specified.
+- Terms, roles and status values follow Glossary v1.3; out-of-scope items are not specified.

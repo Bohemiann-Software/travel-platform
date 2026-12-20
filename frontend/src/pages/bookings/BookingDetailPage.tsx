@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getBooking } from '../../api/bookings'
+import { getPackageById } from '../../api/packages'
+import { PackageDays } from '../packages/PackageDays'
+import { ReviewSection } from '../reviews/ReviewSection'
 import {
   Button,
   ErrorMessage,
@@ -11,7 +14,8 @@ import {
   SummaryRail,
 } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
-import { bookingSubtitle, bookingTitle, formatDate, isPayable } from './booking-view'
+import { bookingGroup, bookingSubtitle, bookingTitle, expiredReason, formatDate, isPayable } from './booking-view'
+import { BookedPlaces } from './BookedPlaces'
 import { CancelBookingDialog } from './CancelBookingDialog'
 
 /** One booking of the signed-in traveller (WBS-6.2, FR-24, FR-25). */
@@ -19,6 +23,9 @@ export function BookingDetailPage() {
   const bookingId = Number(useParams().bookingId)
   const { data: booking, error, reload } = useAsync(() => getBooking(bookingId), [bookingId])
   const [cancelOpen, setCancelOpen] = useState(false)
+  // a package booking shows the package itself: the days, what happens in them and the maps
+  const packageId = booking?.itemType === 'PACKAGE' ? booking.packageId : null
+  const packageData = useAsync(() => getPackageById(packageId ?? 0), [packageId], { enabled: packageId !== null })
   // read once, so that rendering stays pure
   const [openedAt] = useState(() => new Date())
 
@@ -88,6 +95,12 @@ export function BookingDetailPage() {
               <dd>{booking.travelerCount}</dd>
               <dt>Created</dt>
               <dd>{formatDate(booking.createdAt.slice(0, 10))}</dd>
+              {expiredReason(booking) ? (
+                <>
+                  <dt>Why it expired</dt>
+                  <dd>{expiredReason(booking)}</dd>
+                </>
+              ) : null}
               {booking.cancelledAt ? (
                 <>
                   <dt>Cancelled on</dt>
@@ -96,6 +109,20 @@ export function BookingDetailPage() {
               ) : null}
             </dl>
           </section>
+          {packageData.data ? (
+            <PackageDays pkg={packageData.data} startDate={booking.serviceStartDate} travelers={Math.max(1, booking.travelerCount)} />
+          ) : packageId !== null && packageData.loading ? (
+            <Skeleton lines={4} height={18} />
+          ) : null}
+          {booking.itemType === 'PACKAGE' && booking.packageId != null && bookingGroup(booking, openedAt.toISOString().slice(0, 10)) === 'past' ? (
+            <section className="booking-review" aria-labelledby="booking-review">
+              <h2 id="booking-review" className="booking-rail__title">
+                How was the trip?
+              </h2>
+              <ReviewSection packageId={booking.packageId} subject="package" />
+            </section>
+          ) : null}
+          {booking.status === 'CONFIRMED' || booking.status === 'COMPLETED' ? <BookedPlaces booking={booking} /> : null}
         </div>
 
         <aside className="hotel-detail__rail">

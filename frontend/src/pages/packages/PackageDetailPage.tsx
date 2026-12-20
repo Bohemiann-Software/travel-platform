@@ -22,6 +22,9 @@ import {
 import { useAuth } from '../../auth/auth-context'
 import { useAsync } from '../../hooks/useAsync'
 import { ReviewSection } from '../reviews/ReviewSection'
+import { StopsMap } from '../../components/map/StopsMap'
+import { packageStops, type PackageStop } from './package-stops'
+import { PackageDays } from './PackageDays'
 
 function todayInIstanbul(): string {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -110,6 +113,10 @@ export function PackageDetailPage() {
   }
 
   const itinerary = getPackageItinerary(packageItem)
+  const stops = packageStops(itinerary)
+  const mapStops = stops.flatMap((stop) =>
+    stop.place ? [{ id: stop.id, name: stop.name, number: stop.number, lat: stop.place.lat, lon: stop.place.lon }] : [],
+  )
   const today = todayInIstanbul()
   const departures = (packageItem.departures ?? [])
     .filter((departure) => departure.departureDate > today)
@@ -203,9 +210,9 @@ export function PackageDetailPage() {
           <section aria-labelledby="package-departures">
             <h2 id="package-departures">Choose a departure</h2>
             {departures.length > 0 ? (
-              <fieldset>
-                <legend>Departure date</legend>
-                <ul>
+              <fieldset className="dep-fieldset">
+                <legend className="visually-hidden">Departure date</legend>
+                <ul className="dep-list">
                   {departures.map((departure) => {
                     const unavailable = departure.remainingCapacity == null
                     const soldOut = departure.remainingCapacity === 0
@@ -213,22 +220,35 @@ export function PackageDetailPage() {
                       ? 'Availability unavailable'
                       : soldOut
                         ? 'Sold out'
+                        : `${departure.remainingCapacity} of ${departure.capacity} seats left`
+                    const spoken = unavailable
+                      ? 'Availability unavailable'
+                      : soldOut
+                        ? 'Sold out'
                         : `${departure.remainingCapacity} of ${departure.capacity} seats available`
+                    const chosen = selectedDepartureDate === departure.departureDate
+                    const start = new Date(`${departure.departureDate}T12:00:00Z`)
+                    const end = new Date(`${packageEndDate(departure.departureDate, packageItem.durationDays)}T12:00:00Z`)
+                    const part = (date: Date, options: Intl.DateTimeFormatOptions) =>
+                      new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(date)
                     return (
                       <li key={departure.departureDate}>
-                        <label>
+                        <label className={`dep-card${chosen ? ' dep-card--chosen' : ''}${unavailable || soldOut ? ' dep-card--off' : ''}`}>
                           <input
                             type="radio"
                             name={`package-departure-${packageItem.id}`}
                             value={departure.departureDate}
-                            checked={selectedDepartureDate === departure.departureDate}
+                            aria-label={`${departure.departureDate} · ${spoken}`}
+                            checked={chosen}
                             disabled={unavailable || soldOut}
                             onChange={() => updateDeparture(departure.departureDate)}
                           />
-                          {' '}
-                          <time dateTime={departure.departureDate}>{departure.departureDate}</time>
-                          {' · '}
-                          {availability}
+                          <span className="dep-card__day">{part(start, { day: 'numeric' })}</span>
+                          <span className="dep-card__month">{part(start, { month: 'short', year: 'numeric' })}</span>
+                          <time className="dep-card__range" dateTime={departure.departureDate}>
+                            {part(start, { weekday: 'short' })} to {part(end, { weekday: 'short', day: 'numeric', month: 'short' })}
+                          </time>
+                          <span className="dep-card__seats">{availability}</span>
                         </label>
                       </li>
                     )
@@ -239,6 +259,14 @@ export function PackageDetailPage() {
               <p>No upcoming departures are available for this package.</p>
             )}
           </section>
+
+          {(packageItem.hotels?.length ?? 0) + (packageItem.activities?.length ?? 0) + (packageItem.days?.length ?? 0) > 0 ? (
+            <PackageDays
+              pkg={packageItem}
+              startDate={selectedDeparture?.departureDate ?? departures[0]?.departureDate ?? null}
+              travelers={Math.max(1, Number(travelerCountInput) || 1)}
+            />
+          ) : null}
 
           <section aria-labelledby="package-included">
             <h2 id="package-included">What is included</h2>
@@ -260,8 +288,10 @@ export function PackageDetailPage() {
                 }
                 if (entry.kind === 'hotel') {
                   const { hotel } = entry
+                  const stop = stops.find((item) => item.id === `hotel-${hotel.hotelId}`)
                   return (
                     <li key={`hotel-${hotel.hotelId}`}>
+                      <StopBadge stop={stop} />
                       {`${hotel.name?.trim() || `Hotel reference #${hotel.hotelId}`} · ${hotel.nights} ${
                         hotel.nights === 1 ? 'night' : 'nights'
                       }`}
@@ -269,8 +299,10 @@ export function PackageDetailPage() {
                   )
                 }
                 const { activity } = entry
+                const stop = stops.find((item) => item.id === `activity-${activity.activityId}`)
                 return (
                   <li key={`activity-${activity.activityId}`}>
+                    <StopBadge stop={stop} />
                     <b>Day {activity.dayNumber}</b>
                     {' · '}
                     {activity.name?.trim() || `Activity reference #${activity.activityId}`}
@@ -284,6 +316,19 @@ export function PackageDetailPage() {
               <p className="field__hint">No included items are listed for this package.</p>
             ) : null}
           </section>
+
+          {mapStops.length > 0 ? (
+            <section aria-labelledby="package-map">
+              <h2 id="package-map">On the map</h2>
+              <StopsMap
+                stops={mapStops}
+                description={`Map of ${mapStops.length} stops of this package, numbered in the order of the programme`}
+                height={380}
+                connect={false}
+              />
+              <p className="field__hint">The numbers follow the list above. The map of each day, further up, shows the way between its stops.</p>
+            </section>
+          ) : null}
 
           <section aria-labelledby="package-reviews">
             <h2 id="package-reviews">Reviews</h2>
@@ -309,7 +354,16 @@ export function PackageDetailPage() {
                 }
               />
             }
-            note="The final price and remaining capacity are confirmed when your booking is created."
+            note={
+              <>
+                {packageItem.discountPercent && packageItem.originalPricePerPerson ? (
+                  <strong className="booking-rail__deal">
+                    {packageItem.discountPercent}% off: was {packageItem.currency} {packageItem.originalPricePerPerson.toFixed(2)} per person.
+                  </strong>
+                ) : null}{' '}
+                The final price and remaining capacity are confirmed when your booking is created.
+              </>
+            }
             action={
               <>
                 <FormField id="package-travelers" label="Travellers">
@@ -362,6 +416,19 @@ export function PackageDetailPage() {
           </SummaryRail>
         </div>
       </div>
+    </>
+  )
+}
+
+/** The number of a stop, the same as on the map, and its time when the admin gave one. */
+function StopBadge({ stop }: { stop: PackageStop | undefined }) {
+  if (!stop) return null
+  return (
+    <>
+      <span className="stop-badge" aria-label={`Stop ${stop.number}`}>
+        {stop.number}
+      </span>
+      {stop.time ? <span className="stop-time">{stop.time} </span> : null}
     </>
   )
 }

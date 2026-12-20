@@ -182,7 +182,12 @@ public class PackageService {
                                     hotel.getNights(),
                                     hotel.getDisplayOrder() == null
                                             ? fallbackOrder
-                                            : hotel.getDisplayOrder());
+                                            : hotel.getDisplayOrder(),
+                                    hotel.getLatitude(),
+                                    hotel.getLongitude(),
+                                    hotel.getStartTime(),
+                                    blankToNull(hotel.getDescription()),
+                                    com.travelplatform.mapper.PackageMapper.joinUrls(hotel.getPhotoUrls()));
                         })
                         .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)));
         travelPackage.setActivities(request.getActivities() == null
@@ -198,9 +203,29 @@ public class PackageService {
                                     activity.getDayNumber(),
                                     activity.getDisplayOrder() == null
                                             ? fallbackOrder
-                                            : activity.getDisplayOrder());
+                                            : activity.getDisplayOrder(),
+                                    activity.getLatitude(),
+                                    activity.getLongitude(),
+                                    activity.getStartTime(),
+                                    blankToNull(activity.getDescription()),
+                                    com.travelplatform.mapper.PackageMapper.joinUrls(activity.getPhotoUrls()));
                         })
                         .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)));
+        // one text for each day: a later one for the same day replaces the earlier
+        java.util.Map<Short, TravelPackage.PackageDay> days = new java.util.TreeMap<>();
+        if (request.getDays() != null) {
+            for (PackageRequest.DayRequest day : request.getDays()) {
+                if (blankToNull(day.getTitle()) != null || blankToNull(day.getBody()) != null) {
+                    days.put(day.getDayNumber(), new TravelPackage.PackageDay(
+                            day.getDayNumber(), blankToNull(day.getTitle()), blankToNull(day.getBody())));
+                }
+            }
+        }
+        travelPackage.setDays(new LinkedHashSet<>(days.values()));
+    }
+
+    private static String blankToNull(String text) {
+        return text == null || text.isBlank() ? null : text.trim();
     }
 
     private void validateItemOrders(PackageRequest request) {

@@ -66,14 +66,13 @@ describe('navigation of the design flow', () => {
     vi.unstubAllGlobals()
   })
 
-  it('carries the four items of the flow, with the member ones hidden from a guest', () => {
+  it('carries the three items of the flow, with the member ones hidden from a guest', () => {
     travellerShell('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
 
     expect(within(nav).getByRole('link', { name: 'Search' })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'Packages' })).toBeInTheDocument()
-    expect(within(nav).queryByRole('link', { name: 'My trips' })).not.toBeInTheDocument()
-    expect(within(nav).queryByRole('link', { name: 'Bookings' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'My bookings' })).not.toBeInTheDocument()
   })
 
   it('shows the member items and the user chip once signed in', async () => {
@@ -81,8 +80,8 @@ describe('navigation of the design flow', () => {
     travellerShell('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
 
-    expect(await within(nav).findByRole('link', { name: 'My trips' })).toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: 'Bookings' })).toBeInTheDocument()
+    expect(await within(nav).findByRole('link', { name: 'My bookings' })).toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'My trips' })).not.toBeInTheDocument()
     // the chip is the initials beside the first name, and it opens the profile
     expect(within(nav).getByRole('link', { name: /İnci/ })).toHaveAttribute('href', '/profile')
   })
@@ -101,7 +100,7 @@ describe('navigation of the design flow', () => {
   it('offers the admin area only to an admin', async () => {
     signIn('ROLE_USER')
     const traveller = travellerShell('/')
-    await within(screen.getByRole('navigation', { name: 'Main' })).findByRole('link', { name: 'My trips' })
+    await within(screen.getByRole('navigation', { name: 'Main' })).findByRole('link', { name: 'My bookings' })
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
     traveller.unmount()
 
