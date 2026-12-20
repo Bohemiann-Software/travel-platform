@@ -3,7 +3,7 @@ import { PriceTag, StatusBadge, type TableColumn } from '../../components'
 
 export const bookingColumns: TableColumn<AdminBooking>[] = [
   { key: 'ref', header: 'Reference', render: (b) => b.bookingNumber },
-  { key: 'user', header: 'User ID', render: (b) => b.userId },
+  { key: 'user', header: 'User ID', render: (b) => b.userId ?? 'Deleted user' },
   { key: 'type', header: 'Type', render: (b) => b.itemType },
   {
     key: 'dates',

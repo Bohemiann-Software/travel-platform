@@ -20,6 +20,7 @@ import {
   type PackageResponse,
 } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
+import { originCountries, readOriginCountry, writeOriginCountry } from '../../lib/origin-country'
 import { assetUrl } from '../../lib/assets'
 
 function packageNights(packageItem: PackageResponse): number {
@@ -127,6 +128,8 @@ function sortPackages(items: PackageResponse[], key: SortKey): PackageResponse[]
 
 /** What the filter rail holds; every value is text so an empty box means "no limit". */
 interface PackageFilters {
+  /** The country the package starts in (a two-letter code). */
+  from: string
   country: string
   city: string
   maxPrice: string
@@ -139,6 +142,7 @@ interface PackageFilters {
 }
 
 const NO_FILTERS: PackageFilters = {
+  from: '',
   country: '',
   city: '',
   maxPrice: '',
@@ -166,6 +170,7 @@ function filterPackages(items: PackageResponse[], filters: PackageFilters): Pack
   const travellers = number(filters.travellers)
 
   return items.filter((item) => {
+    if (filters.from && item.originCountryCode?.toUpperCase() !== filters.from.toUpperCase()) return false
     if (!destinationMatches(item.destination, filters.country, filters.city)) return false
     if (maxPrice !== null && item.pricePerPerson > maxPrice) return false
     const nights = packageNights(item)
@@ -251,9 +256,14 @@ export function PackageListPage() {
   // a link such as /packages?destination=Lisbon opens the list with the box filled in
   const [filters, setFilters] = useState<PackageFilters>(() => ({
     ...NO_FILTERS,
+    from: readOriginCountry(),
     city: searchParams.get('destination') ?? '',
   }))
-  const changeFilter = (patch: Partial<PackageFilters>) => setFilters((current) => ({ ...current, ...patch }))
+  const changeFilter = (patch: Partial<PackageFilters>) => {
+    // the start country is the same choice as on the home page
+    if (patch.from !== undefined) writeOriginCountry(patch.from)
+    setFilters((current) => ({ ...current, ...patch }))
+  }
   const [sort, setSort] = useState<SortKey>('recommended')
 
   // every package is loaded once and the filters work on that list, so the suggestions and the count stay in step
@@ -280,6 +290,16 @@ export function PackageListPage() {
       </header>
 
       <div className="packages-bar" role="search" aria-label="Filter the packages">
+        <div className="packages-bar__cell">
+          <label htmlFor="filter-from">Starting from</label>
+          <Select
+            id="filter-from"
+            value={filters.from}
+            placeholder="Any country"
+            options={originCountries(packages.data ?? []).map((option) => ({ value: option.code, label: option.name }))}
+            onChange={(event) => changeFilter({ from: event.target.value })}
+          />
+        </div>
         <div className="packages-bar__cell">
           <label htmlFor="filter-country">Country</label>
           <SuggestInput
@@ -365,7 +385,10 @@ export function PackageListPage() {
             onChange={(event) => changeFilter({ travellers: event.target.value })}
           />
         </div>
-        <button type="button" className="packages-bar__clear" onClick={() => setFilters(NO_FILTERS)}>
+        <button type="button" className="packages-bar__clear" onClick={() => {
+            writeOriginCountry('')
+            setFilters(NO_FILTERS)
+          }}>
           Clear all
         </button>
       </div>

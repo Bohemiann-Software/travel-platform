@@ -5,6 +5,7 @@ import com.travelplatform.entity.ReviewStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -29,6 +30,15 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     }
 
     boolean existsByBookingId(Long bookingId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Review r where r.userId = :userId")
+    int deleteByAuthor(@Param("userId") Long userId);
+
+    /** Moderation traces left by an administrator point at the account; they are cleared before it goes. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Review r set r.deletedBy = null where r.deletedBy = :userId")
+    int clearModerator(@Param("userId") Long userId);
 
     boolean existsByUserIdAndHotelId(Long userId, Long hotelId);
 

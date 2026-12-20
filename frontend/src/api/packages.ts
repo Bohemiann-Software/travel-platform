@@ -84,6 +84,8 @@ export interface PackageResponse {
   pricePerPerson: number
   currency: string
   flightOrigin?: string | null
+  /** Two-letter code of the country the first flight starts in, when its airport is known. */
+  originCountryCode?: string | null
   flightDestination?: string | null
   airline?: string | null
   flights?: PackageFlight[] | null

@@ -4,6 +4,7 @@ import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.entity.BookingStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -16,6 +17,13 @@ import java.util.Optional;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
+
+    boolean existsByUserIdAndStatusIn(Long userId, Collection<BookingStatus> statuses);
+
+    /** Keeps the bookings of a deleted account for the records, without the link to the person. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Booking b set b.userId = null where b.userId = :userId")
+    int detachFromUser(@Param("userId") Long userId);
 
     List<Booking> findByUserIdOrderByCreatedAtDesc(Long userId);
 

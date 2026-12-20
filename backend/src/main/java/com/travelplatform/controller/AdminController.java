@@ -49,8 +49,15 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    public ResponseEntity<ApiResponse<AdminPage<UserResponse>>> users(@RequestParam(defaultValue = "0") int page) {
-        return ResponseEntity.ok(ApiResponse.success(admin.users(page)));
+    public ResponseEntity<ApiResponse<AdminPage<UserResponse>>> users(@RequestParam(defaultValue = "0") int page,
+                                                                       @RequestParam(required = false) String search) {
+        return ResponseEntity.ok(ApiResponse.success(admin.users(page, search)));
+    }
+
+    @DeleteMapping("/users/{id}")
+    public ResponseEntity<Void> deleteUser(@PathVariable long id, Principal caller) {
+        admin.deleteUser(id, caller.getName());
+        return ResponseEntity.noContent().build();
     }
 
     public record AccountStatus(@NotNull Boolean active) {}

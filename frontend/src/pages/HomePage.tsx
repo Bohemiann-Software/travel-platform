@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listBookings } from '../api/bookings'
 import { getPackageById, searchPackages, type PackageResponse } from '../api/packages'
+import { OriginCountryPicker } from './packages/OriginCountryPicker'
+import { packagesFrom, useOriginCountry } from '../lib/origin-country'
 import { getApiBaseUrl } from '../api/client'
 import { getHealth } from '../api/health'
 import { getRecommendations } from '../api/recommendations'
@@ -249,7 +251,10 @@ function byRating(first: PackageResponse, second: PackageResponse) {
 export function HomePage() {
   const packages = useAsync(() => searchPackages(), [])
   const health = useAsync(getHealth, [])
-  const all = packages.data ?? []
+  const [fromCountry] = useOriginCountry()
+  const everything = packages.data ?? []
+  // the packages that start in the traveller's country come first
+  const { items: all, none: noneFrom } = packagesFrom(everything, fromCountry)
   // the backend's own suggestions when there are some; the best rated packages when there are none
   const recommended = useAsync(() => getRecommendations('packages', 4), [])
   const suggestions = (recommended.data ?? [])
@@ -265,6 +270,7 @@ export function HomePage() {
       <h1 className="visually-hidden">Home</h1>
       <WhereTo />
       <HomeTrip />
+      <OriginCountryPicker packages={everything} none={noneFrom} />
       {packages.error ? <ErrorMessage message={packages.error} onRetry={packages.reload} /> : null}
       {picked.length > 0 ? (
         <>

@@ -167,6 +167,45 @@ describe('PackageListPage', () => {
     expect(await screen.findByText('No packages match this search')).toBeInTheDocument()
   })
 
+  it('filters by the country the package starts in and keeps the choice for other pages', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse([
+            packageItem({ id: 1, title: 'From Istanbul trip', originCountryCode: 'TR' }),
+            packageItem({ id: 2, title: 'From Paris trip', originCountryCode: 'FR' }),
+          ]),
+        ),
+      ),
+    )
+    renderPage()
+    await screen.findByText('From Istanbul trip')
+    await user.selectOptions(screen.getByLabelText('Starting from'), 'FR')
+    expect(screen.queryByText('From Istanbul trip')).not.toBeInTheDocument()
+    expect(screen.getByText('From Paris trip')).toBeInTheDocument()
+    expect(window.localStorage.getItem('travel-platform.origin-country')).toBe('FR')
+  })
+
+  it('opens with the start country chosen on the home page', async () => {
+    window.localStorage.setItem('travel-platform.origin-country', 'TR')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse([
+            packageItem({ id: 1, title: 'From Istanbul trip', originCountryCode: 'TR' }),
+            packageItem({ id: 2, title: 'From Paris trip', originCountryCode: 'FR' }),
+          ]),
+        ),
+      ),
+    )
+    renderPage()
+    expect(await screen.findByText('From Istanbul trip')).toBeInTheDocument()
+    expect(screen.queryByText('From Paris trip')).not.toBeInTheDocument()
+  })
+
   it('offers a retry when loading packages fails', async () => {
     const fetchMock = vi
       .fn()

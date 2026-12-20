@@ -13,4 +13,6 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
     List<Trip> findAllByUser_EmailOrderByStartDateAscIdAsc(String email);
 
     Optional<Trip> findByIdAndUser_Email(Long id, String email);
+
+    List<Trip> findAllByUser_Id(Long userId);
 }
