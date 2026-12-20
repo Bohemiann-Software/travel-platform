@@ -35,6 +35,11 @@ public class PackageRequest {
 
     private String description;
 
+    @Size(max = 500)
+    @Pattern(regexp = "^(https?://|/uploads/)\\S+$",
+            message = "The picture must be an uploaded picture or an http(s) address")
+    private String coverImageUrl;
+
     @NotNull
     @Min(1)
     private Short durationDays;

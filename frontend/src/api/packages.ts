@@ -79,6 +79,7 @@ export interface PackageResponse {
   title: string
   destination: string
   description?: string | null
+  coverImageUrl?: string | null
   durationDays: number
   pricePerPerson: number
   currency: string
@@ -105,6 +106,7 @@ export interface PackageRequest {
   title: string
   destination: string
   description?: string | null
+  coverImageUrl?: string | null
   durationDays: number
   pricePerPerson: number
   currency: string

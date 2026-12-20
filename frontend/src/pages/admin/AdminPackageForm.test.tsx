@@ -136,6 +136,15 @@ describe('AdminPackageForm', () => {
       if (url.pathname === '/api/v1/admin/hotels') {
         return Promise.resolve(jsonResponse(storedHotels()))
       }
+      if (url.pathname === '/api/v1/hotels/search') {
+        return Promise.resolve(jsonResponse({
+          content: storedHotels().map((hotel) => ({
+            ...hotel,
+            offer: { boardType: 'ROOM_ONLY', nightlyAmount: 100, currency: 'EUR', refundable: false },
+          })),
+          fallbackData: false,
+        }))
+      }
       if (url.pathname === '/api/v1/admin/activities' && url.searchParams.has('page')) {
         return Promise.resolve(jsonResponse({
           items: [{ id: 9, name: 'Colosseum tour', city: 'Rome', description: null, durationMinutes: 120, price: 0, currency: 'EUR', active: true }],
@@ -176,9 +185,9 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ }), '20')
 
     await user.click(screen.getByRole('button', { name: 'Add hotel' }))
-    await screen.findByRole('option', { name: /Hotel del Corso/ })
-    await user.selectOptions(screen.getByRole('combobox', { name: /Hotel 1/ }), '7')
-    await user.type(screen.getByRole('spinbutton', { name: /Nights 1/ }), '3')
+    fireEvent.change(screen.getByLabelText(/Check-out 1/), { target: { value: '2030-01-18' } })
+    await user.click(screen.getByRole('button', { name: 'Search hotels' }))
+    await user.click(within((await screen.findByText(/Hotel del Corso/)).closest('li')!).getByRole('button', { name: 'Select hotel' }))
     await user.click(screen.getByRole('button', { name: 'Add activity' }))
     await user.selectOptions(await screen.findByRole('combobox', { name: /Activity 1/ }), '9')
     await user.type(screen.getByRole('spinbutton', { name: /Day number 1/ }), '2')
@@ -191,8 +200,9 @@ describe('AdminPackageForm', () => {
     await user.click(screen.getByRole('button', { name: 'Search flights' }))
     await user.click(await screen.findByRole('button', { name: 'Select flight' }))
     await user.click(screen.getByRole('button', { name: 'Add hotel' }))
-    await user.selectOptions(screen.getByRole('combobox', { name: /Hotel 2/ }), '8')
-    await user.type(screen.getByRole('spinbutton', { name: /Nights 2/ }), '1')
+    fireEvent.change(screen.getByLabelText(/Check-out 2/), { target: { value: '2030-01-16' } })
+    await user.click(screen.getAllByRole('button', { name: 'Search hotels' })[1])
+    await user.click(within((await screen.findByText(/Roma Central/)).closest('li')!).getByRole('button', { name: 'Select hotel' }))
     await user.click(screen.getByRole('button', { name: 'Add flight' }))
     await user.type(screen.getByRole('combobox', { name: 'Origin airport 2' }), 'FCO')
     await user.type(screen.getByRole('combobox', { name: 'Destination airport 2' }), 'IST')
@@ -224,6 +234,7 @@ describe('AdminPackageForm', () => {
       title: 'Rome in four days',
       destination: 'Rome',
       description: 'Four days in Rome',
+      coverImageUrl: null,
       durationDays: 4,
       pricePerPerson: 612,
       currency: 'EUR',
@@ -270,6 +281,38 @@ describe('AdminPackageForm', () => {
         { activityId: 10, dayNumber: 3, displayOrder: 5, latitude: null, longitude: null, startTime: null },
       ],
     })
+  }, 10000)
+
+  it('requires city and valid stay dates to search, and calculates nights', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderForm()
+
+    await user.click(screen.getByRole('button', { name: 'Add hotel' }))
+    const city = screen.getByRole('textbox', { name: /Hotel city 1/ })
+    const checkIn = screen.getByLabelText(/Check-in 1/)
+    const checkOut = screen.getByLabelText(/Check-out 1/)
+    const nights = screen.getByRole('spinbutton', { name: /Nights 1/ })
+    expect(city).toBeRequired()
+    expect(checkIn).toBeRequired()
+    expect(checkOut).toBeRequired()
+    expect(nights).not.toBeRequired()
+    expect(nights).toHaveAttribute('readonly')
+
+    await user.click(screen.getByRole('button', { name: 'Search hotels' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a hotel city')
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await user.type(city, 'Rome')
+    fireEvent.change(checkIn, { target: { value: '2030-01-15' } })
+    fireEvent.change(checkOut, { target: { value: '2030-01-15' } })
+    await user.click(screen.getByRole('button', { name: 'Search hotels' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('check-out date after check-in')
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    fireEvent.change(checkOut, { target: { value: '2030-01-18' } })
+    expect(nights).toHaveValue(3)
   })
 
   it('stores a searched hotel before adding its generated local ID to the package', async () => {
@@ -308,15 +351,18 @@ describe('AdminPackageForm', () => {
         return Promise.resolve(jsonResponse({
           content: [newHotel],
           page: 0,
-          size: 8,
+          size: 10,
           totalElements: 1,
-          totalPages: 1,
+          totalPages: 2,
           nights: 2,
           fallbackData: false,
         }))
       }
       if (url.pathname === '/api/v1/admin/hotels/select') {
         return Promise.resolve(jsonResponse({ ...newHotel, hotelId: 77 }, 201))
+      }
+      if (url.pathname === '/api/v1/admin/uploads') {
+        return Promise.resolve(jsonResponse({ url: '/uploads/package.jpg' }))
       }
       if (url.pathname === '/api/v1/packages') {
         return Promise.resolve(jsonResponse(packageItem(), 201))
@@ -331,6 +377,8 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('textbox', { name: /Destination/ }), 'Rome')
     await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '3')
     await user.type(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ }), '500')
+    await user.upload(screen.getByLabelText('Upload package picture'), new File(['image'], 'cover.png', { type: 'image/png' }))
+    expect(await screen.findByAltText('Package picture preview')).toHaveAttribute('src', expect.stringContaining('/uploads/package.jpg'))
     await user.click(screen.getByRole('button', { name: 'Add departure' }))
     fireEvent.change(screen.getByLabelText(/Departure date 1/), {
       target: { value: '2030-01-15' },
@@ -338,8 +386,15 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ }), '10')
     await user.click(screen.getByRole('button', { name: 'Add hotel' }))
     expect(screen.getByRole('textbox', { name: /Hotel city 1/ })).toHaveValue('Rome')
-    await user.type(screen.getByRole('spinbutton', { name: /Nights 1/ }), '2')
+    expect(screen.queryByText('Choose a saved hotel')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/Check-in 1/), { target: { value: '2030-01-15' } })
+    fireEvent.change(screen.getByLabelText(/Check-out 1/), { target: { value: '2030-01-18' } })
+    expect(screen.getByRole('spinbutton', { name: /Nights 1/ })).toHaveValue(3)
+    fireEvent.change(screen.getByLabelText(/Check-out 1/), { target: { value: '2030-01-17' } })
+    await user.click(screen.getByRole('button', { name: 'Increase Adults 1' }))
     await user.click(await screen.findByRole('button', { name: 'Search hotels' }))
+    expect(await screen.findByRole('list', { name: 'Hotel search results 1' })).toHaveTextContent('Provider Rome Hotel')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(await screen.findByRole('button', { name: 'Add and select' }))
 
     expect(await screen.findByText(/Selected: Provider Rome Hotel/)).toBeInTheDocument()
@@ -360,12 +415,12 @@ describe('AdminPackageForm', () => {
         city: 'Rome',
         checkIn: '2030-01-15',
         checkOut: '2030-01-17',
-        adults: 1,
+        adults: 3,
         rooms: 1,
         currency: 'EUR',
-        sort: 'NAME_ASC',
-        page: 0,
-        size: 8,
+        sort: 'PRICE_ASC',
+        page: 1,
+        size: 10,
       },
     })
     await user.click(screen.getByRole('button', { name: 'Save package' }))
@@ -376,6 +431,7 @@ describe('AdminPackageForm', () => {
     expect(JSON.parse(String((packageCall?.[1] as RequestInit).body)).hotels).toEqual([
       { hotelId: 77, nights: 2, displayOrder: 0, latitude: null, longitude: null, startTime: null },
     ])
+    expect(JSON.parse(String((packageCall?.[1] as RequestInit).body)).coverImageUrl).toBe('/uploads/package.jpg')
   })
 
   it('loads and updates an existing package using its id and currency', async () => {
@@ -505,10 +561,7 @@ describe('AdminPackageForm', () => {
   })
 
   it('shows backend save errors without closing the form', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse(storedHotels()))
-      .mockResolvedValue(jsonResponse(null, 400, 'Package title is already in use'))
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(null, 400, 'Package title is already in use'))
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
     const { onSaved } = renderForm()

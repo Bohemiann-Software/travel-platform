@@ -7,10 +7,12 @@ export function PictureUpload({
   label = 'Upload a picture',
   scope = 'admin',
   onUploaded,
+  onBusyChange,
 }: {
   label?: string
   scope?: 'admin' | 'user'
   onUploaded: (url: string) => void
+  onBusyChange?: (busy: boolean) => void
 }) {
   const input = useRef<HTMLInputElement | null>(null)
   const [busy, setBusy] = useState(false)
@@ -19,12 +21,14 @@ export function PictureUpload({
   const pick = async (file: File | undefined) => {
     if (!file) return
     setBusy(true)
+    onBusyChange?.(true)
     try {
       onUploaded(await uploadPicture(file, scope))
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'The picture could not be uploaded.', 'error')
     } finally {
       setBusy(false)
+      onBusyChange?.(false)
       if (input.current) input.current.value = ''
     }
   }
