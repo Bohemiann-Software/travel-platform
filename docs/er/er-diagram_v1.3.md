@@ -1,17 +1,20 @@
 # ER Diagram v1.3 — Travel and Tourism Planning & Booking Platform
 
+> [!WARNING]
+> This draft is archived. [ER model v1.4](er-diagram_v1.4.md) supersedes it. Use the v1.4 model and its SVG figures for the Design Specification.
+
 **Activity:** WBS-13.2 — ER diagram v1, team review and freeze
 **Owner:** Deniz Sipahi (Data/Database Lead)
-**Status:** v1.3 draft for team review — not frozen yet
+**Status:** Archived draft, superseded by v1.4
 **Based on:** Project Plan v1.1, Glossary v1.1, ER diagram v1.2
 
-This file is the editable source of the data model. The five figures in `figures/` draw the same model for the reports. If the two ever disagree, this file wins; change it through a pull request and the decision log (risk R-06).
+This document preserves the v1.3 design decisions. The five PNGs in `figures/v1.3/` are historical illustrations.
 
 ## Changes since v1.2 (2026-11-20)
 
 | Change | Where | Figures |
 | --- | --- | --- |
-| `user_preferences.travel_style` gets five fixed values and a `CHECK` (decision 18) | Diagram, constraints, "Value meanings" | Figure 2 redrawn as `er-fig2-accounts_v1.3.png` |
+| `user_preferences.travel_style` gets five fixed values and a `CHECK` (decision 18) | Diagram, constraints, "Value meanings" | [Archived Figure 2](figures/v1.3/er-fig2-accounts.png) |
 | `user_preferences.budget_level` gets a defined meaning and a `CHECK` (decision 19) | Constraints, "Value meanings" | none (Figure 2 already shows `1–5`) |
 | Price level rule for packages (computed) and a suggested rule for hotels (decision 20) | "Value meanings", "Not stored" | none |
 | Emails are sent synchronously; `QUEUED` stays allowed but unused (decision 21) | Decisions | none |
@@ -24,13 +27,13 @@ Figures 1, 3, 4 and 5 are unchanged.
 
 | Figure | Content |
 | --- | --- |
-| [Figure 1 — Overview](figures/er-fig1-overview.png) | Main entities and relationships, no attributes |
-| [Figure 2 — Accounts, preferences and notifications](figures/er-fig2-accounts_v1.3.png) | D-01, D-09, D-10 (v1.3: travel style values) |
-| [Figure 3 — Catalog](figures/er-fig3-catalog.png) | D-03, D-04 |
-| [Figure 4 — Booking, payment and reviews](figures/er-fig4-booking.png) | D-06, D-07, D-11 |
-| [Figure 5 — Itinerary planner](figures/er-fig5-itinerary.png) | D-05 |
+| [Figure 1 — Overview](figures/v1.3/er-fig1-overview.png) | Main entities and relationships, no attributes |
+| [Figure 2 — Accounts, preferences and notifications](figures/v1.3/er-fig2-accounts.png) | D-01, D-09, D-10 |
+| [Figure 3 — Catalog](figures/v1.3/er-fig3-catalog.png) | D-03, D-04 |
+| [Figure 4 — Booking, payment and reviews](figures/v1.3/er-fig4-booking.png) | D-06, D-07, D-11 |
+| [Figure 5 — Itinerary planner](figures/v1.3/er-fig5-itinerary.png) | D-05 |
 
-![Figure 1 — Overview](figures/er-fig1-overview.png)
+![Figure 1 — Overview](figures/v1.3/er-fig1-overview.png)
 
 ## Conventions
 

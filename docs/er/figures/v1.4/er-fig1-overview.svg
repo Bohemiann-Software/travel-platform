@@ -1,0 +1,631 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="995" viewBox="0 0 1620 995" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif">
+<title id="title">Shahrud • ER 1.4 • Figure 1 • Relationship overview</title>
+<desc id="desc">The overview shows the full foreign key graph. The five detail views below give each table one complete definition. A parent from another view appears by name only. Solid lines identify foreign keys in a primary key. Circles mark optional ends, bars mark one and forks mark many.</desc>
+<rect x="0" y="0" width="1620" height="995" rx="0" fill="#f5f8fa" stroke="none"/>
+<rect x="0" y="0" width="1620" height="5" rx="0" fill="#142f47" stroke="none"/>
+<text x="73" y="38" font-size="15" font-weight="700" fill="#142f47" text-anchor="start">SHAHRUD   /   ER MODEL 1.4   /   FIGURE 1</text>
+<text x="1547" y="38" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">PostgreSQL   /   V202612200600</text>
+<text x="73" y="81" font-size="34" font-weight="700" fill="#142f47" text-anchor="start">Relationship overview</text>
+<text x="1547" y="80" font-size="19" font-weight="600" fill="#142f47" text-anchor="end">25 tables   /   30 foreign keys</text>
+<text x="73" y="113" font-size="16" font-weight="400" fill="#435d72" text-anchor="start">Circle = optional   ·   Bar = one   ·   Fork = many</text>
+<text x="1547" y="113" font-size="16" font-weight="400" fill="#435d72" text-anchor="end">Solid line = FK in primary key   ·   Dashed line = other FK</text>
+<g transform="translate(0 146)">
+<g id="fk-user_roles.role_id"><title>roles to user_roles.role_id</title>
+<path d="M188 54 L188 145" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M188 54 L188 145" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(188 54) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(188 145) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-user_roles.user_id"><title>users to user_roles.user_id</title>
+<path d="M432 290 L432 249 L344 249 L344 172 L303 172" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M432 290 L432 249 L344 249 L344 172 L303 172" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(432 290) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(303 172) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-password_reset_tokens.user_id"><title>users to password_reset_tokens.user_id</title>
+<path d="M384 317 L303 317" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M384 317 L303 317" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(384 317) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(303 317) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-user_preferences.user_id"><title>users to user_preferences.user_id</title>
+<path d="M499 290 L499 199" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M499 290 L499 199" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(499 290) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(499 199) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-preferred_cities.user_id"><title>user_preferences to preferred_cities.user_id</title>
+<path d="M499 145 L499 54" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M499 145 L499 54" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(499 145) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(499 54) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-preferred_amenities.user_id"><title>user_preferences to preferred_amenities.user_id</title>
+<path d="M614 172 L810 172 L810 54" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M614 172 L810 172 L810 54" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(614 172) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(810 54) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-preferred_amenities.amenity_id"><title>amenities to preferred_amenities.amenity_id</title>
+<path d="M1006 27 L925 27" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1006 27 L925 27" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(1006 27) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(925 27) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-hotel_amenities.amenity_id"><title>amenities to hotel_amenities.amenity_id</title>
+<path d="M1236 27 L1317 27" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1236 27 L1317 27" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(1236 27) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1317 27) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-hotel_amenities.hotel_id"><title>hotels to hotel_amenities.hotel_id</title>
+<path d="M1168 145 L1168 98 L1432 98 L1432 54" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1168 145 L1168 98 L1432 98 L1432 54" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(1168 145) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1432 54) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-package_hotels.hotel_id"><title>hotels to package_hotels.hotel_id</title>
+<path d="M1236 172 L1317 172" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1236 172 L1317 172" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(1236 172) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1317 172) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-package_hotels.package_id"><title>packages to package_hotels.package_id</title>
+<path d="M1547 607 L1589 607 L1589 172 L1547 172" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1547 607 L1589 607 L1589 172 L1547 172" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(1547 607) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1547 172) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-package_departures.package_id"><title>packages to package_departures.package_id</title>
+<path d="M1372 580 L1372 535 L1275 535 L1275 317 L1317 317" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1372 580 L1372 535 L1275 535 L1275 317 L1317 317" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(1372 580) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1317 317) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-package_activities.package_id"><title>packages to package_activities.package_id</title>
+<path d="M1432 580 L1432 489" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1432 580 L1432 489" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(1432 580) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1432 489) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-package_activities.activity_id"><title>activities to package_activities.activity_id</title>
+<path d="M1236 462 L1317 462" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1236 462 L1317 462" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(1236 462) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1317 462) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-package_days.package_id"><title>packages to package_days.package_id</title>
+<path d="M1454 634 L1454 752 L1236 752" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1454 634 L1454 752 L1236 752" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(1454 634) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1236 752) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-package_flights.package_id"><title>packages to package_flights.package_id</title>
+<path d="M1317 607 L1121 607 L1121 680 L810 680 L810 725" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1317 607 L1121 607 L1121 680 L810 680 L810 725" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(1317 607) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(810 725) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-bookings.user_id"><title>users to bookings.user_id</title>
+<path d="M499 344 L499 435" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M499 344 L499 435" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(499 344) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+<g transform="translate(499 435) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-payments.booking_id"><title>bookings to payments.booking_id</title>
+<path d="M459 489 L459 534 L188 534 L188 580" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M459 489 L459 534 L188 534 L188 580" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(459 489) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(188 580) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-reviews.user_id"><title>users to reviews.user_id</title>
+<path d="M614 305 L695 305" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M614 305 L695 305" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(614 305) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(695 305) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-reviews.deleted_by"><title>users to reviews.deleted_by</title>
+<path d="M614 329 L695 329" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M614 329 L695 329" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(614 329) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+<g transform="translate(695 329) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-reviews.booking_id"><title>bookings to reviews.booking_id</title>
+<path d="M566 435 L566 390 L750 390 L750 344" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M566 435 L566 390 L750 390 L750 344" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(566 435) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(750 344) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-reviews.hotel_id"><title>hotels to reviews.hotel_id</title>
+<path d="M1081 199 L1081 243 L810 243 L810 290" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1081 199 L1081 243 L810 243 L810 290" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(1081 199) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+<g transform="translate(810 290) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-email_notifications.user_id"><title>users to email_notifications.user_id</title>
+<path d="M434 344 L434 389 L188 389 L188 435" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M434 344 L434 389 L188 389 L188 435" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(434 344) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(188 435) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-email_notifications.booking_id"><title>bookings to email_notifications.booking_id</title>
+<path d="M384 462 L303 462" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M384 462 L303 462" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(384 462) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+<g transform="translate(303 462) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-trips.user_id"><title>users to trips.user_id</title>
+<path d="M562 344 L562 372 L653 372 L653 532 L564 532 L564 580" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M562 344 L562 372 L653 372 L653 532 L564 532 L564 580" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(562 344) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(564 580) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-trip_days.trip_id"><title>trips to trip_days.trip_id</title>
+<path d="M614 607 L695 607" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M614 607 L695 607" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(614 607) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(695 607) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-itinerary_items.trip_day_id"><title>trip_days to itinerary_items.trip_day_id</title>
+<path d="M810 580 L810 489" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M810 580 L810 489" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(810 580) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(810 489) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-itinerary_items.booking_id"><title>bookings to itinerary_items.booking_id</title>
+<path d="M614 462 L695 462" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M614 462 L695 462" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(614 462) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+<g transform="translate(695 462) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-itinerary_items.hotel_id"><title>hotels to itinerary_items.hotel_id</title>
+<path d="M1161 199 L1161 390 L865 390 L865 435" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1161 199 L1161 390 L865 390 L865 435" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(1161 199) rotate(90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+<g transform="translate(865 435) rotate(-90)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-itinerary_items.activity_id"><title>activities to itinerary_items.activity_id</title>
+<path d="M1006 462 L925 462" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1006 462 L925 462" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(1006 462) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+<g transform="translate(925 462) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="table-roles"><title>roles</title>
+<rect x="73" y="0" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="78" y="6" width="5" height="42" rx="2" fill="#006e66" stroke="none"/>
+<text x="92" y="33" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">roles</text>
+</g>
+<g id="table-preferred_cities"><title>preferred_cities</title>
+<rect x="384" y="0" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="389" y="6" width="5" height="42" rx="2" fill="#006e66" stroke="none"/>
+<text x="403" y="33" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">preferred_cities</text>
+</g>
+<g id="table-preferred_amenities"><title>preferred_amenities</title>
+<rect x="695" y="0" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="700" y="6" width="5" height="42" rx="2" fill="#006e66" stroke="none"/>
+<text x="714" y="33" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">preferred_amenities</text>
+</g>
+<g id="table-amenities"><title>amenities</title>
+<rect x="1006" y="0" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="1011" y="6" width="5" height="42" rx="2" fill="#2b5987" stroke="none"/>
+<text x="1025" y="33" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">amenities</text>
+</g>
+<g id="table-hotel_amenities"><title>hotel_amenities</title>
+<rect x="1317" y="0" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="1322" y="6" width="5" height="42" rx="2" fill="#2b5987" stroke="none"/>
+<text x="1336" y="33" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">hotel_amenities</text>
+</g>
+<g id="table-user_roles"><title>user_roles</title>
+<rect x="73" y="145" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="78" y="151" width="5" height="42" rx="2" fill="#006e66" stroke="none"/>
+<text x="92" y="178" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">user_roles</text>
+</g>
+<g id="table-user_preferences"><title>user_preferences</title>
+<rect x="384" y="145" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="389" y="151" width="5" height="42" rx="2" fill="#006e66" stroke="none"/>
+<text x="403" y="178" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">user_preferences</text>
+</g>
+<g id="table-hotels"><title>hotels</title>
+<rect x="1006" y="145" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="1011" y="151" width="5" height="42" rx="2" fill="#2b5987" stroke="none"/>
+<text x="1025" y="178" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">hotels</text>
+</g>
+<g id="table-package_hotels"><title>package_hotels</title>
+<rect x="1317" y="145" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="1322" y="151" width="5" height="42" rx="2" fill="#694a91" stroke="none"/>
+<text x="1336" y="178" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">package_hotels</text>
+</g>
+<g id="table-password_reset_tokens"><title>password_reset_tokens</title>
+<rect x="73" y="290" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="78" y="296" width="5" height="42" rx="2" fill="#006e66" stroke="none"/>
+<text x="92" y="323" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">password_reset_tokens</text>
+</g>
+<g id="table-users"><title>users</title>
+<rect x="384" y="290" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="389" y="296" width="5" height="42" rx="2" fill="#006e66" stroke="none"/>
+<text x="403" y="323" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">users</text>
+</g>
+<g id="table-reviews"><title>reviews</title>
+<rect x="695" y="290" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="700" y="296" width="5" height="42" rx="2" fill="#98451c" stroke="none"/>
+<text x="714" y="323" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">reviews</text>
+</g>
+<g id="table-package_departures"><title>package_departures</title>
+<rect x="1317" y="290" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="1322" y="296" width="5" height="42" rx="2" fill="#694a91" stroke="none"/>
+<text x="1336" y="323" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">package_departures</text>
+</g>
+<g id="table-email_notifications"><title>email_notifications</title>
+<rect x="73" y="435" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="78" y="441" width="5" height="42" rx="2" fill="#006e66" stroke="none"/>
+<text x="92" y="468" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">email_notifications</text>
+</g>
+<g id="table-bookings"><title>bookings</title>
+<rect x="384" y="435" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="389" y="441" width="5" height="42" rx="2" fill="#98451c" stroke="none"/>
+<text x="403" y="468" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">bookings</text>
+</g>
+<g id="table-itinerary_items"><title>itinerary_items</title>
+<rect x="695" y="435" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="700" y="441" width="5" height="42" rx="2" fill="#226774" stroke="none"/>
+<text x="714" y="468" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">itinerary_items</text>
+</g>
+<g id="table-activities"><title>activities</title>
+<rect x="1006" y="435" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="1011" y="441" width="5" height="42" rx="2" fill="#2b5987" stroke="none"/>
+<text x="1025" y="468" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">activities</text>
+</g>
+<g id="table-package_activities"><title>package_activities</title>
+<rect x="1317" y="435" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="1322" y="441" width="5" height="42" rx="2" fill="#694a91" stroke="none"/>
+<text x="1336" y="468" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">package_activities</text>
+</g>
+<g id="table-payments"><title>payments</title>
+<rect x="73" y="580" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="78" y="586" width="5" height="42" rx="2" fill="#98451c" stroke="none"/>
+<text x="92" y="613" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">payments</text>
+</g>
+<g id="table-trips"><title>trips</title>
+<rect x="384" y="580" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="389" y="586" width="5" height="42" rx="2" fill="#226774" stroke="none"/>
+<text x="403" y="613" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">trips</text>
+</g>
+<g id="table-trip_days"><title>trip_days</title>
+<rect x="695" y="580" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="700" y="586" width="5" height="42" rx="2" fill="#226774" stroke="none"/>
+<text x="714" y="613" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">trip_days</text>
+</g>
+<g id="table-packages"><title>packages</title>
+<rect x="1317" y="580" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="1322" y="586" width="5" height="42" rx="2" fill="#694a91" stroke="none"/>
+<text x="1336" y="613" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">packages</text>
+</g>
+<g id="table-landing_slides"><title>landing_slides</title>
+<rect x="73" y="725" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="78" y="731" width="5" height="42" rx="2" fill="#2b5987" stroke="none"/>
+<text x="92" y="758" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">landing_slides</text>
+</g>
+<g id="table-package_flights"><title>package_flights</title>
+<rect x="695" y="725" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="700" y="731" width="5" height="42" rx="2" fill="#694a91" stroke="none"/>
+<text x="714" y="758" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">package_flights</text>
+</g>
+<g id="table-package_days"><title>package_days</title>
+<rect x="1006" y="725" width="230" height="54" rx="6" fill="#ffffff" stroke="#bdcdd7"/>
+<rect x="1011" y="731" width="5" height="42" rx="2" fill="#694a91" stroke="none"/>
+<text x="1025" y="758" font-size="17" font-weight="700" fill="#142f47" text-anchor="start">package_days</text>
+</g>
+</g>
+<path d="M73 939 L1547 939" fill="none" stroke="#bdcdd7" stroke-width="1" />
+<rect x="73" y="951" width="14" height="14" rx="3" fill="#006e66" stroke="none"/>
+<text x="96" y="964" font-size="16" font-weight="700" fill="#142f47" text-anchor="start">2   Accounts</text>
+<rect x="253" y="951" width="14" height="14" rx="3" fill="#2b5987" stroke="none"/>
+<text x="276" y="964" font-size="16" font-weight="700" fill="#142f47" text-anchor="start">3A   Catalog</text>
+<rect x="433" y="951" width="14" height="14" rx="3" fill="#694a91" stroke="none"/>
+<text x="456" y="964" font-size="16" font-weight="700" fill="#142f47" text-anchor="start">3B   Packages</text>
+<rect x="613" y="951" width="14" height="14" rx="3" fill="#98451c" stroke="none"/>
+<text x="636" y="964" font-size="16" font-weight="700" fill="#142f47" text-anchor="start">4   Bookings</text>
+<rect x="793" y="951" width="14" height="14" rx="3" fill="#226774" stroke="none"/>
+<text x="816" y="964" font-size="16" font-weight="700" fill="#142f47" text-anchor="start">5   Itineraries</text>
+<text x="1547" y="964" font-size="16" font-weight="400" fill="#435d72" text-anchor="end">Two user links on reviews cover authorship and moderation.</text>
+</svg>
