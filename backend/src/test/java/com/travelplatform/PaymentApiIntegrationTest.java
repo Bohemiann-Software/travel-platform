@@ -169,7 +169,7 @@ class PaymentApiIntegrationTest {
     }
 
     @Test
-    @DisplayName("a payment that arrives after the booking was cancelled is recorded, the booking stays CANCELLED")
+    @DisplayName("a payment that arrives after the booking was cancelled is recorded and refunded, the booking stays CANCELLED")
     void callback_afterCancel_keepsBookingCancelled() throws Exception {
         long bookingId = createBooking(token);
         long paymentId = startPayment(token, bookingId);
@@ -180,7 +180,7 @@ class PaymentApiIntegrationTest {
                 .andExpect(header().string(HttpHeaders.LOCATION, containsString("status=failed")));
 
         assertBookingStatus(token, bookingId, "CANCELLED");
-        assertThat(paymentRepository.findById(paymentId).orElseThrow().getStatus()).isEqualTo(PaymentStatus.SUCCEEDED);
+        assertThat(paymentRepository.findById(paymentId).orElseThrow().getStatus()).isEqualTo(PaymentStatus.REFUNDED);
     }
 
     @Test

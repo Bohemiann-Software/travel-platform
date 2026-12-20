@@ -11,6 +11,7 @@ import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.BookingMapper;
 import com.travelplatform.repository.BookingRepository;
+import com.travelplatform.service.gateway.model.FlightConditions;
 import com.travelplatform.service.pricing.BookingPriceResolver;
 import com.travelplatform.service.pricing.Quote;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,6 +63,8 @@ class BookingServiceTest {
     private PackageCapacityService packageCapacityService;
     @Mock
     private HotelService hotelService;
+    @Mock
+    private FlightService flightService;
 
     private BookingService bookingService;
 
@@ -71,7 +74,7 @@ class BookingServiceTest {
         bookingService = new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
                 Clock.fixed(NOW, ZoneOffset.UTC), bookingPriceResolver,
-                packageCapacityService, hotelService);
+                packageCapacityService, hotelService, flightService);
         // Unless a test says otherwise, the price is the one in the request.
         lenient().when(bookingPriceResolver.quote(any(CreateBookingRequest.class))).thenAnswer(inv -> {
             CreateBookingRequest request = inv.getArgument(0);
@@ -136,6 +139,79 @@ class BookingServiceTest {
         assertThat(saved.getTotalAmount()).isEqualByComparingTo("1500.00");
         assertThat(response.getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
         assertThat(response.getBookingNumber()).isEqualTo("PRN-AAAA");
+    }
+
+    // ---- create: the fare rules of a flight come from the server ----
+
+    private Booking savedBooking() {
+        ArgumentCaptor<Booking> captor = ArgumentCaptor.forClass(Booking.class);
+        verify(bookingRepository).save(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    @DisplayName("create stores the refund rule and penalty that the provider gave for the flight")
+    void create_flight_storesTheFareRulesFromTheProvider() {
+        stubSaveAndNumber();
+        when(flightService.findConditions("OFFER-1")).thenReturn(Optional.of(
+                new FlightConditions(1, 1, true, null, true, new BigDecimal("200.00"))));
+
+        bookingService.create(flightRequest().build());
+
+        Booking saved = savedBooking();
+        assertThat(saved.getRefundAllowed()).isTrue();
+        assertThat(saved.getRefundPenalty()).isEqualByComparingTo("200.00");
+    }
+
+    @Test
+    @DisplayName("create stores a fare that does not allow refunds")
+    void create_flight_storesRefundNotAllowed() {
+        stubSaveAndNumber();
+        when(flightService.findConditions("OFFER-1")).thenReturn(Optional.of(
+                new FlightConditions(1, 1, false, null, false, null)));
+
+        bookingService.create(flightRequest().build());
+
+        assertThat(savedBooking().getRefundAllowed()).isFalse();
+    }
+
+    @Test
+    @DisplayName("create leaves the fare rules empty when the provider does not know the offer")
+    void create_flight_unknownOffer_leavesRulesEmpty() {
+        stubSaveAndNumber();
+        when(flightService.findConditions("OFFER-1")).thenReturn(Optional.empty());
+
+        bookingService.create(flightRequest().build());
+
+        Booking saved = savedBooking();
+        assertThat(saved.getRefundAllowed()).isNull();
+        assertThat(saved.getRefundPenalty()).isNull();
+    }
+
+    @Test
+    @DisplayName("create still works when the fare rules cannot be fetched at all")
+    void create_flight_conditionsLookupFails_bookingIsStillCreated() {
+        stubSaveAndNumber();
+        when(flightService.findConditions("OFFER-1")).thenThrow(new IllegalStateException("provider exploded"));
+
+        BookingResponse response = bookingService.create(flightRequest().build());
+
+        assertThat(response.getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
+        assertThat(savedBooking().getRefundAllowed()).isNull();
+    }
+
+    @Test
+    @DisplayName("create never stores fare rules on a hotel booking and does not ask the flight provider")
+    void create_hotel_doesNotAskForFareRules() {
+        stubSaveAndNumber();
+
+        bookingService.create(CreateBookingRequest.builder()
+                .itemType(BookingItemType.HOTEL).hotelId(3L).travelerCount(2)
+                .serviceStartDate(LocalDate.of(2026, 12, 1)).serviceEndDate(LocalDate.of(2026, 12, 5))
+                .totalAmount(new BigDecimal("900.00")).currency("TRY").build());
+
+        verify(flightService, never()).findConditions(any());
+        assertThat(savedBooking().getRefundAllowed()).isNull();
     }
 
     @Test
@@ -399,7 +475,7 @@ class BookingServiceTest {
         return new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
                 Clock.fixed(Instant.parse(instant), ZoneOffset.UTC), bookingPriceResolver, packageCapacityService,
-                hotelService);
+                hotelService, flightService);
     }
 
     @Test

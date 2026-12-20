@@ -70,3 +70,16 @@ export function listBookings(): Promise<Booking[]> {
 export function cancelBooking(id: number): Promise<Booking> {
   return api.post<Booking>(`/bookings/${id}/cancel`, undefined, { auth: true })
 }
+
+/** What cancelling a booking would do, read before the traveller confirms. Changes nothing. */
+export interface CancellationPreview {
+  cancellable: boolean
+  paid: boolean
+  /** What goes back to the traveller; 0 when nothing was paid or a fare penalty keeps it all. */
+  refundAmount: number
+  currency: string
+}
+
+export function previewCancellation(id: number): Promise<CancellationPreview> {
+  return api.get<CancellationPreview>(`/bookings/${id}/cancellation-preview`, { auth: true })
+}

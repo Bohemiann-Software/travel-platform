@@ -4,6 +4,8 @@ import com.travelplatform.service.gateway.model.BuyerInfo;
 import com.travelplatform.service.gateway.model.CheckoutRequest;
 import com.travelplatform.service.gateway.model.CheckoutResult;
 import com.travelplatform.service.gateway.model.CheckoutSession;
+import com.travelplatform.service.gateway.model.RefundRequest;
+import com.travelplatform.service.gateway.model.RefundResult;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -71,5 +73,23 @@ class MockPaymentGatewayTest {
     void retrieve_unknownToken_throws() {
         assertThatThrownBy(() -> gateway.retrieve("unknown-token", "PRN-ABC234"))
                 .isInstanceOf(PaymentGatewayException.class);
+    }
+
+    @Test
+    @DisplayName("refund always succeeds and returns a refund id")
+    void refund_succeeds() {
+        RefundResult result = gateway.refund(new RefundRequest("PRN-ABC234", "mock-item-1", new BigDecimal("1500.00"), "TRY"));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.refundId()).isNotBlank();
+        assertThat(result.errorCode()).isNull();
+    }
+
+    @Test
+    @DisplayName("each refund gets a different id")
+    void refund_idsDiffer() {
+        RefundRequest request = new RefundRequest("PRN-ABC234", "mock-item-1", new BigDecimal("1500.00"), "TRY");
+
+        assertThat(gateway.refund(request).refundId()).isNotEqualTo(gateway.refund(request).refundId());
     }
 }

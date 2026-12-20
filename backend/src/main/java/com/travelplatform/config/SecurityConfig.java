@@ -53,6 +53,8 @@ public class SecurityConfig {
                                 "/api/v1/hotels/**",
                                 // The traveler's browser comes back from the gateway without our JWT.
                                 "/api/v1/payments/iyzico/callback",
+                                // iyzico's servers call this one; the V3 signature proves it.
+                                "/api/v1/payments/iyzico/webhook",
                                 "/api/v1/flights/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",

@@ -70,6 +70,8 @@ class PaymentServiceStartTest {
     @Mock
     private BookingService bookingService;
     @Mock
+    private RefundService refundService;
+    @Mock
     private PlatformTransactionManager transactionManager;
 
     private final BuyerInfo buyer = new BuyerInfo("7", "Ada", "Demo", "74300864791", "ada@example.com",
@@ -83,7 +85,7 @@ class PaymentServiceStartTest {
         properties.setCallbackUrl(CALLBACK_URL);
         paymentService = new PaymentService(paymentGateway, buyerInfoProvider, properties, paymentRepository,
                 bookingRepository, userRepository, currentUserProvider, new PaymentMapper(),
-                Clock.fixed(NOW, ZoneOffset.UTC), bookingService, new TransactionTemplate(transactionManager));
+                Clock.fixed(NOW, ZoneOffset.UTC), bookingService, new TransactionTemplate(transactionManager), refundService);
 
         lenient().when(currentUserProvider.currentUserId()).thenReturn(USER_ID);
         lenient().when(userRepository.findById(USER_ID)).thenReturn(Optional.of(User.builder()

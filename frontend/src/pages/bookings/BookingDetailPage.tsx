@@ -114,6 +114,10 @@ export function BookingDetailPage() {
                     </Button>
                   </p>
                 </>
+              ) : booking.status === 'CONFIRMED' ? (
+                <Button variant="secondary" block onClick={() => setCancelOpen(true)}>
+                  Cancel booking
+                </Button>
               ) : null
             }
           >

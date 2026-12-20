@@ -7,6 +7,8 @@ import com.travelplatform.service.gateway.model.BuyerInfo;
 import com.travelplatform.service.gateway.model.CheckoutRequest;
 import com.travelplatform.service.gateway.model.CheckoutResult;
 import com.travelplatform.service.gateway.model.CheckoutSession;
+import com.travelplatform.service.gateway.model.RefundRequest;
+import com.travelplatform.service.gateway.model.RefundResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,6 +39,7 @@ class IyzicoPaymentGatewayTest {
     private static final String SECRET_KEY = "sandbox-test-secret";
     private static final String INITIALIZE_PATH = "/payment/iyzipos/checkoutform/initialize/auth/ecom";
     private static final String RETRIEVE_PATH = "/payment/iyzipos/checkoutform/auth/ecom/detail";
+    private static final String REFUND_PATH = "/payment/refund";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final AtomicReference<String> sentBody = new AtomicReference<>();
@@ -264,5 +267,74 @@ class IyzicoPaymentGatewayTest {
 
         assertThatThrownBy(() -> gateway.retrieve("tok-1", "PRN-ABC234"))
                 .isInstanceOf(PaymentGatewayException.class);
+    }
+
+    private RefundRequest refundRequest() {
+        return new RefundRequest("PRN-ABC234", "777", new BigDecimal("1500.00"), "TRY");
+    }
+
+    @Test
+    @DisplayName("refund sends a signed request for the paid item and returns the refund id")
+    void refund_success_returnsTheRefundId() throws Exception {
+        respond(REFUND_PATH, """
+                {"status":"success","conversationId":"PRN-ABC234","paymentId":"12345","paymentTransactionId":"777",
+                 "price":1500.0,"currency":"TRY","hostReference":"host-ref-1"}
+                """);
+
+        RefundResult result = gateway.refund(refundRequest());
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.refundId()).isEqualTo("host-ref-1");
+        server.verify();
+        JsonNode body = objectMapper.readTree(sentBody.get());
+        assertThat(body.path("locale").asText()).isEqualTo("tr");
+        assertThat(body.path("conversationId").asText()).isEqualTo("PRN-ABC234");
+        assertThat(body.path("paymentTransactionId").asText()).isEqualTo("777");
+        assertThat(new BigDecimal(body.path("price").asText())).isEqualByComparingTo("1500");
+        assertThat(body.path("currency").asText()).isEqualTo("TRY");
+        assertThat(body.path("ip").asText()).isNotBlank();
+    }
+
+    @Test
+    @DisplayName("refund without a host reference uses the transaction id as the refund id")
+    void refund_withoutHostReference_usesTransactionId() {
+        respond(REFUND_PATH, """
+                {"status":"success","conversationId":"PRN-ABC234","paymentTransactionId":"777","price":1500.0}
+                """);
+
+        assertThat(gateway.refund(refundRequest()).refundId()).isEqualTo("777");
+    }
+
+    @Test
+    @DisplayName("a refund that iyzico refuses is a result with the error, not an exception")
+    void refund_refused_returnsFailureWithError() {
+        respond(REFUND_PATH, """
+                {"status":"failure","errorCode":"5001","errorMessage":"refund amount is too high"}
+                """);
+
+        RefundResult result = gateway.refund(refundRequest());
+
+        assertThat(result.success()).isFalse();
+        assertThat(result.refundId()).isNull();
+        assertThat(result.errorCode()).isEqualTo("5001");
+        assertThat(result.errorMessage()).isEqualTo("refund amount is too high");
+    }
+
+    @Test
+    @DisplayName("a success answer about another booking or item is not trusted: it throws")
+    void refund_answerAboutSomethingElse_throws() {
+        respond(REFUND_PATH, """
+                {"status":"success","conversationId":"PRN-OTHER1","paymentTransactionId":"777","price":1500.0}
+                """);
+
+        assertThatThrownBy(() -> gateway.refund(refundRequest())).isInstanceOf(PaymentGatewayException.class);
+    }
+
+    @Test
+    @DisplayName("refund throws when iyzico cannot be reached")
+    void refund_serverError_throws() {
+        server.expect(requestTo(BASE_URL + REFUND_PATH)).andRespond(withServerError());
+
+        assertThatThrownBy(() -> gateway.refund(refundRequest())).isInstanceOf(PaymentGatewayException.class);
     }
 }

@@ -3,6 +3,8 @@ package com.travelplatform.controller;
 import com.travelplatform.dto.request.CreateBookingRequest;
 import com.travelplatform.dto.response.ApiResponse;
 import com.travelplatform.dto.response.BookingResponse;
+import com.travelplatform.dto.response.CancellationPreviewResponse;
+import com.travelplatform.service.BookingCancellationService;
 import com.travelplatform.service.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,6 +32,7 @@ import java.util.List;
 public class BookingController {
 
     private final BookingService bookingService;
+    private final BookingCancellationService bookingCancellationService;
 
     @PostMapping
     @Operation(summary = "Create a booking", description = "Creates a booking waiting for payment (PENDING_PAYMENT)")
@@ -50,9 +53,15 @@ public class BookingController {
         return ResponseEntity.ok(ApiResponse.success(bookingService.listForCurrentUser()));
     }
 
+    @GetMapping("/{id}/cancellation-preview")
+    @Operation(summary = "Preview a cancellation", description = "Says whether the booking can be cancelled now and how much would be refunded; changes nothing")
+    public ResponseEntity<ApiResponse<CancellationPreviewResponse>> cancellationPreview(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(bookingCancellationService.preview(id)));
+    }
+
     @PostMapping("/{id}/cancel")
-    @Operation(summary = "Cancel a booking", description = "Cancels a booking that is still waiting for payment")
+    @Operation(summary = "Cancel a booking", description = "Cancels a booking; a paid booking is refunded when the cancellation rules allow it")
     public ResponseEntity<ApiResponse<BookingResponse>> cancel(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.success(bookingService.cancel(id)));
+        return ResponseEntity.ok(ApiResponse.success(bookingCancellationService.cancel(id)));
     }
 }

@@ -1,6 +1,7 @@
 package com.travelplatform.service;
 
 import com.travelplatform.config.PaymentProperties;
+import com.travelplatform.dto.request.IyzicoWebhookRequest;
 import com.travelplatform.dto.response.PaymentResponse;
 import com.travelplatform.dto.response.PaymentStartResponse;
 import com.travelplatform.entity.Booking;
@@ -14,6 +15,7 @@ import com.travelplatform.mapper.PaymentMapper;
 import com.travelplatform.repository.BookingRepository;
 import com.travelplatform.repository.PaymentRepository;
 import com.travelplatform.repository.UserRepository;
+import com.travelplatform.service.gateway.IyzicoSignature;
 import com.travelplatform.service.gateway.PaymentGateway;
 import com.travelplatform.service.gateway.PaymentGatewayException;
 import com.travelplatform.service.gateway.model.CheckoutRequest;
@@ -27,6 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -44,6 +47,7 @@ public class PaymentService {
     private final Clock clock;
     private final BookingService bookingService;
     private final TransactionTemplate transactionTemplate;
+    private final RefundService refundService;
 
     /**
      * What the traveler's browser is told after the callback. {@code result} is {@code success},
@@ -112,6 +116,32 @@ public class PaymentService {
         return new CallbackOutcome(settled.bookingNumber(), result);
     }
 
+    /** True when the webhook carries a valid iyzico V3 signature made with our secret key. */
+    public boolean isAuthenticWebhook(IyzicoWebhookRequest request, String signature) {
+        String secretKey = properties.getIyzico().getSecretKey();
+        if (signature == null || signature.isBlank() || secretKey == null || secretKey.isBlank()) {
+            // Without a secret key (the mock gateway) nothing can be proven, so nothing is accepted.
+            return false;
+        }
+        String expected = IyzicoSignature.webhookSignature(secretKey, orEmpty(request.iyziEventType()),
+                orEmpty(request.paymentId()), request.token(), orEmpty(request.paymentConversationId()),
+                orEmpty(request.status()));
+        return IyzicoSignature.matches(expected, signature);
+    }
+
+    private static String orEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    /**
+     * The gateway says something happened to a checkout. Same effect as the traveler's browser coming back:
+     * we ask the gateway for the result and settle the payment. Safe to repeat.
+     */
+    public void handleWebhook(String token) {
+        CallbackOutcome outcome = handleCallback(token);
+        log.info("Webhook settled the checkout of booking {}: {}", outcome.bookingNumber(), outcome.result());
+    }
+
     /** Owner only, through the payment's booking. Anyone else gets "not found". */
     public PaymentResponse getById(Long id) {
         Payment payment = paymentRepository.findById(id)
@@ -178,18 +208,19 @@ public class PaymentService {
                 && payment.getCurrency().equals(result.currency());
     }
 
-    /** The money is in. Confirm the booking if it is still waiting; otherwise say what is wrong. */
+    /** The money is in. Confirm the booking if it is still waiting; if it cannot use the money, give it back. */
     private String confirmBooking(Settled settled) {
         Booking booking = bookingRepository.findById(settled.bookingId())
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + settled.bookingId()));
 
         if (booking.getStatus() == BookingStatus.CONFIRMED) {
-            warnIfPaidTwice(settled);
+            refundIfPaidTwice(settled);
             return "success";
         }
         if (booking.getStatus() != BookingStatus.PENDING_PAYMENT) {
-            log.warn("Payment {} succeeded but booking {} is {}: refund needed",
+            log.warn("Payment {} succeeded but booking {} is {}: refunding it",
                     settled.paymentId(), settled.bookingNumber(), booking.getStatus());
+            refundQuietly(settled.paymentId());
             return "failed";
         }
         try {
@@ -201,19 +232,44 @@ public class PaymentService {
             if (current.getStatus() == BookingStatus.CONFIRMED) {
                 return "success";
             }
-            log.warn("Payment {} succeeded but booking {} could not be confirmed (now {}): refund needed",
+            log.warn("Payment {} succeeded but booking {} could not be confirmed (now {})",
                     settled.paymentId(), settled.bookingNumber(), current.getStatus());
+            if (current.getStatus() != BookingStatus.PENDING_PAYMENT) {
+                // It can never be confirmed now. If it is still waiting, a repeated callback may confirm it.
+                refundQuietly(settled.paymentId());
+            }
             return "failed";
         }
     }
 
-    /** The booking was already confirmed: fine for a repeated callback, a refund case for a second payment. */
-    private void warnIfPaidTwice(Settled settled) {
-        boolean anotherPaid = paymentRepository.findByBookingId(settled.bookingId()).stream()
-                .anyMatch(p -> p.getStatus() == PaymentStatus.SUCCEEDED && !p.getId().equals(settled.paymentId()));
-        if (anotherPaid) {
-            log.warn("Booking {} was paid twice (payment {} is the extra one): refund needed",
+    /**
+     * The booking was already confirmed: fine for a repeated callback, a refund case for a second payment.
+     * The extra payment is the one that was paid later; the first one is never touched.
+     */
+    private void refundIfPaidTwice(Settled settled) {
+        List<Payment> payments = paymentRepository.findByBookingId(settled.bookingId());
+        Payment current = payments.stream().filter(p -> p.getId().equals(settled.paymentId())).findFirst().orElse(null);
+        if (current == null || current.getPaidAt() == null) {
+            return;
+        }
+        boolean paidEarlierElsewhere = payments.stream()
+                .filter(p -> !p.getId().equals(current.getId()) && p.getPaidAt() != null)
+                .filter(p -> p.getStatus() != PaymentStatus.PENDING && p.getStatus() != PaymentStatus.FAILED)
+                .anyMatch(p -> p.getPaidAt().isBefore(current.getPaidAt())
+                        || (p.getPaidAt().equals(current.getPaidAt()) && p.getId() < current.getId()));
+        if (paidEarlierElsewhere) {
+            log.warn("Booking {} was paid twice (payment {} is the extra one): refunding it",
                     settled.bookingNumber(), settled.paymentId());
+            refundQuietly(settled.paymentId());
+        }
+    }
+
+    /** A refund that cannot be started is logged and left for an admin; the traveler still gets an answer. */
+    private void refundQuietly(Long paymentId) {
+        try {
+            refundService.refund(paymentId);
+        } catch (RuntimeException e) {
+            log.error("The refund of payment {} could not be started: {}", paymentId, e.getMessage());
         }
     }
 }
