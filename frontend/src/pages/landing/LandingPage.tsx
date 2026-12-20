@@ -258,7 +258,7 @@ function HeroPlaceholder({ loading }: { loading: boolean }) {
         <div className="hero-slide__body">
           <h2 className="hero-slide__title">Flights, stays and trips in one place</h2>
           <p className="hero-slide__text">Search a flight, pick a stay or take a ready-made package.</p>
-          <Link className="btn btn--primary" to="/packages">
+          <Link className="btn btn--accent btn--lg" to="/packages">
             See the packages
           </Link>
         </div>
