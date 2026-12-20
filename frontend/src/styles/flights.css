@@ -172,3 +172,463 @@
 .flight-conditions dd {
   margin: 0;
 }
+
+/* ------------------------------------------------------------------ the look of the flight search
+   (the summary band, sort tabs and filter panel are shared with the hotel search, which takes it over too) */
+.stay-bar {
+  background: linear-gradient(100deg, var(--color-yellow) 0%, #ffb85c 60%, var(--color-coral) 100%);
+  border-radius: 999px;
+  padding: 10px 10px 10px 30px;
+  box-shadow: 0 12px 30px rgba(255, 122, 116, 0.3);
+  gap: var(--space-3) var(--space-4);
+}
+
+.stay-bar__city {
+  font-stretch: var(--stretch-display);
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.stay-bar .btn--secondary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.search-bar {
+  margin-bottom: var(--space-5);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-radius: 36px;
+  background: linear-gradient(100deg, var(--color-yellow) 0%, #ffb85c 58%, var(--color-coral) 100%);
+  border: 0;
+  box-shadow: 0 14px 34px rgba(255, 122, 116, 0.28);
+}
+
+.search-bar .field__label,
+.search-bar .stepper__label {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.search-bar .input,
+.search-bar .select,
+.search-bar .stepper__controls {
+  background: #fff;
+  border-color: transparent;
+  border-radius: 999px;
+  padding-left: 20px;
+}
+
+.search-bar .stepper__controls {
+  padding-left: 4px;
+}
+
+.search-bar__fields > .btn[type='submit'] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-yellow);
+  border-radius: 999px;
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.01em;
+  padding-inline: 34px;
+}
+
+.search-bar .field__error {
+  color: var(--color-primary);
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 12px;
+  padding: 6px 12px;
+  margin-top: var(--space-3);
+}
+
+.flight-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+.flight-start__panel {
+  padding: var(--space-5);
+  border-radius: 28px;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.flight-start__title {
+  margin: 0 0 var(--space-2);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 2.6rem;
+  line-height: 1;
+  color: var(--color-yellow);
+}
+
+.flight-start__panel p {
+  margin: 0 0 var(--space-4);
+  color: #e4d3e6;
+}
+
+.flight-start__routes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flight-start__routes button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flight-start__routes button:hover,
+.flight-start__routes button:focus-visible {
+  background: var(--color-yellow);
+  color: var(--color-primary);
+  border-color: var(--color-yellow);
+}
+
+.flight-start__routes strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.flight-start__routes small {
+  color: inherit;
+  opacity: 0.75;
+}
+
+@media (max-width: 859px) {
+  .flight-start {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sort-tabs {
+  gap: 8px;
+  border-bottom: 0;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.sort-tabs__tab {
+  padding: 9px 16px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-bold);
+}
+
+.sort-tabs__tab[aria-pressed='true'] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.sort-tabs__tab[aria-pressed='true'] .sort-tabs__detail {
+  color: #e4d3e6;
+}
+
+.filter-panel {
+  background: #fff;
+  border-radius: 28px;
+  border: 1px solid rgba(42, 15, 46, 0.06);
+  box-shadow: 0 8px 24px rgba(42, 15, 46, 0.08);
+}
+
+.flight-row {
+  border-radius: 28px;
+  border: 2px solid transparent;
+  background: #fff;
+  padding: var(--space-4) var(--space-5);
+  box-shadow: 0 6px 20px rgba(42, 15, 46, 0.08);
+}
+
+.flight-row--selected {
+  background: #fff;
+  border-color: var(--color-primary);
+}
+
+.flight-slice__time {
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 2.3rem;
+  line-height: 1;
+}
+
+.flight-slice__line {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--color-purple), var(--color-coral));
+}
+
+.flight-row__price {
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.flight-row__per {
+  display: block;
+  font-stretch: var(--stretch-text);
+  font-weight: var(--font-weight-regular);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.flight-row__actions .btn {
+  border-radius: 999px;
+  justify-content: center;
+}
+
+.flight-row__add {
+  background: var(--color-yellow);
+  border-color: var(--color-yellow);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.flight-row__add:disabled {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+  opacity: 1;
+}
+
+@media (min-width: 768px) {
+  .flight-row {
+    grid-template-columns: minmax(0, 1fr) 160px 120px 150px;
+  }
+}
+
+.flight-slice__meta {
+  white-space: nowrap;
+}
+
+.flight-slice {
+  grid-template-columns: auto minmax(6.5rem, 1fr) auto;
+}
+
+.flight-slice__time {
+  font-size: 2rem;
+}
+
+/* ---- search form: every field is one white pill, label small on top, value big underneath ---- */
+.search-bar__fields {
+  gap: 10px;
+  align-items: stretch;
+}
+
+.search-bar__fields > .field,
+.search-bar__fields > .stepper {
+  background: #fff;
+  border-radius: 26px;
+  padding: 9px 16px 8px;
+  box-shadow: 0 2px 0 rgba(42, 15, 46, 0.08);
+}
+
+.search-bar .field__label {
+  margin: 0 0 1px;
+  font-size: 0.74rem;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.03em;
+  color: #8a5a8d;
+}
+
+.search-bar .field__required {
+  color: var(--color-coral);
+}
+
+.search-bar__fields > .field .input,
+.search-bar__fields > .field .select {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.1rem;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
+.search-bar__fields > .field .input::placeholder {
+  color: #c9b3cb;
+  font-weight: var(--font-weight-medium);
+}
+
+.search-bar__fields > .field .input:focus-visible,
+.search-bar__fields > .field .select:focus-visible {
+  outline: none;
+}
+
+.search-bar__fields > .field:focus-within,
+.search-bar__fields > .stepper:focus-within {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.search-bar__fields > .field input[type='date'] {
+  min-width: 8.4rem;
+}
+
+.search-bar .stepper__controls {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  gap: 12px;
+  align-items: center;
+}
+
+.search-bar .stepper__controls .btn {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: var(--color-primary);
+  color: var(--color-yellow);
+  font-size: 1.15rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.search-bar .stepper__controls .btn:disabled {
+  background: #eadcec;
+  color: #b79bb9;
+}
+
+.search-bar .stepper__value {
+  min-width: 1.4ch;
+  text-align: center;
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--color-primary);
+}
+
+.search-bar__fields > .btn[type='submit'] {
+  align-self: stretch;
+  height: auto;
+  min-height: 60px;
+  box-shadow: 0 4px 0 rgba(42, 15, 46, 0.25);
+}
+
+/* ---- filters ---- */
+.filter-panel {
+  padding: var(--space-5);
+  background: #fff;
+}
+
+.filter-panel__header h2,
+.filter-panel__header .filter-panel__title {
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--color-primary);
+}
+
+.filter-panel .field__label {
+  margin: var(--space-4) 0 var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px dashed rgba(110, 26, 114, 0.22);
+  width: 100%;
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 1.2rem;
+  line-height: 1.1;
+  color: var(--color-primary);
+}
+
+.filter-panel .choice-group:first-of-type .field__label {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+.filter-panel .choice {
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 0.92rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-strong);
+  cursor: pointer;
+}
+
+.filter-panel .choice input {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.filter-panel .choice .field__hint {
+  margin-left: auto;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #f1e4f2;
+  color: var(--color-purple, #6e1a72);
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.filter-panel .input {
+  border-radius: 999px;
+  border: 2px solid #eadcec;
+  padding-left: 18px;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
+.filter-panel .input:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+.filter-panel .btn--ghost {
+  margin-top: var(--space-3);
+  border-radius: 999px;
+  border: 2px solid #eadcec;
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.filter-panel .btn--ghost:hover {
+  background: var(--color-yellow);
+  border-color: var(--color-yellow);
+}
+
+.filter-panel__header .btn--ghost {
+  margin: 0;
+  border: 0;
+  font-weight: var(--font-weight-bold);
+}

@@ -10,10 +10,10 @@ import { Button } from '../form/Button'
  * search — so following a flight or a hotel route keeps "Search" marked.
  */
 const LINKS = [
-  { to: '/', label: 'Search', owns: ['/flights', '/hotels'], member: false },
+  { to: '/search', label: 'Search', owns: ['/flights', '/hotels'], member: false },
   { to: '/packages', label: 'Packages', owns: [], member: false },
-  { to: '/trips', label: 'My trips', owns: [], member: true },
-  { to: '/bookings', label: 'Bookings', owns: ['/checkout'], member: true },
+  { to: '/my-packages', label: 'My packages', owns: ['/plan'], member: true },
+  { to: '/bookings', label: 'My bookings', owns: ['/checkout', '/summary'], member: true },
 ]
 
 /** First letters of the name, for the round chip the flow puts beside it. */
@@ -62,9 +62,7 @@ export function Navbar() {
 
   const path = location.pathname
   const isCurrent = (link: (typeof LINKS)[number]) =>
-    link.to === '/'
-      ? path === '/' || link.owns.some((prefix) => path.startsWith(prefix))
-      : path === link.to || path.startsWith(`${link.to}/`) ||
+    path === link.to || path.startsWith(`${link.to}/`) ||
         link.owns.some((prefix) => path.startsWith(prefix))
 
   return (

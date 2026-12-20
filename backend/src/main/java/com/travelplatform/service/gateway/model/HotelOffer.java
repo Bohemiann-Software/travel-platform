@@ -20,6 +20,8 @@ import java.util.Set;
  * @param thumbnailUrl        thumbnail URL, may be null
  * @param amenityCodes        amenity codes already mapped onto our reference list
  * @param room                the room option for this stay
+ * @param latitude            where the hotel is, may be null when the provider does not say
+ * @param longitude           where the hotel is, may be null when the provider does not say
  */
 public record HotelOffer(
         String source,
@@ -34,9 +36,19 @@ public record HotelOffer(
         String mainPhotoUrl,
         String thumbnailUrl,
         Set<String> amenityCodes,
-        RoomOffer room
+        RoomOffer room,
+        Double latitude,
+        Double longitude
 ) {
     public HotelOffer {
         amenityCodes = amenityCodes == null ? Set.of() : Set.copyOf(amenityCodes);
+    }
+
+    /** A hotel whose position is not known. */
+    public HotelOffer(String source, String externalId, String name, String city, String country, String address,
+                      Short stars, Double providerRating, Integer providerReviewCount, String mainPhotoUrl,
+                      String thumbnailUrl, Set<String> amenityCodes, RoomOffer room) {
+        this(source, externalId, name, city, country, address, stars, providerRating, providerReviewCount,
+                mainPhotoUrl, thumbnailUrl, amenityCodes, room, null, null);
     }
 }

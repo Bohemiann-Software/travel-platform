@@ -142,7 +142,7 @@ describe('BookingsPage', () => {
     expect(references()).toEqual(['PRN-0001', 'PRN-0002'])
     await user.click(filters.getByRole('button', { name: /Past\s*· 1/ }))
     expect(references()).toEqual(['PRN-0003'])
-    await user.click(filters.getByRole('button', { name: /Cancelled\s*· 1/ }))
+    await user.click(filters.getByRole('button', { name: /Cancelled and expired\s*· 1/ }))
     expect(references()).toEqual(['PRN-0004'])
   })
 

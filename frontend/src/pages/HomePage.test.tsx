@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setToken } from '../api/client'
@@ -13,34 +14,60 @@ function response(data: unknown, status = 200) {
   )
 }
 
-function stubHomeApi(options: {
-  user?: unknown
-  trips?: unknown
-  packages?: unknown
-} = {}) {
+const lisbon = {
+  id: 5,
+  title: 'Lisbon in four days',
+  destination: 'Lisbon',
+  durationDays: 4,
+  pricePerPerson: 420,
+  currency: 'EUR',
+  ourRating: { average: 4.6, count: 12 },
+  flights: [
+    { origin: 'IST', destination: 'LIS', airline: 'Turkish Airlines', departureAt: '2099-05-10T08:40:00' },
+    { origin: 'LIS', destination: 'IST', airline: 'Turkish Airlines', departureAt: '2099-05-13T17:15:00' },
+  ],
+  hotels: [{ hotelId: 3, name: 'Hotel Alfama', nights: 3 }],
+  activities: [{ activityId: 1, name: 'Tram 28 tour', city: 'Lisbon', dayNumber: 2, durationMinutes: 120 }],
+  departures: [],
+}
+
+const booking = {
+  id: 40,
+  bookingNumber: 'BK-40',
+  itemType: 'PACKAGE',
+  hotelId: null,
+  packageId: 5,
+  externalOfferId: null,
+  status: 'CONFIRMED',
+  travelerCount: 2,
+  serviceStartDate: '2099-05-10',
+  serviceEndDate: '2099-05-13',
+  totalAmount: 840,
+  currency: 'EUR',
+  snapshotDetails: null,
+  expiresAt: '2099-05-01T00:00:00Z',
+  cancelledAt: null,
+  createdAt: '2099-01-01T00:00:00Z',
+}
+
+function stubHomeApi(options: { bookings?: unknown[]; packages?: unknown[]; recommendations?: unknown[] } = {}) {
   const fetchMock = vi.fn((input: RequestInfo | URL) => {
     const { pathname } = new URL(String(input))
     switch (pathname) {
       case '/api/v1/auth/me':
-        return Promise.resolve(response(options.user ?? {
-          id: 8,
-          firstName: 'Ada',
-          lastName: 'Smith',
-          roles: ['ROLE_USER'],
-        }))
+        return Promise.resolve(response({ id: 8, firstName: 'Ada', lastName: 'Smith', roles: ['ROLE_USER'] }))
       case '/api/v1/health':
-        return Promise.resolve(response({
-          status: 'UP',
-          service: 'travel-platform-backend',
-          version: '1.0.0',
-        }))
-      case '/api/v1/trips':
-        return Promise.resolve(response(options.trips ?? []))
+        return Promise.resolve(
+          response({ status: 'UP', service: 'travel-platform-backend', version: '1.0.0' }),
+        )
+      case '/api/v1/bookings':
+        return Promise.resolve(response(options.bookings ?? []))
       case '/api/v1/packages':
         return Promise.resolve(response(options.packages ?? []))
-      case '/api/v1/recommendations/hotels':
+      case '/api/v1/packages/5':
+        return Promise.resolve(response(lisbon))
       case '/api/v1/recommendations/packages':
-        return Promise.resolve(response([]))
+        return Promise.resolve(response(options.recommendations ?? []))
       default:
         throw new Error(`Unexpected request to ${pathname}`)
     }
@@ -49,8 +76,8 @@ function stubHomeApi(options: {
   return fetchMock
 }
 
-function renderHome(authenticated = false) {
-  setToken(authenticated ? 'home-token' : null)
+function renderHome() {
+  setToken('home-token')
   return render(
     <MemoryRouter>
       <AuthProvider>
@@ -73,9 +100,7 @@ describe('HomePage', () => {
 
     renderHome()
 
-    expect(
-      await screen.findByText('travel-platform-backend 1.0.0 — UP'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('travel-platform-backend 1.0.0 — UP')).toBeInTheDocument()
   })
 
   it('reports an unreachable backend instead of staying blank', async () => {
@@ -86,102 +111,68 @@ describe('HomePage', () => {
     expect(await screen.findByText(/Backend unreachable/)).toBeInTheDocument()
   })
 
-  it('offers the three search types', () => {
+  it('sends the "Where to?" bar to the search page', () => {
     stubHomeApi()
     renderHome()
 
-    expect(screen.getByRole('tab', { name: 'Flights' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Hotels' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Packages' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Where to\?/ })).toHaveAttribute('href', '/search')
   })
 
-  it('shows the nearest upcoming trip and available package departures', async () => {
+  it('invites a traveller without a booked package to browse packages', async () => {
+    stubHomeApi()
+    renderHome()
+
+    expect(await screen.findByText('No trip booked yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse packages' })).toHaveAttribute('href', '/packages')
+  })
+
+  it('lays the booked trip out day by day and shows the plan of the chosen day', async () => {
+    const user = userEvent.setup()
+    stubHomeApi({ bookings: [booking] })
+    renderHome()
+
+    const week = await screen.findByRole('region', { name: 'Your week' })
+    // a trip that has not started opens on its first day
+    expect(within(week).getByRole('button', { name: /^Sunday 10 May/ })).toHaveAttribute('aria-pressed', 'true')
+    const plan = screen.getByRole('region', { name: /^Plan for Sunday 10 May/ })
+    expect(plan).toHaveTextContent('08:40')
+    expect(plan).toHaveTextContent('Flight IST → LIS')
+    expect(plan).toHaveTextContent('Check in · Hotel Alfama')
+
+    await user.click(within(week).getByRole('button', { name: /^Monday 11 May/ }))
+    expect(screen.getByRole('region', { name: /^Plan for Monday 11 May/ })).toHaveTextContent('Tram 28 tour')
+    expect(screen.getByRole('link', { name: /View package/ })).toHaveAttribute('href', '/packages/5')
+  })
+
+  it('moves the week by seven days without limit, also past the end of the trip', async () => {
+    const user = userEvent.setup()
+    stubHomeApi({ bookings: [booking] })
+    renderHome()
+
+    const week = await screen.findByRole('region', { name: 'Your week' })
+    const next = within(week).getByRole('button', { name: 'Next week' })
+    await user.click(next)
+    await user.click(next)
+    await user.click(next)
+    expect(within(week).getByRole('button', { name: /^Sunday 31 May/ })).toHaveTextContent('Free day')
+    expect(screen.getByRole('region', { name: /^Plan for Sunday 31 May/ })).toHaveTextContent('outside your trip')
+
+    await user.click(within(week).getByRole('button', { name: 'Back to trip' }))
+    expect(within(week).getByRole('button', { name: /^Sunday 10 May/ })).toBeInTheDocument()
+  })
+
+  it('shows the suggested packages, or the best rated ones when there are no suggestions', async () => {
     stubHomeApi({
-      trips: [
-        {
-          id: 11,
-          title: 'Later trip',
-          destination: 'Rome',
-          startDate: '2099-06-10',
-          endDate: '2099-06-15',
-          days: [],
-        },
-        {
-          id: 12,
-          title: 'Lisbon escape',
-          destination: 'Lisbon',
-          startDate: '2099-05-10',
-          endDate: '2099-05-14',
-          days: [
-            {
-              id: 2,
-              dayNumber: 1,
-              dayDate: '2099-05-10',
-              items: [
-                {
-                  id: 4,
-                  itemType: 'ACTIVITY',
-                  bookingId: null,
-                  hotelId: null,
-                  activityId: 7,
-                  title: 'Old town walk',
-                  startTime: null,
-                  notes: null,
-                  position: 0,
-                },
-              ],
-            },
-          ],
-        },
-      ],
-      packages: [
-        {
-          id: 5,
-          title: 'Alpine week',
-          destination: 'Innsbruck',
-          durationDays: 8,
-          pricePerPerson: 640,
-          currency: 'EUR',
-          ourRating: { average: 4.5, count: 6 },
-          hotels: [{ hotelId: 3, nights: 7 }],
-          departures: [
-            { departureDate: '2099-05-02', capacity: 20, remainingCapacity: 0 },
-            { departureDate: '2099-05-20', capacity: 20, remainingCapacity: 5 },
-          ],
-        },
-        {
-          id: 6,
-          title: 'Coastal weekend',
-          destination: 'Split',
-          durationDays: 3,
-          pricePerPerson: 210,
-          currency: 'EUR',
-          ourRating: { average: null, count: 0 },
-          departures: [{ departureDate: '2099-05-12', capacity: 10, remainingCapacity: 2 }],
-        },
-      ],
+      packages: [lisbon, { ...lisbon, id: 6, title: 'Quiet one', ourRating: { average: 3, count: 2 } }],
+      recommendations: [{ id: 6, personalised: true, title: 'Quiet one', destination: 'Lisbon' }],
     })
+    renderHome()
 
-    renderHome(true)
-
-    const trip = await screen.findByRole('region', { name: 'Your next trip' })
-    expect(await within(trip).findByRole('link', { name: 'Lisbon escape' })).toHaveAttribute(
+    const picked = await screen.findByRole('region', { name: 'Picked for you' })
+    expect(within(picked).getByRole('link', { name: /Quiet one/ })).toHaveAttribute('href', '/packages/6')
+    expect(screen.getByRole('link', { name: 'Travel preferences' })).toHaveAttribute(
       'href',
-      '/trips/12',
+      '/profile?tab=preferences',
     )
-    expect(trip).toHaveTextContent('Lisbon')
-    expect(trip).toHaveTextContent('Old town walk')
-    expect(trip).not.toHaveTextContent('Later trip')
-
-    const departures = await screen.findByRole('region', { name: 'Packages leaving soon' })
-    await within(departures).findByRole('link', { name: 'Coastal weekend' })
-    const packageLinks = within(departures).getAllByRole('link')
-    expect(packageLinks[1]).toHaveAccessibleName('Coastal weekend')
-    expect(packageLinks[1]).toHaveAttribute('href', '/packages/6?departure=2099-05-12')
-    expect(packageLinks[2]).toHaveAccessibleName('Alpine week')
-    expect(departures).toHaveTextContent('7 nights')
-    expect(departures).toHaveTextContent('4.5 / 5')
-    expect(departures).toHaveTextContent('EUR 640.00')
-    expect(departures).not.toHaveTextContent('2099-05-02')
   })
 })

@@ -14,6 +14,7 @@ export function bookingTitle(booking: Booking): string {
   return (
     booking.snapshotDetails?.packageTitle ||
     booking.snapshotDetails?.hotelName ||
+    booking.snapshotDetails?.flightName ||
     FALLBACK_TITLES[booking.itemType]
   )
 }
@@ -79,4 +80,17 @@ export function reviewPath(booking: Booking, today: string): string | null {
     return `/packages/${booking.packageId}#reviews`
   }
   return null
+}
+
+/** Why a booking expired, in words the traveller can act on. Null when it did not expire. */
+export function expiredReason(booking: Booking): string | null {
+  if (booking.status !== 'EXPIRED') return null
+  switch (booking.statusReason) {
+    case 'FLIGHT_UNAVAILABLE':
+      return 'The flight is not available any more.'
+    case 'HOTEL_UNAVAILABLE':
+      return 'The stay is not available any more.'
+    default:
+      return 'The 24 hours to pay ran out.'
+  }
 }

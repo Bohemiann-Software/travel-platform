@@ -136,6 +136,15 @@ describe('AdminPackageForm', () => {
       if (url.pathname === '/api/v1/admin/hotels') {
         return Promise.resolve(jsonResponse(storedHotels()))
       }
+      if (url.pathname === '/api/v1/admin/activities' && url.searchParams.has('page')) {
+        return Promise.resolve(jsonResponse({
+          items: [{ id: 9, name: 'Colosseum tour', city: 'Rome', description: null, durationMinutes: 120, price: 0, currency: 'EUR', active: true }],
+          totalPages: 1,
+        }))
+      }
+      if (url.pathname === '/api/v1/admin/activities') {
+        return Promise.resolve(jsonResponse({ id: 10, name: 'Food walk', city: 'Rome', description: null, durationMinutes: 90, price: 0, currency: 'EUR', active: true }, 201))
+      }
       if (url.pathname === '/api/v1/flights/airports') {
         return Promise.resolve(jsonResponse([]))
       }
@@ -171,7 +180,7 @@ describe('AdminPackageForm', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: /Hotel 1/ }), '7')
     await user.type(screen.getByRole('spinbutton', { name: /Nights 1/ }), '3')
     await user.click(screen.getByRole('button', { name: 'Add activity' }))
-    await user.type(screen.getByRole('spinbutton', { name: /Activity ID 1/ }), '9')
+    await user.selectOptions(await screen.findByRole('combobox', { name: /Activity 1/ }), '9')
     await user.type(screen.getByRole('spinbutton', { name: /Day number 1/ }), '2')
     await user.click(screen.getByRole('button', { name: 'Add flight' }))
     await user.type(screen.getByRole('combobox', { name: 'Origin airport 1' }), 'IST')
@@ -196,7 +205,8 @@ describe('AdminPackageForm', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Select flight' }))
     await user.click(screen.getByRole('button', { name: 'Add activity' }))
-    await user.type(screen.getByRole('spinbutton', { name: /Activity ID 2/ }), '10')
+    await user.selectOptions(screen.getByRole('combobox', { name: /Activity 2/ }), 'new')
+    await user.type(screen.getByRole('textbox', { name: /Activity name 2/ }), 'Food walk')
     await user.type(screen.getByRole('spinbutton', { name: /Day number 2/ }), '3')
 
     await user.click(screen.getByRole('button', { name: 'Save package' }))
@@ -252,12 +262,12 @@ describe('AdminPackageForm', () => {
       ],
       departures: [{ departureDate: '2030-01-15', capacity: 20 }],
       hotels: [
-        { hotelId: 7, nights: 3, displayOrder: 0 },
-        { hotelId: 8, nights: 1, displayOrder: 3 },
+        { hotelId: 7, nights: 3, displayOrder: 0, latitude: null, longitude: null, startTime: null },
+        { hotelId: 8, nights: 1, displayOrder: 3, latitude: null, longitude: null, startTime: null },
       ],
       activities: [
-        { activityId: 9, dayNumber: 2, displayOrder: 1 },
-        { activityId: 10, dayNumber: 3, displayOrder: 5 },
+        { activityId: 9, dayNumber: 2, displayOrder: 1, latitude: null, longitude: null, startTime: null },
+        { activityId: 10, dayNumber: 3, displayOrder: 5, latitude: null, longitude: null, startTime: null },
       ],
     })
   })
@@ -364,7 +374,7 @@ describe('AdminPackageForm', () => {
       new URL(String(input)).pathname === '/api/v1/packages',
     )
     expect(JSON.parse(String((packageCall?.[1] as RequestInit).body)).hotels).toEqual([
-      { hotelId: 77, nights: 2, displayOrder: 0 },
+      { hotelId: 77, nights: 2, displayOrder: 0, latitude: null, longitude: null, startTime: null },
     ])
   })
 
@@ -437,6 +447,46 @@ describe('AdminPackageForm', () => {
       hotels: [{ hotelId: 7, nights: 3, displayOrder: 0 }],
       activities: [{ activityId: 9, dayNumber: 2, displayOrder: 2 }],
     })
+  })
+
+  it('keeps the place and the optional time of a stop and sends them back', async () => {
+    const saved = packageItem({
+      flights: [],
+      hotels: [{ hotelId: 7, nights: 3, displayOrder: 0, latitude: 41.0082, longitude: 28.9784 }],
+      activities: [{ activityId: 9, dayNumber: 2, displayOrder: 1, startTime: '12:30' }],
+    })
+    const fetchMock = vi.fn().mockImplementation(
+      (input: RequestInfo | URL, options?: RequestInit) => {
+        const url = new URL(String(input))
+        if (url.pathname === '/api/v1/packages/12' && options?.method === 'PUT') {
+          return Promise.resolve(jsonResponse(saved))
+        }
+        if (url.pathname === '/api/v1/packages/12') return Promise.resolve(jsonResponse(saved))
+        if (url.pathname === '/api/v1/admin/hotels') return Promise.resolve(jsonResponse(storedHotels()))
+        if (url.pathname === '/api/v1/flights/airports') return Promise.resolve(jsonResponse([]))
+        throw new Error(`Unexpected request: ${url.pathname}`)
+      },
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    const { onSaved } = renderForm(12)
+
+    expect(await screen.findByRole('textbox', { name: /^Hotel latitude 1/ })).toHaveValue('41.0082')
+    expect(screen.getByLabelText(/^Activity time 1/)).toHaveValue('12:30')
+
+    await user.type(screen.getByRole('textbox', { name: /^Activity latitude 1/ }), '40.99')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText(/give both numbers or leave both empty/)).toBeInTheDocument()
+    expect(onSaved).not.toHaveBeenCalled()
+
+    await user.type(screen.getByRole('textbox', { name: /^Activity longitude 1/ }), '29.01')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
+
+    const put = fetchMock.mock.calls.find(([, options]) => (options as RequestInit | undefined)?.method === 'PUT')
+    const body = JSON.parse(String((put?.[1] as RequestInit).body))
+    expect(body.hotels[0]).toMatchObject({ latitude: 41.0082, longitude: 28.9784, startTime: null })
+    expect(body.activities[0]).toMatchObject({ latitude: 40.99, longitude: 29.01, startTime: '12:30' })
   })
 
   it('does not send a request when required package fields are empty', async () => {

@@ -28,6 +28,7 @@ import {
   updateItineraryItem,
 } from '../../api/trips'
 import { useAsync } from '../../hooks/useAsync'
+import { TripSummary } from './TripSummary'
 
 interface ItineraryItemDraft {
   itemType: ItineraryItemType
@@ -404,6 +405,8 @@ export function TripPlannerPage() {
           year: 'numeric',
         })} - ${formatDayDate(trip.endDate, { day: 'numeric', month: 'short', year: 'numeric' })}`}
       />
+
+      <TripSummary trip={trip} onChanged={detail.reload} />
 
       <div className="trip-planner">
         <div className="trip-planner__main">

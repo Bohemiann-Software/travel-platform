@@ -20,8 +20,10 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-family);
+  font-stretch: var(--stretch-text);
   font-size: var(--font-size-base);
   line-height: var(--line-height-base);
+  font-feature-settings: 'tnum' 1, 'lnum' 1; /* figures of one width, so price columns line up */
 }
 
 h1,
@@ -32,22 +34,29 @@ h4 {
   line-height: var(--line-height-tight);
 }
 
+/* the flow sets every heading tall and narrow; body text stays at normal width */
+h1,
+h2 {
+  font-stretch: var(--stretch-display);
+}
+
 h1 {
-  font-size: var(--font-size-2xl);
+  font-size: calc(var(--font-size-2xl) * 1.2);
   font-weight: var(--font-weight-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: var(--color-text-strong);
 }
 
 @media (min-width: 768px) {
   h1 {
-    font-size: var(--font-size-display);
+    font-size: calc(var(--font-size-display) * 1.25);
   }
 }
 
 h2 {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0;
 }
 
 p {
@@ -128,9 +137,10 @@ img {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  font-stretch: var(--stretch-display);
   font-weight: var(--font-weight-display);
-  font-size: var(--font-size-lg);
-  letter-spacing: -0.01em;
+  font-size: var(--font-size-xl);
+  letter-spacing: 0;
   color: var(--color-text-inverse);
   text-decoration: none;
   margin-right: var(--space-4);
@@ -1272,7 +1282,9 @@ img {
 }
 
 .price {
-  font-weight: var(--font-weight-bold);
+  font-stretch: var(--stretch-display);
+  font-size: 1.2em;
+  font-weight: var(--font-weight-display);
   white-space: nowrap;
 }
 
@@ -1368,9 +1380,15 @@ img {
   white-space: nowrap;
 }
 
+/* the flow's tables: a heavy plum rule above the column names, no tinted head */
 .table thead th {
-  background: var(--color-surface-alt);
-  font-weight: var(--font-weight-medium);
+  background: transparent;
+  border-top: 2px solid var(--color-primary);
+  border-bottom: 1px solid var(--color-border-strong);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
 }
 
 .table tbody tr:last-child td {
@@ -1942,8 +1960,9 @@ img {
 }
 
 .stay-row__price {
+  font-stretch: var(--stretch-display);
   font-weight: var(--font-weight-display);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
   white-space: nowrap;
 }
 
@@ -2483,7 +2502,8 @@ img {
 }
 
 .rating-big {
-  font-size: var(--font-size-display);
+  font-stretch: var(--stretch-display);
+  font-size: calc(var(--font-size-display) * 1.4);
   font-weight: var(--font-weight-display);
   line-height: 1;
 }
@@ -2598,5 +2618,92 @@ img {
 @media (min-width: 840px) {
   .profile-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Page surface: a large soft mesh gradient in the team colours under a very fine grain. */
+html { background: var(--color-bg); }
+body { background: transparent; }
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    url('../assets/texture/grain.png'),
+    radial-gradient(55% 45% at 0% 0%, rgba(176, 130, 214, 0.42), transparent 70%),
+    radial-gradient(50% 40% at 100% 4%, rgba(255, 221, 35, 0.34), transparent 70%),
+    radial-gradient(55% 45% at 100% 62%, rgba(255, 122, 116, 0.30), transparent 70%),
+    radial-gradient(60% 50% at 0% 100%, rgba(110, 26, 114, 0.20), transparent 70%),
+    radial-gradient(45% 35% at 55% 100%, rgba(255, 221, 35, 0.24), transparent 70%);
+  background-size: 256px 256px, auto, auto, auto, auto, auto;
+}
+
+/* ---------------------------------------------------------------- floating navbar */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: transparent;
+  padding: var(--space-3) var(--container-gutter) 0;
+}
+
+.navbar__inner {
+  max-width: calc(var(--container-max) - 2 * var(--container-gutter));
+  margin: 0 auto;
+  padding: 8px 10px 8px 18px;
+  border-radius: 999px;
+  background: rgba(42, 15, 46, 0.94);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 8px 30px rgba(42, 15, 46, 0.22), inset 0 0 0 1px rgba(255, 247, 236, 0.14);
+}
+
+.navbar__mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  font-size: var(--font-size-md);
+  transform: rotate(-6deg);
+  box-shadow: 0 3px 0 var(--color-yellow, #ffdd23);
+}
+
+.navbar__brand {
+  font-size: 1.45rem;
+  gap: 10px;
+}
+
+.navbar__links {
+  gap: 4px;
+}
+
+.navbar__link {
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.navbar__link:hover {
+  background: rgba(255, 247, 236, 0.12);
+}
+
+.navbar__link[aria-current='page'] {
+  border-bottom: 0;
+  background: var(--color-yellow, #ffdd23);
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-bold);
+}
+
+@media (max-width: 767px) {
+  .navbar__inner {
+    border-radius: 24px;
+    padding: 8px 12px 8px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar__link {
+    transition: none;
   }
 }

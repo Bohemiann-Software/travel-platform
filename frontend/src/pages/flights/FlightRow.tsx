@@ -61,12 +61,20 @@ export function FlightRow({
   compared,
   compareDisabled,
   onCompareChange,
+  tripState = 'idle',
+  onAddToTrip,
+  addLabel = 'Choose',
 }: {
   offer: FlightOffer
   detailHref: string
   compared: boolean
   compareDisabled: boolean
   onCompareChange: (next: boolean) => void
+  /** Whether this flight is already in My trips, or is being put there. */
+  tripState?: 'idle' | 'saving' | 'added'
+  onAddToTrip?: () => void
+  /** What the button says; "Choose and pick a hotel" when a stay follows. */
+  addLabel?: string
 }) {
   const conditions = offer.conditions
   return (
@@ -96,6 +104,16 @@ export function FlightRow({
       </p>
 
       <div className="flight-row__actions">
+        {onAddToTrip ? (
+          <button
+            type="button"
+            className="btn btn--accent btn--sm flight-row__add"
+            disabled={tripState !== 'idle'}
+            onClick={onAddToTrip}
+          >
+            {tripState === 'added' ? 'In My trips' : tripState === 'saving' ? 'Adding…' : addLabel}
+          </button>
+        ) : null}
         <Link to={detailHref} className="btn btn--secondary btn--sm">
           View
         </Link>

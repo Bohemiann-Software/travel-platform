@@ -24,6 +24,7 @@ public class BookingMapper {
                 .snapshotDetails(booking.getSnapshotDetails())
                 .expiresAt(booking.getExpiresAt())
                 .cancelledAt(booking.getCancelledAt())
+                .statusReason(booking.getStatusReason())
                 .createdAt(booking.getCreatedAt())
                 .build();
     }

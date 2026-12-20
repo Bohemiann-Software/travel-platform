@@ -25,8 +25,18 @@ public class BookingTransitioner {
     private final BookingRepository bookingRepository;
     private final Clock clock;
 
+    /** An expiry without a stated reason is the ordinary one: the payment window ran out. */
     @Transactional
     public Booking apply(Long bookingId, BookingStatus target) {
+        return apply(bookingId, target, target == BookingStatus.EXPIRED ? REASON_PAYMENT_TIME : null);
+    }
+
+    public static final String REASON_PAYMENT_TIME = "PAYMENT_TIME_EXPIRED";
+    public static final String REASON_FLIGHT_UNAVAILABLE = "FLIGHT_UNAVAILABLE";
+    public static final String REASON_HOTEL_UNAVAILABLE = "HOTEL_UNAVAILABLE";
+
+    @Transactional
+    public Booking apply(Long bookingId, BookingStatus target, String reason) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + bookingId));
 
@@ -37,6 +47,9 @@ public class BookingTransitioner {
         }
 
         booking.setStatus(target);
+        if (target == BookingStatus.EXPIRED) {
+            booking.setStatusReason(reason);
+        }
         if (target == BookingStatus.CANCELLED) {
             booking.setCancelledAt(Instant.now(clock));
         }

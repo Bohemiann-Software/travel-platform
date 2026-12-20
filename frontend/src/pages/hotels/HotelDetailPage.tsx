@@ -18,6 +18,8 @@ import { AMENITY_LABELS } from '../../api/types'
 import { BOARD_TYPE_LABELS, getHotelOffers, type RoomOffer } from '../../api/hotels'
 import { ReviewSection } from '../reviews/ReviewSection'
 import { Recommendations } from '../recommendations/Recommendations'
+import { StopsMap, type Stop } from '../../components/map/StopsMap'
+import { airportOfCity } from '../flights/airport-coordinates'
 import { defaultStay, nightsBetween } from './hotel-search-params'
 
 function formatDate(iso: string): string {
@@ -100,12 +102,24 @@ export function HotelDetailPage() {
   }
 
   if (detail.error) {
+    // a suggestion does not know the dates: send the traveller to the stays of its city that have rooms on them
+    const from = location.state as { city?: string; country?: string } | null
+    const dates = `checkIn=${checkIn}&checkOut=${checkOut}&adults=${adults}&rooms=${rooms}&currency=${currency}`
+    const cityLink = from?.city
+      ? `/hotels?city=${encodeURIComponent(from.city)}${from.country?.length === 2 ? `&countryCode=${from.country}` : ''}&${dates}`
+      : null
     return (
       <>
         <PageHeader title="Stay" />
         <ErrorMessage message={detail.error} onRetry={detail.reload} />
         <p style={{ marginTop: 'var(--space-4)' }}>
-          <Link to="/hotels">Back to hotel results</Link>
+          {cityLink ? (
+            <>
+              <Link to={cityLink}>See the stays in {from?.city} that are free on these dates</Link>
+              {' · '}
+            </>
+          ) : null}
+          <Link to={`/hotels?${dates}`}>Back to hotel results</Link>
         </p>
       </>
     )
@@ -135,6 +149,17 @@ export function HotelDetailPage() {
           .map((url) => ({ url, caption: null }))
   const landmarks = hotel.landmarks ?? []
   const nearest = landmarks[0]
+  // the airport is only on the map when the traveller comes from a flight; a hotel-only search shows just the stay
+  const airport = searchParams.get('from') === 'flight' ? airportOfCity(hotel.city ?? '') : null
+  const stops: Stop[] =
+    typeof hotel.latitude === 'number' && typeof hotel.longitude === 'number'
+      ? [
+          ...(airport
+            ? [{ id: `airport-${airport.code}`, name: `${airport.code} airport`, lat: airport.lat, lon: airport.lon, tone: 'from' as const }]
+            : []),
+          { id: 'hotel', name: hotel.name, lat: hotel.latitude, lon: hotel.longitude, tone: 'to' as const },
+        ]
+      : []
   const searchBack = `/hotels?city=${encodeURIComponent(hotel.city ?? '')}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${adults}&rooms=${rooms}&currency=${currency}`
 
   const book = async (room: RoomOffer) => {
@@ -156,6 +181,8 @@ export function HotelDetailPage() {
         snapshotDetails: {
           hotelName: hotel.name,
           city: hotel.city ?? undefined,
+          ...(typeof hotel.latitude === 'number' && typeof hotel.longitude === 'number' ? { latitude: hotel.latitude, longitude: hotel.longitude } : {}),
+          ...(hotel.address ? { address: hotel.address } : {}),
           source: hotel.source,
           externalId: hotel.externalId,
           roomName: room.roomName,
@@ -240,6 +267,17 @@ export function HotelDetailPage() {
           ))
         )}
       </div>
+
+      {stops.length > 0 ? (
+        <section aria-labelledby="where" className="hotel-where">
+          <h2 id="where">Where it is</h2>
+          <StopsMap
+            stops={stops}
+            description={`Map showing ${hotel.name}${airport ? ' and the airport of the city' : ''}`}
+            height={340}
+          />
+        </section>
+      ) : null}
 
       {hotel.description ? (
         <section aria-labelledby="about" className="hotel-about">

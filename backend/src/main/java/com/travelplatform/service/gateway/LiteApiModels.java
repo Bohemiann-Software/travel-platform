@@ -96,7 +96,14 @@ final class LiteApiModels {
             String rating,
             @JsonProperty("review_count") String reviewCount,
             @JsonProperty("main_photo") String mainPhoto,
-            String thumbnail
+            String thumbnail,
+            Double latitude,
+            Double longitude
     ) {
+        HotelMeta(String id, String name, String address, String cityName, String countryCode,
+                  String stars, String rating, String reviewCount, String mainPhoto, String thumbnail) {
+            this(id, name, address, cityName, countryCode, stars, rating, reviewCount,
+                    mainPhoto, thumbnail, null, null);
+        }
     }
 }

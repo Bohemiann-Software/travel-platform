@@ -31,5 +31,6 @@ public class BookingResponse {
     private Map<String, Object> snapshotDetails;
     private Instant expiresAt;
     private Instant cancelledAt;
+    private String statusReason;
     private LocalDateTime createdAt;
 }
