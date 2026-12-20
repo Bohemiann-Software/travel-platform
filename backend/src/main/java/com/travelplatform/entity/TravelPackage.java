@@ -65,6 +65,9 @@ public class TravelPackage {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "cover_image_url", length = 500)
+    private String coverImageUrl;
+
     @Column(name = "duration_days", nullable = false)
     private Short durationDays;
 

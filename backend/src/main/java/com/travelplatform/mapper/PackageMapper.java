@@ -25,6 +25,7 @@ public class PackageMapper {
                 .title(request.getTitle().trim())
                 .destination(request.getDestination().trim())
                 .description(request.getDescription())
+                .coverImageUrl(request.getCoverImageUrl())
                 .durationDays(request.getDurationDays())
                 .pricePerPerson(request.getPricePerPerson())
                 .currency(request.getCurrency())
@@ -47,6 +48,7 @@ public class PackageMapper {
         travelPackage.setTitle(request.getTitle().trim());
         travelPackage.setDestination(request.getDestination().trim());
         travelPackage.setDescription(request.getDescription());
+        travelPackage.setCoverImageUrl(request.getCoverImageUrl());
         travelPackage.setDurationDays(request.getDurationDays());
         travelPackage.setPricePerPerson(request.getPricePerPerson());
         travelPackage.setCurrency(request.getCurrency());
@@ -80,6 +82,7 @@ public class PackageMapper {
                 .title(travelPackage.getTitle())
                 .destination(travelPackage.getDestination())
                 .description(travelPackage.getDescription())
+                .coverImageUrl(travelPackage.getCoverImageUrl())
                 .durationDays(travelPackage.getDurationDays())
                 .pricePerPerson(travelPackage.effectivePricePerPerson())
                 .originalPricePerPerson(

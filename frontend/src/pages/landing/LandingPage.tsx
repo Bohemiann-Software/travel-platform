@@ -33,7 +33,7 @@ function includes(packageItem: PackageResponse): string {
 }
 
 function PackageCard({ packageItem, large = false }: { packageItem: PackageResponse; large?: boolean }) {
-  const photo = destinationPhoto(packageItem.destination)
+  const photo = packageItem.coverImageUrl ? assetUrl(packageItem.coverImageUrl) : destinationPhoto(packageItem.destination)
   const count = nights(packageItem)
   const discount = packageItem.discountPercent && packageItem.discountPercent > 0 ? packageItem.discountPercent : null
   const rating = packageItem.ourRating?.count ? packageItem.ourRating : null
@@ -123,7 +123,7 @@ function topRated(packages: PackageResponse[]): PackageResponse | null {
 }
 
 function FeaturedTile({ packageItem }: { packageItem: PackageResponse }) {
-  const photo = destinationPhoto(packageItem.destination)
+  const photo = packageItem.coverImageUrl ? assetUrl(packageItem.coverImageUrl) : destinationPhoto(packageItem.destination)
   const count = nights(packageItem)
   return (
     <Link className="landing-feature" to={`/packages/${packageItem.id}`}>

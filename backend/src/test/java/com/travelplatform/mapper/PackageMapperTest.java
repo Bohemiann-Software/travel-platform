@@ -19,6 +19,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PackageMapperTest {
 
     @Test
+    void mapsPackageCoverOnCreateUpdateAndResponse() {
+        PackageMapper mapper = new PackageMapper();
+        PackageRequest request = new PackageRequest();
+        request.setTitle("Rome");
+        request.setDestination("Rome");
+        request.setCoverImageUrl("/uploads/cover.jpg");
+
+        TravelPackage travelPackage = mapper.toEntity(request);
+        assertThat(mapper.toResponse(travelPackage).getCoverImageUrl()).isEqualTo("/uploads/cover.jpg");
+
+        request.setCoverImageUrl("https://example.com/new.jpg");
+        mapper.updateEntity(travelPackage, request);
+        assertThat(mapper.toResponse(travelPackage).getCoverImageUrl()).isEqualTo("https://example.com/new.jpg");
+
+        request.setCoverImageUrl(null);
+        mapper.updateEntity(travelPackage, request);
+        assertThat(mapper.toResponse(travelPackage).getCoverImageUrl()).isNull();
+    }
+
+    @Test
     void mapsHotelDisplayNamesIntoPackageResponse() {
         TravelPackage travelPackage = TravelPackage.builder()
                 .id(1L)
