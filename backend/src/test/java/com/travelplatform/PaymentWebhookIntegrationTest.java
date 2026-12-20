@@ -8,12 +8,14 @@ import com.travelplatform.entity.User;
 import com.travelplatform.repository.PaymentRepository;
 import com.travelplatform.repository.UserRepository;
 import com.travelplatform.service.gateway.IyzicoSignature;
+import com.travelplatform.service.BookingAvailabilityChecker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -56,6 +58,10 @@ class PaymentWebhookIntegrationTest {
     private PaymentRepository paymentRepository;
     @Autowired
     private JwtUtils jwtUtils;
+
+    /** The tests book a made-up offer id; the provider re-check before payment is not what they are about. */
+    @MockBean
+    private BookingAvailabilityChecker availabilityChecker;
 
     private String token;
 

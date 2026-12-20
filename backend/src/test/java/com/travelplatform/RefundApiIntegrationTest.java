@@ -13,6 +13,7 @@ import com.travelplatform.repository.RoleRepository;
 import com.travelplatform.repository.UserRepository;
 import com.travelplatform.service.email.BookingEmailData;
 import com.travelplatform.service.email.EmailService;
+import com.travelplatform.service.BookingAvailabilityChecker;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.DisplayName;
@@ -70,6 +71,10 @@ class RefundApiIntegrationTest {
     private JwtUtils jwtUtils;
     @MockBean
     private EmailService emailService;
+
+    /** The tests book a made-up offer id; the provider re-check before payment is not what they are about. */
+    @MockBean
+    private BookingAvailabilityChecker availabilityChecker;
 
     private String token;
 
