@@ -1,6 +1,7 @@
 package com.travelplatform.dto.request;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
@@ -16,6 +17,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 @Getter
@@ -68,6 +70,16 @@ public class PackageRequest {
     @Valid
     private List<ActivityRequest> activities;
 
+    @Valid
+    private List<DayRequest> days;
+
+    /** Show the package on the opening page. */
+    private Boolean featured;
+
+    @Min(1)
+    @jakarta.validation.constraints.Max(90)
+    private Short discountPercent;
+
     @Getter
     @Setter
     @NoArgsConstructor
@@ -83,6 +95,23 @@ public class PackageRequest {
 
         @Min(0)
         private Integer displayOrder;
+
+        @DecimalMin("-90.0")
+        @DecimalMax("90.0")
+        private Double latitude;
+
+        @DecimalMin("-180.0")
+        @DecimalMax("180.0")
+        private Double longitude;
+
+        /** Optional time of day, "HH:mm". */
+        private LocalTime startTime;
+
+        @Size(max = 4000)
+        private String description;
+
+        @Size(max = 12)
+        private List<@Size(max = 500) @Pattern(regexp = "^(https?://|/uploads/)\\S+$") String> photoUrls;
     }
 
     @Getter
@@ -142,6 +171,39 @@ public class PackageRequest {
 
         @Min(0)
         private Integer displayOrder;
+
+        @DecimalMin("-90.0")
+        @DecimalMax("90.0")
+        private Double latitude;
+
+        @DecimalMin("-180.0")
+        @DecimalMax("180.0")
+        private Double longitude;
+
+        /** Optional time of day, "HH:mm". */
+        private LocalTime startTime;
+
+        @Size(max = 4000)
+        private String description;
+
+        @Size(max = 12)
+        private List<@Size(max = 500) @Pattern(regexp = "^(https?://|/uploads/)\\S+$") String> photoUrls;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class DayRequest {
+
+        @NotNull
+        @Min(1)
+        private Short dayNumber;
+
+        @Size(max = 160)
+        private String title;
+
+        @Size(max = 4000)
+        private String body;
     }
 
     @Getter

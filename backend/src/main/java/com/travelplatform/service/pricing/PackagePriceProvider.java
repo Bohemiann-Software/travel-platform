@@ -29,7 +29,7 @@ public class PackagePriceProvider implements PriceProvider {
         TravelPackage travelPackage = travelPackageRepository.findByIdAndActiveTrue(request.getPackageId())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Package not found with id: " + request.getPackageId()));
-        BigDecimal total = travelPackage.getPricePerPerson()
+        BigDecimal total = travelPackage.effectivePricePerPerson()
                 .multiply(BigDecimal.valueOf(request.getTravelerCount()));
         return new Quote(total, travelPackage.getCurrency());
     }

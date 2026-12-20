@@ -32,6 +32,8 @@ public class PackageMapper {
                 .flightDestination(firstFlight == null ? null : firstFlight.getDestination())
                 .airline(firstFlight == null ? null : firstFlight.getAirline())
                 .flights(new ArrayList<>(flights))
+                .featured(Boolean.TRUE.equals(request.getFeatured()))
+                .discountPercent(request.getDiscountPercent())
                 .active(true)
                 .departures(new LinkedHashSet<>())
                 .hotels(new LinkedHashSet<>())
@@ -52,6 +54,8 @@ public class PackageMapper {
         travelPackage.setFlightDestination(firstFlight == null ? null : firstFlight.getDestination());
         travelPackage.setAirline(firstFlight == null ? null : firstFlight.getAirline());
         travelPackage.setFlights(new ArrayList<>(flights));
+        travelPackage.setFeatured(Boolean.TRUE.equals(request.getFeatured()));
+        travelPackage.setDiscountPercent(request.getDiscountPercent());
     }
 
     public PackageResponse toResponse(TravelPackage travelPackage) {
@@ -77,7 +81,10 @@ public class PackageMapper {
                 .destination(travelPackage.getDestination())
                 .description(travelPackage.getDescription())
                 .durationDays(travelPackage.getDurationDays())
-                .pricePerPerson(travelPackage.getPricePerPerson())
+                .pricePerPerson(travelPackage.effectivePricePerPerson())
+                .originalPricePerPerson(
+                        travelPackage.getDiscountPercent() != null && travelPackage.getDiscountPercent() > 0
+                                ? travelPackage.getPricePerPerson() : null)
                 .currency(travelPackage.getCurrency())
                 .flightOrigin(firstFlight == null ? null : firstFlight.getOrigin())
                 .flightDestination(firstFlight == null ? null : firstFlight.getDestination())
@@ -119,6 +126,18 @@ public class PackageMapper {
                                             .name(details == null ? null : details.getName())
                                             .nights(hotel.getNights())
                                             .displayOrder(hotel.getDisplayOrder())
+                                            .latitude(hotel.getLatitude())
+                                            .longitude(hotel.getLongitude())
+                                            .startTime(hotel.getStartTime() == null ? null : hotel.getStartTime().toString())
+                                            .description(hotel.getDescription())
+                                            .photoUrls(splitUrls(hotel.getPhotoUrls()))
+                                            .source(details == null ? null : details.getSource())
+                                            .externalId(details == null ? null : details.getExternalId())
+                                            .city(details == null ? null : details.getCity())
+                                            .countryCode(details == null ? null : details.getCountryCode())
+                                            .address(details == null ? null : details.getAddress())
+                                            .stars(details == null ? null : details.getStars())
+                                            .mainPhotoUrl(details == null ? null : details.getMainPhotoUrl())
                                             .build();
                                 })
                                 .sorted(java.util.Comparator.comparing(
@@ -133,18 +152,62 @@ public class PackageMapper {
                                             .activityId(packageActivity.getActivityId())
                                             .name(activity == null ? null : activity.getName())
                                             .city(activity == null ? null : activity.getCity())
-                                            .description(activity == null ? null : activity.getDescription())
+                                            .description(packageActivity.getDescription() != null
+                                                    && !packageActivity.getDescription().isBlank()
+                                                    ? packageActivity.getDescription()
+                                                    : (activity == null ? null : activity.getDescription()))
+                                            .photoUrls(splitUrls(packageActivity.getPhotoUrls()))
                                             .dayNumber(packageActivity.getDayNumber())
                                             .durationMinutes(activity == null ? null : activity.getDurationMinutes())
                                             .price(activity == null ? null : activity.getPrice())
                                             .currency(activity == null ? null : activity.getCurrency())
                                             .displayOrder(packageActivity.getDisplayOrder())
+                                            .latitude(packageActivity.getLatitude())
+                                            .longitude(packageActivity.getLongitude())
+                                            .startTime(packageActivity.getStartTime() == null
+                                                    ? null
+                                                    : packageActivity.getStartTime().toString())
                                             .build();
                                 })
                                 .sorted(java.util.Comparator.comparing(
                                         PackageResponse.Activity::getDisplayOrder))
                                 .toList())
+                .featured(travelPackage.isFeatured())
+                .discountPercent(travelPackage.getDiscountPercent())
+                .days(travelPackage.getDays() == null
+                        ? Collections.emptyList()
+                        : travelPackage.getDays().stream()
+                                .map(day -> PackageResponse.Day.builder()
+                                        .dayNumber(day.getDayNumber())
+                                        .title(day.getTitle())
+                                        .body(day.getBody())
+                                        .build())
+                                .sorted(java.util.Comparator.comparing(PackageResponse.Day::getDayNumber))
+                                .toList())
                 .build();
+    }
+
+    /** The photo addresses kept one on each line, as a list. */
+    public static List<String> splitUrls(String stored) {
+        if (stored == null || stored.isBlank()) {
+            return Collections.emptyList();
+        }
+        return java.util.Arrays.stream(stored.split("\\R"))
+                .map(String::trim)
+                .filter(line -> !line.isEmpty())
+                .toList();
+    }
+
+    /** The photo addresses of a request, kept one on each line. */
+    public static String joinUrls(List<String> urls) {
+        if (urls == null || urls.isEmpty()) {
+            return null;
+        }
+        String joined = urls.stream()
+                .filter(url -> url != null && !url.isBlank())
+                .map(String::trim)
+                .collect(java.util.stream.Collectors.joining("\n"));
+        return joined.isEmpty() ? null : joined;
     }
 
     private static List<TravelPackage.PackageFlight> toFlights(PackageRequest request) {

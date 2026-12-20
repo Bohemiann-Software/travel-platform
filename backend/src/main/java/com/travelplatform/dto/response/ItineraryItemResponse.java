@@ -18,5 +18,6 @@ public class ItineraryItemResponse {
     private String title;
     private LocalTime startTime;
     private String notes;
+    private String bookingDraft;
     private Short position;
 }
