@@ -1,0 +1,37 @@
+package com.travelplatform.mapper;
+
+import com.travelplatform.entity.TravelPackage;
+import com.travelplatform.service.AirportCountries;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class PackageOriginCountryTest {
+
+    @Test
+    void knownAirportGivesTheCountryAndIsCaseInsensitive() {
+        assertThat(AirportCountries.countryOf("IST")).contains("TR");
+        assertThat(AirportCountries.countryOf(" ist ")).contains("TR");
+    }
+
+    @Test
+    void unknownOrMissingCodeGivesNothing() {
+        assertThat(AirportCountries.countryOf("ZZZ")).isEmpty();
+        assertThat(AirportCountries.countryOf(null)).isEmpty();
+        assertThat(AirportCountries.countryOf("")).isEmpty();
+    }
+
+    @Test
+    void packageResponseCarriesTheStartCountryOfItsFirstFlight() {
+        TravelPackage travelPackage = TravelPackage.builder()
+                .id(1L)
+                .title("Paris")
+                .destination("Paris")
+                .flights(List.of(new TravelPackage.PackageFlight(1L, "IST", "CDG", "TK")))
+                .build();
+
+        assertThat(new PackageMapper().toResponse(travelPackage).getOriginCountryCode()).isEqualTo("TR");
+    }
+}

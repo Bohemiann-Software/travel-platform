@@ -6,7 +6,7 @@ import com.travelplatform.entity.BookingStatus;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-public record AdminBookingResponse(long id, String bookingNumber, long userId, BookingItemType itemType,
+public record AdminBookingResponse(long id, String bookingNumber, Long userId, BookingItemType itemType,
         BookingStatus status, LocalDate serviceStartDate, LocalDate serviceEndDate,
         BigDecimal totalAmount, String currency) {
     public AdminBookingResponse(Booking b) {

@@ -37,7 +37,8 @@ public class Booking extends BaseEntity {
     @Column(name = "booking_number", length = 20, nullable = false, unique = true)
     private String bookingNumber;
 
-    @Column(name = "user_id", nullable = false)
+    /** Null after the account was deleted by an administrator; the booking is kept for the records. */
+    @Column(name = "user_id")
     private Long userId;
 
     @Enumerated(EnumType.STRING)

@@ -5,6 +5,8 @@ import { assetUrl } from '../../lib/assets'
 import { useAsync } from '../../hooks/useAsync'
 import { RatingSummary } from '../../components'
 import { HeroCarousel } from './HeroCarousel'
+import { OriginCountryPicker } from '../packages/OriginCountryPicker'
+import { packagesFrom, useOriginCountry } from '../../lib/origin-country'
 import { LANDING_SLIDES, type LandingSlide, destinationCode, destinationPhoto } from './landing-content'
 import { countryOf } from '../packages/destinations'
 import { PackagePrice } from '../packages/PackagePrice'
@@ -248,15 +250,34 @@ function LandingFooter() {
   )
 }
 
+/** Shown in the place of the slides while they load, and when an admin removed every slide. */
+function HeroPlaceholder({ loading }: { loading: boolean }) {
+  return (
+    <section className="hero-carousel hero-carousel--empty" aria-label="Welcome" aria-busy={loading}>
+      {loading ? null : (
+        <div className="hero-slide__body">
+          <h2 className="hero-slide__title">Flights, stays and trips in one place</h2>
+          <p className="hero-slide__text">Search a flight, pick a stay or take a ready-made package.</p>
+          <Link className="btn btn--primary" to="/packages">
+            See the packages
+          </Link>
+        </div>
+      )}
+    </section>
+  )
+}
+
 /** The opening page of a visitor who is not signed in. */
 export function LandingPage() {
   const packages = useAsync(() => searchPackages(), [])
-  const written = useAsync(() => getLandingSlides().catch(() => []), [])
-  // what the admin wrote; the built-in slides stay for as long as there is none
+  // null when the slides could not be loaded; then the built-in ones are shown so the page is never bare
+  const written = useAsync(() => getLandingSlides().catch(() => null), [])
   const usable = (written.data ?? []).filter((slide) => typeof slide.imageUrl === 'string' && typeof slide.title === 'string')
-  const slides: LandingSlide[] =
-    usable.length > 0
-      ? usable.map((slide) => ({
+  const slides: LandingSlide[] = written.loading
+    ? []
+    : written.data === null || written.data === undefined
+      ? LANDING_SLIDES
+      : usable.map((slide) => ({
           id: `slide-${slide.id}`,
           badge: slide.badge ?? '',
           title: slide.title,
@@ -266,8 +287,10 @@ export function LandingPage() {
           ctaLabel: slide.ctaLabel || 'Log in to start',
           ctaTo: slide.ctaLink || '/login',
         }))
-      : LANDING_SLIDES
-  const all = packages.data ?? []
+  const [fromCountry] = useOriginCountry()
+  const everything = packages.data ?? []
+  // the packages that start in the visitor's country come first; every one is kept when the choice has none
+  const { items: all, none: noneFrom } = packagesFrom(everything, fromCountry)
   // the admin's pick comes first; without one the best rated package is shown
   const featured = all.find((item) => item.featured) ?? topRated(all)
   // packages with a discount get a row of their own above the rest
@@ -278,10 +301,11 @@ export function LandingPage() {
     <div className="landing">
       <h1 className="visually-hidden">Flights, stays and trips in one place</h1>
       <div className={`landing-hero${featured ? '' : ' landing-hero--alone'}`}>
-        <HeroCarousel slides={slides} />
+        {slides.length > 0 ? <HeroCarousel slides={slides} /> : <HeroPlaceholder loading={written.loading} />}
         <LoginTile />
         {featured ? <FeaturedTile packageItem={featured} /> : null}
       </div>
+      <OriginCountryPicker packages={everything} none={noneFrom} />
       <WhereTo packages={all} />
       {deals.length > 0 ? <PackageRow id="landing-deals" title="Packages on sale" items={deals} wide /> : null}
       {regular.length > 0 ? (

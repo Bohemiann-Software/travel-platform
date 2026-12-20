@@ -24,6 +24,8 @@ public class PackageResponse {
     private BigDecimal originalPricePerPerson;
     private String currency;
     private String flightOrigin;
+    /** Two-letter code of the country the first flight starts in, when its airport is known. */
+    private String originCountryCode;
     private String flightDestination;
     private String airline;
     private List<Flight> flights;

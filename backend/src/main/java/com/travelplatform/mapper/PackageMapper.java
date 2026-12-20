@@ -86,6 +86,8 @@ public class PackageMapper {
                         travelPackage.getDiscountPercent() != null && travelPackage.getDiscountPercent() > 0
                                 ? travelPackage.getPricePerPerson() : null)
                 .currency(travelPackage.getCurrency())
+                .originCountryCode(firstFlight == null ? null
+                        : com.travelplatform.service.AirportCountries.countryOf(firstFlight.getOrigin()).orElse(null))
                 .flightOrigin(firstFlight == null ? null : firstFlight.getOrigin())
                 .flightDestination(firstFlight == null ? null : firstFlight.getDestination())
                 .airline(firstFlight == null ? null : firstFlight.getAirline())
