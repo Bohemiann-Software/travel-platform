@@ -18,7 +18,10 @@ public class PackageResponse {
     private String destination;
     private String description;
     private Short durationDays;
+    /** What one traveller pays (the discount is already taken off). */
     private BigDecimal pricePerPerson;
+    /** The price before the discount; only given when the package has a discount. */
+    private BigDecimal originalPricePerPerson;
     private String currency;
     private String flightOrigin;
     private String flightDestination;
@@ -28,6 +31,9 @@ public class PackageResponse {
     private RatingResponse ourRating;
     private List<Hotel> hotels;
     private List<Activity> activities;
+    private List<Day> days;
+    private boolean featured;
+    private Short discountPercent;
 
     @Getter
     @Builder
@@ -37,6 +43,30 @@ public class PackageResponse {
         private String name;
         private Short nights;
         private Integer displayOrder;
+
+        private Double latitude;
+        private Double longitude;
+        /** "HH:mm", or null when the stop has no time. */
+        private String startTime;
+        /** What the admin wrote about this stay in this package. */
+        private String description;
+        private List<String> photoUrls;
+        /** Where the hotel's own page is: its provider and the provider's id, when the hotel is known. */
+        private String source;
+        private String externalId;
+        private String city;
+        private String countryCode;
+        private String address;
+        private Short stars;
+        private String mainPhotoUrl;
+    }
+
+    @Getter
+    @Builder
+    public static class Day {
+        private Short dayNumber;
+        private String title;
+        private String body;
     }
 
     @Getter
@@ -68,6 +98,12 @@ public class PackageResponse {
         private BigDecimal price;
         private String currency;
         private Integer displayOrder;
+
+        private Double latitude;
+        private Double longitude;
+        /** "HH:mm", or null when the stop has no time. */
+        private String startTime;
+        private List<String> photoUrls;
     }
 
     @Getter

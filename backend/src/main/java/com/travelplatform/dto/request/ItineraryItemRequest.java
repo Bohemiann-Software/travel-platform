@@ -31,4 +31,7 @@ public class ItineraryItemRequest {
     private LocalTime startTime;
 
     private String notes;
+
+    /** Kept as it is when absent on an update. */
+    private String bookingDraft;
 }

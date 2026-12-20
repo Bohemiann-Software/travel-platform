@@ -73,6 +73,10 @@ public class ItineraryItem {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
+    /** What is needed to book this item later (offer, dates, price) as JSON; null for plain planning items. */
+    @Column(name = "booking_draft", columnDefinition = "TEXT")
+    private String bookingDraft;
+
     @Column(name = "position", nullable = false)
     private Short position;
 }
