@@ -423,3 +423,106 @@ erDiagram
         text booking_draft "nullable"
     }
 ```
+
+## 6. What PostgreSQL enforces
+
+### Keys and storage
+
+The schema has 24 primary keys, 13 additional unique constraints and 47 checks. The diagrams mark single-column uniqueness. Four tables also enforce uniqueness across a combination of columns.
+
+| Table | Composite uniqueness beyond the primary keys shown in the diagrams |
+| --- | --- |
+| `hotels` | A provider's `external_id` is unique within its `source`. |
+| `package_days` | `UNIQUE (package_id, day_number)`. Both columns are required. This is the only application table without a declared primary key. |
+| `trip_days` | `UNIQUE (trip_id, day_number)`. |
+| `reviews` | `UNIQUE (user_id, hotel_id)` and `UNIQUE (user_id, package_id)`. The separate unique booking key also applies. |
+
+- **Identifiers.** `users`, `roles`, `hotels`, `amenities`, `bookings`, `payments` and `reviews` use sequence-backed `bigserial` IDs. Other generated IDs use `bigint GENERATED ALWAYS AS IDENTITY`, except `landing_slides.id`, which uses `BY DEFAULT`. Join tables use the keys shown above.
+- **Money.** Activities and packages pair `numeric(10,2)` with `char(3)`. Bookings and payments pair `numeric(12,2)` with `varchar(3)`. Only the first pair of tables checks for three uppercase letters. Amounts must be positive for packages and payments. Activities allow zero and reject negative values and `NaN`.
+- **Dates and times.** Service dates, trip days and departures use calendar dates. Package stop times use `time`. The flight snapshot preserves `departure_at` and `arrival_at` as `varchar(40)`. Several audit timestamps, including those on `users`, `hotels`, `payments` and `reviews`, have no time zone. Some join tables have no audit columns.
+- **Index coverage.** Of 30 foreign keys, 29 have a supporting index with that column first, including primary and unique indexes. The `user_roles` primary key starts with `user_id`. There is no separate leading index on `role_id`.
+
+### Delete actions
+
+Each entry names the **child column** that references a parent. `NO ACTION` is the PostgreSQL default where the migration omits an explicit delete clause. Application cleanup is described separately below.
+
+| ON DELETE | Parent table | Child columns |
+| --- | --- | --- |
+| `SET NULL` | `users` | `bookings.user_id` |
+| `RESTRICT` | `bookings` | `email_notifications.booking_id`, `payments.booking_id`, `reviews.booking_id` |
+| `RESTRICT` | `users` | `email_notifications.user_id`, `password_reset_tokens.user_id`, `reviews.deleted_by`, `reviews.user_id` |
+| `RESTRICT` | `amenities` | `hotel_amenities.amenity_id`, `preferred_amenities.amenity_id` |
+| `RESTRICT` | `hotels` | `reviews.hotel_id` |
+| `NO ACTION` | `activities` | `itinerary_items.activity_id`, `package_activities.activity_id` |
+| `NO ACTION` | `bookings` | `itinerary_items.booking_id` |
+| `NO ACTION` | `hotels` | `itinerary_items.hotel_id`, `package_hotels.hotel_id` |
+| `NO ACTION` | `users` | `trips.user_id` |
+| `CASCADE` | `hotels` | `hotel_amenities.hotel_id` |
+| `CASCADE` | `trip_days` | `itinerary_items.trip_day_id` |
+| `CASCADE` | `packages` | `package_activities.package_id`, `package_days.package_id`, `package_departures.package_id`, `package_flights.package_id`, `package_hotels.package_id` |
+| `CASCADE` | `user_preferences` | `preferred_amenities.user_id`, `preferred_cities.user_id` |
+| `CASCADE` | `trips` | `trip_days.trip_id` |
+| `CASCADE` | `users` | `user_preferences.user_id`, `user_roles.user_id` |
+| `CASCADE` | `roles` | `user_roles.role_id` |
+
+### Reference and value checks
+
+| Area | Database rule |
+| --- | --- |
+| Preferences | `budget_level` is optional and ranges from 1 to 5. `travel_style` is optional and accepts `RELAX`, `CULTURE`, `ADVENTURE`, `BUSINESS` or `FAMILY`. The two lists prevent duplicate entries for the same user. |
+| Catalog | Hotel stars and price levels range from 1 to 5 when set. Activity names and cities must contain a non-space character. An activity lasts at least 15 minutes. |
+| Packages | Duration, departure capacity, hotel nights and activity day numbers must be positive. `featured` defaults to false. A discount, when present, is 1–90 percent. `display_order` on package entries and `flight_order` start at zero or higher. A flight ID, when set, must be positive. Flight duration and stops can be zero. |
+| Map coordinates | The hotel and activity joins check latitude against −90…90 and longitude against −180…180. Both may be null. A partial pair can also pass the SQL check because a comparison to null can yield unknown. |
+| Bookings | `traveler_count >= 1` and `service_end_date >= service_start_date`. The booking number is unique. `version` supports optimistic locking. See the target rules below. |
+| Payments | Multiple attempts can reference one booking. The checkout token is unique. Non-null gateway payment IDs are unique. No partial unique index enforces one successful attempt per booking. |
+| Reviews | Rating 1–5, comment length 1–2,000 characters and exactly one target. `PUBLISHED` requires both deletion fields to be null. `DELETED` requires both `deleted_by` and `deleted_at`. A moderated row still occupies its unique keys. |
+| Trips and items | A trip cannot end before it starts. Day numbers are positive. Item positions start at zero or higher. An item needs a nonblank title or at least one link to a booking, hotel or activity. |
+| Email | Allowed types are `REGISTRATION`, `PASSWORD_RESET`, `BOOKING_CONFIRMATION`, `PAYMENT_RECEIPT`, `CANCELLATION` and `REFUND`. The database accepts `QUEUED`, `SENT` and `FAILED`. |
+
+Booking states are `PENDING_PAYMENT`, `CONFIRMED`, `COMPLETED`, `CANCELLED` and `EXPIRED`. Payment states are `PENDING`, `SUCCEEDED`, `FAILED`, `REFUND_PENDING`, `REFUNDED` and `REFUND_FAILED`. These checks restrict stored values. The [glossary](../glossary_v1.3.md) describes transitions. The optional `bookings.status_reason` has no SQL value check. The [status reason migration](../../backend/src/main/resources/db/migration/V202612192300__bookings_add_status_reason.sql) backfilled `PAYMENT_TIME_EXPIRED` on existing expired bookings.
+
+## 7. Logical references and service behavior
+
+### Booking and review targets
+
+Three catalog references have **no foreign key**. They appear as ordinary columns in the diagrams. The [booking migration](../../backend/src/main/resources/db/migration/V202612020000__booking_create_bookings.sql) and [review migration](../../backend/src/main/resources/db/migration/V202612101000__reviews_create_reviews.sql) constrain target combinations.
+
+| Logical reference | SQL rule | Application behavior |
+| --- | --- | --- |
+| `bookings.hotel_id` → `hotels.id` | A `HOTEL` booking excludes a package. A local hotel ID is optional. | [BookingService](../../backend/src/main/java/com/travelplatform/service/BookingService.java) accepts a local hotel ID or an external offer. It tries to store a hotel from the snapshot if the local ID is absent. |
+| `bookings.package_id` → `packages.id` | A `PACKAGE` booking needs a package ID and excludes a hotel. | The service rejects an external offer ID for packages and checks the requested departure. |
+| `reviews.package_id` → `packages.id` | A review has either a hotel or a package target. Only `reviews.hotel_id` has a catalog FK. | [ReviewService](../../backend/src/main/java/com/travelplatform/service/ReviewService.java) checks ownership and a completed booking, then derives the target from the booking. |
+
+For `FLIGHT` bookings both local IDs must be null. The service requires an external offer ID. `bookings.snapshot_details` is JSONB. The separate `package_flights` rows preserve selected flight details, including offer identifiers and times. There is no local `flights` table.
+
+### Account lifecycle
+
+The [account deletion migration](../../backend/src/main/resources/db/migration/V202612200500__bookings_keep_after_user_delete.sql) makes `bookings.user_id` nullable. The database can clear this link on deletion regardless of booking status. The policy for **which accounts can be deleted** lives in [AdminService](../../backend/src/main/java/com/travelplatform/service/AdminService.java).
+
+1. The admin operation rejects self-deletion, administrator accounts and users with `PENDING_PAYMENT` or `CONFIRMED` bookings.
+2. It removes trips, authored reviews, email records and reset tokens, and attempts to clear moderator references. For a deleted review, clearing `deleted_by` alone would violate the deletion check. Administrator accounts are excluded from this operation.
+3. It detaches retained bookings and deletes the user. The database cascades user-role links and preferences. Payments remain linked to their bookings. Deactivation instead changes `is_active`.
+
+### Capacity, pricing and presentation
+
+- **Departure inventory.** For each package and departure date, [BookingRepository](../../backend/src/main/java/com/travelplatform/repository/BookingRepository.java) sums `traveler_count` for `PENDING_PAYMENT`, `CONFIRMED` and `COMPLETED` bookings. [PackageCapacityService](../../backend/src/main/java/com/travelplatform/service/PackageCapacityService.java) locks the package when booking, checks for an active package and a future departure, and calculates `max(0, capacity − occupied seats)`. Cancelling or expiring a booking releases its seats. There is no remaining-seat counter.
+- **Package content.** The old flight text fields remain on `packages` alongside the flight snapshots. `flight_order` participates in the flight key. `display_order` orders entries across the itinerary. Photos on hotel and activity entries are newline-separated URLs in `text`. [TravelPackage](../../backend/src/main/java/com/travelplatform/entity/TravelPackage.java) calculates the discounted price per person.
+- **Recommendations.** Budget level 1 represents the lowest fifth and 5 the highest. [PriceLevels](../../backend/src/main/java/com/travelplatform/service/recommendation/PriceLevels.java) compares daily package prices. The [recommendation service](../../backend/src/main/java/com/travelplatform/service/recommendation/RecommendationService.java) uses comparable prices in the configured currency. Hotel price levels are stored. Recommendation scores, popularity, average ratings and remaining seats are computed.
+- **Images.** The nullable `hotels.main_photo_url`, `hotels.thumbnail_url` and `packages.cover_image_url` are all `varchar(500)`. Slides require `image_url`. [UploadService](../../backend/src/main/java/com/travelplatform/service/UploadService.java) stores uploaded files on backend disk. [Render configuration](../../render.yaml) defines no persistent disk, so files may be lost on redeployment.
+- **Personal itinerary.** The item types are `FLIGHT`, `HOTEL` and `ACTIVITY`. Only flights and stays may reference a booking. The hotel and activity links must match the item type. [Booking drafts](../../backend/src/main/resources/db/migration/V202612192200__itinerary_items_add_booking_draft.sql) store JSON as `text`. A draft alone does not satisfy the title-or-link check.
+
+## 8. Decision history and verification
+
+The [v1.3 decisions](er-diagram_v1.3.md) remain a historical record. This revision records the implementation for design review.
+
+| Earlier decision | Implementation through V202612200600 |
+| --- | --- |
+| 4, 5 and 22 | Ordered flight rows supplement the flight text fields. Per-date capacity supersedes the original assumption of unlimited seats. |
+| 14 | The [auth migration](../../backend/src/main/resources/db/migration/V1__init_auth_schema.sql) seeds `ROLE_USER` and `ROLE_ADMIN`. Role membership uses the join table. There is no `users.role` column. |
+| 15 | Deactivation and restricted permanent deletion coexist. |
+| 16 and 17 | Booking references, versions and payment gateway fields are implemented. A gateway callback does not imply a separate database event table. |
+| 18–21 | Preferences and email outcomes are stored. The database allows `QUEUED` even though the synchronous delivery path records the outcome. |
+
+**Reproduction.** Use an empty PostgreSQL 16 database, run Flyway against the migration directory through `V202612200600`, run validation and inspect the `public` schema. This review applied and validated all 26 migrations on an isolated database. It makes no assertion about the migration history of a deployed instance.
+
+The [dev](../../backend/src/main/resources/application-dev.yml) and [prod](../../backend/src/main/resources/application-prod.yml) profiles enable Flyway and Hibernate validation. The default [test profile](../../backend/src/main/resources/application-test.yml) uses H2 with Hibernate schema creation and Flyway disabled. [PostgresTestBase](../../backend/src/test/java/com/travelplatform/support/PostgresTestBase.java) overrides those defaults for PostgreSQL integration tests.
