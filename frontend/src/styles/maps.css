@@ -2076,10 +2076,18 @@
   gap: var(--space-2);
 }
 
-/* ---- the filter bar now has "Starting from" as its first cell ---- */
+/* ---- the filter bar is two rows: where from, where to and the city on top, the rest below ---- */
 @media (min-width: 1001px) {
   .packages-bar {
-    grid-template-columns: 1fr 1fr 0.9fr 0.8fr 2fr 1.1fr 0.9fr auto;
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .packages-bar > :nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+
+  .packages-bar > :nth-child(5) {
+    grid-column: span 2;
   }
 }
 

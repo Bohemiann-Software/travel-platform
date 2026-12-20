@@ -51,9 +51,18 @@ export function countryName(code: string): string {
   }
 }
 
-/** The countries some package starts in, by name. */
+/**
+ * The countries a trip can start in: those of the airports the site can search, so a traveller from Germany or Spain
+ * can pick their own country even before a package starts there.
+ */
+const START_COUNTRIES = [
+  'AE', 'AT', 'BE', 'BG', 'CA', 'CH', 'CZ', 'DE', 'DK', 'EG', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IN',
+  'IS', 'IT', 'JP', 'KR', 'NL', 'NO', 'PL', 'PT', 'QA', 'RO', 'RS', 'SE', 'SG', 'TH', 'TR', 'US',
+]
+
+/** Every country to choose from, by name: the ones above and any country a package starts in. */
 export function originCountries(packages: PackageResponse[]): Array<{ code: string; name: string }> {
-  const codes = new Set<string>()
+  const codes = new Set<string>(START_COUNTRIES)
   for (const item of packages) {
     if (item.originCountryCode) codes.add(item.originCountryCode.toUpperCase())
   }
