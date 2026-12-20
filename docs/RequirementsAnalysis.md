@@ -6,12 +6,12 @@
 |---|---|
 | **Course** | BLG 411E Software Engineering |
 | **Report name** | Requirements Analysis |
-| **Project title** | Travel and Tourism Planning & Booking Platform |
+| **Project title** | Shahrud |
 | **Group name / number** | Bohemian Software |
 | **Group members** | Murat Toprak — 150230010, Mehmet Berkay Balcı — 150230090, İnci Ganbarlı — 912600268, Cumali Sarı — 150230038, Anıl Tevek — 110190202, Deniz Sipahi — 150230006 |
 | **Instructor** | Tolga Ovatman |
 | **Submission date** | 2026-11-26 |
-| **Document version** | 1.0 |
+| **Document version** | 1.1 |
 
 ---
 
@@ -25,14 +25,15 @@
 | 1.0 | 2026-11-26 | Cumali Sarı | All | Updated | Text shortened to the 7500-word limit; related requirements merged (62 to 58) and renumbered; use cases and user stories shortened. |
 | 1.0 | 2026-11-26 | Cumali Sarı | 2.1, 3.4 | Updated | Glossary v1.2 and ER v1.3: user deactivation (FR-33); first and last name (FR-01); booking number, traveler count (FR-20); synchronous email (FR-50); travel style values (FR-38); external rating labelled (FR-53). |
 | 1.0 | 2026-11-26 | Cumali Sarı | 2.1, 2.2, 3.4 | Updated | Travel API Research v1.0: Duffel (flights) and LiteAPI (hotels) replace Amadeus; mock fallback (FR-13); offer expiry (UC-10); rate limit, currency, time rules (NFR-06, NFR-14). |
+| 1.1 | 2026-12-20 | Project team | 1, 2, 3, 4, 5 | Updated | Shahrud name, package and itinerary changes, user deletion safeguards, current data model and deployment limitations. Original requirement IDs and historical diagrams are retained. |
 
 ---
 
 ## 1. Introduction
 
-Planning a trip means juggling many websites. The team builds a cloud-hosted platform where **travelers** search and compare flights and hotels from public travel APIs, browse packages, plan itineraries, book and pay online (sandbox), receive emails, and review what they booked. **Administrators** (agency staff) manage packages and activities, moderate reviews, manage user accounts and monitor bookings and revenue. A content-based recommender suggests hotels and packages. The system is a Spring Boot REST backend with PostgreSQL and a separately deployed React frontend.
+Shahrud is a travel platform where **travelers** search flights and hotels, browse packages, plan trips, book and pay in sandbox mode, receive emails and write eligible reviews. **Administrators** manage packages, activities, landing slides and users, moderate reviews, and monitor bookings and revenue. A content-based recommender suggests hotels and packages. The system uses a Spring Boot backend, PostgreSQL and a separately deployed React frontend.
 
-This document states what the system shall do (Section 2), who uses it and how (Section 3), how screens look (Section 4), and how data is stored and flows (Section 5). It is based on Charter v1.1, Project Plan v1.1, Glossary v1.2, ER Diagram v1.3 and Travel API Research v1.0. Roles and status values follow the glossary. All requirements are **Must**, because the plan has no optional features; out-of-scope items are not specified.
+This document states what the system shall do (Section 2), who uses it and how (Section 3), how screens look (Section 4), and how data is stored and flows (Section 5). It is based on Charter v1.2, Project Plan v1.2, Glossary v1.3, ER Diagram v1.4 and Travel API Research v1.0. Plan v1.1 remains the source of the original task and deliverable IDs. The requirements are targets, not proof of implementation or acceptance.
 
 ---
 
@@ -76,7 +77,7 @@ Each requirement names its task and deliverable (Project Plan v1.1). A module is
 | FR-30 | T-07 | D-07 | The system shall request a full refund when a paid booking is cancelled: `REFUND_PENDING`, then `REFUNDED` or `REFUND_FAILED`. | Must | Sandbox refund test. |
 | FR-31 | T-07, T-08 | D-07, D-08 | The system shall let an `ADMIN` retry a `REFUND_FAILED` payment. | Must | Retry sends new refund request. |
 | FR-32 | T-08 | D-08 | The system shall allow only an `ADMIN` to use admin pages and endpoints. | Must | Others refused. |
-| FR-33 | T-08 | D-08 | The system shall let an `ADMIN` list users and deactivate or reactivate them; users are never deleted. | Must | Deactivated user cannot log in. |
+| FR-33 | T-08 | D-08 | The system shall let an `ADMIN` search users, deactivate or reactivate accounts, and permanently delete eligible non-admin users. | Must | Deactivated users cannot log in; deletion safeguards and booking retention are enforced. |
 | FR-34 | T-08 | D-08 | The system shall let an `ADMIN` list all bookings, read-only. | Must | Admin cannot change a booking. |
 | FR-35 | T-08 | D-08 | The system shall let an `ADMIN` add, edit and delete activities (the activity catalog). | Must | Changes appear in packages and trips. |
 | FR-36 | T-08, T-12 | D-08, D-11 | The system shall let an `ADMIN` delete a review (`PUBLISHED` to `DELETED`), which then leaves pages and averages. | Must | Review and average updated. |
@@ -86,8 +87,8 @@ Each requirement names its task and deliverable (Project Plan v1.1). A module is
 | FR-40 | T-09 | D-09 | The system shall show popular or top-rated items to users without history. | Must | New user sees fallback. |
 | FR-41 | T-09 | D-09 | The system shall show a recommended-for-you component on hotel and package pages. | Must | Component visible. |
 | FR-42 | T-10 | D-14, D-15 | The system shall publish OpenAPI documentation of all endpoints and a health endpoint. | Must | Swagger lists all endpoints. |
-| FR-43 | T-10 | D-14 | The system shall start backend, PostgreSQL and Mailpit with one `docker compose up`. | Must | Runs from README. |
-| FR-44 | T-10 | D-14 | The system shall deploy backend (with database) and frontend as separate cloud services; a backend deployment never recreates the database. | Must | Separate deployments; data survives. |
+| FR-43 | T-10 | D-14 | The system shall support starting backend, PostgreSQL and Mailpit with the Docker Compose full-stack profile. | Must | Runs from README. |
+| FR-44 | T-10 | D-14 | The system shall deploy backend and frontend separately, with persistent database storage. | Must | Separate deployments; database data survives. |
 | FR-45 | T-10 | D-14 | The system shall run separate CI workflows for backend and frontend on every pull request. | Must | Both green on main. |
 | FR-46 | T-10 | D-14 | The system shall back up the database on a schedule, restorable on a clean database. | Must | One restore recorded. |
 | FR-47 | T-11 | D-10 | The system shall send `REGISTRATION` and `PASSWORD_RESET` emails. | Must | Arrive in Mailpit. |
@@ -98,12 +99,14 @@ Each requirement names its task and deliverable (Project Plan v1.1). A module is
 | FR-52 | T-12 | D-11 | The system shall allow one review per user per hotel or package (also after deletion) and per booking; a hotel inside a package is reviewed through the package. | Must | Second review refused. |
 | FR-53 | T-12 | D-11 | The system shall show published reviews and the average of our own ratings on hotel and package pages, with a travel API rating labelled separately. | Must | Average equals mean of `PUBLISHED`. |
 | FR-54 | T-13 | D-12 | The system shall provide a responsive frontend shell (layout, navigation, theme, shared components, protected routes). | Must | Walkthrough on desktop and phone. |
-| FR-55 | T-13 | D-13 | The system shall build its schema only from Flyway migrations matching the frozen ER diagram. | Must | Clean build from migrations. |
+| FR-55 | T-13 | D-13 | The PostgreSQL schema shall be built from Flyway migrations and documented in the current ER model. | Must | Clean PostgreSQL build from migrations. |
 | FR-56 | T-13 | D-15 | The system shall follow the API conventions (paths, JSON, errors, pagination, roles). | Must | Convention review. |
 | FR-57 | T-14 | D-15 | The project shall provide README, OpenAPI file, glossary, diagrams and decision log so that a new member can run the system. | Must | Run from README alone. |
 | FR-58 | T-15 | D-01 to D-11, D-14, D-15 | The system shall allow all traveler and admin flows end to end on the cloud deployment. | Must | Integration run and demo. |
 
 **Notes:** one booking has one item (no cart). Only the webhook confirms payment. Admin statistics, average rating and recommendations are computed, not stored.
+
+**Implementation update:** FR-14–15 includes cover images, departure dates and capacity, discounts, featured packages, ordered flights/hotels/activities, day text and photos. The admin searches hotels by city, dates and occupancy and selects a result. FR-16–18 includes server-stored trips; traveler-built saved packages are browser-local, while bookable parts create separate bookings. Under FR-33, an admin cannot delete an admin account or a user with pending-payment or confirmed bookings. Trips, authored reviews, email records and reset tokens are removed; finished bookings remain detached. Administrators can also manage landing slides. Uploaded images use backend disk and the supplied Render configuration has no persistent disk; image survival after redeployment and scheduled database backup/restore have not been verified.
 
 ### 2.2 Non-functional Requirements
 
@@ -126,7 +129,7 @@ Values come from Project Plan Section 1.4 and the glossary; no other thresholds 
 | NFR-13 | Privacy | No cookie tracking or banner; only data needed for accounts, bookings and reviews is stored. | Whole system | Review against ER diagram. |
 | NFR-14 | Data | Dates and times follow ISO 8601; instants are UTC, calendar dates have no zone, flight times are local airport time; money is amount plus currency code, shown in the currency the provider returned (no conversion). | Whole system | API tests. |
 
-**Assumptions:** "demo load" means about 20 concurrent users. The glossary's single-currency rule conflicts with Duffel (EUR) and LiteAPI (USD) results; WBS-2.2 decides the final rule.
+**Assumptions:** "demo load" means about 20 concurrent users. Offers retain their provider currency; package currency must match the configured system currency. No currency conversion is implied.
 
 ---
 
@@ -176,7 +179,7 @@ Elif searches and filters Istanbul hotels and opens one with rooms, ratings and 
 Elif searches packages for Rome and opens one to see its parts, price and rating.
 
 **SC-06 — Managing offers.** P-03. **Related requirements:** FR-15, FR-32, FR-35.  
-Selin adds an activity, creates a package with it, edits its price and deletes an old package.
+Selin adds an activity, searches for a hotel, creates a package with departure dates and a cover image, edits its price and deactivates an old package.
 
 **SC-07 — Planning an itinerary.** P-01. **Related requirements:** FR-16, FR-17, FR-18, FR-19.  
 Elif creates a trip, adds a flight, a hotel and activities to days, reorders them and prints the plan.
@@ -188,7 +191,7 @@ Kerem books a flight and pays at the hosted checkout. The webhook (even if repea
 Kerem cancels a confirmed booking and gets a cancellation email. If the refund fails, Selin retries it and a refund email follows.
 
 **SC-10 — Monitoring and moderating.** P-03. **Related requirements:** FR-32, FR-33, FR-34, FR-36, FR-37.  
-Selin reads statistics, lists users and bookings, deactivates a user and deletes a review.
+Selin reads statistics, searches users, lists bookings, deactivates a user and deletes a review. She may delete an eligible non-admin user subject to the booking safeguards.
 
 **SC-11 — Recommendations.** P-01. **Related requirements:** FR-38, FR-39, FR-40, FR-41.  
 Elif stores preferences and sees ranked recommendations; a new user sees popular items.
@@ -385,8 +388,8 @@ A = alternative flow, E = error flow.
 #### UC-15 — Monitor users, bookings and statistics
 **Actors:** UT-03. **Task / FR:** T-08 / FR-32 to FR-34, FR-37. **Pre:** admin logged in.  
 **Main:** 1. Admin opens the dashboard. 2. System shows charts of users, bookings and revenue. 3. Admin opens the user and booking lists (read-only).  
-**A1:** no data, zero charts. **A2:** admin deactivates or reactivates a user; the user then cannot log in (UC-02). **E1:** non-admin, refused.  
-**Post:** no booking changed.
+**A1:** no data, zero charts. **A2:** admin deactivates or reactivates a user. **A3:** admin deletes an eligible non-admin user; finished bookings remain detached. **E1:** non-admin, refused. **E2:** deletion is refused for an admin or a user with a pending-payment or confirmed booking.
+**Post:** no booking is cancelled by the admin action.
 
 #### UC-16 — Moderate reviews
 **Actors:** UT-03. **Task / FR:** T-08, T-12 / FR-36. **Pre:** admin logged in, `PUBLISHED` review exists.  
@@ -420,7 +423,7 @@ A = alternative flow, E = error flow.
 
 #### UC-21 — Run and deploy platform
 **Actors:** UT-08. **Task / FR:** T-10 / FR-42 to FR-46. **Pre:** repository, Docker, cloud access.  
-**Main:** 1. Member runs `docker compose up`. 2. System starts backend, PostgreSQL, Mailpit; health and Swagger respond. 3. Member opens a pull request; CI runs. 4. Member merges; only the changed service deploys. 5. Scheduled backup runs; member restores it on a clean database.  
+**Main:** 1. Member runs Docker Compose with the full-stack profile. 2. System starts backend, PostgreSQL, Mailpit; health and Swagger respond. 3. Member opens a pull request; CI runs. 4. Member merges; only the changed service deploys. 5. Scheduled backup runs; member restores it on a clean database.
 **A1:** frontend-only or backend-only change deploys alone. **E1:** CI fails, merge blocked. **E2:** cloud credits missing, plan contingency. **E3:** restore fails, fix and repeat.  
 **Post:** both services reachable, data kept.
 
@@ -440,7 +443,7 @@ A = alternative flow, E = error flow.
 
 ## 4. User Interface Model
 
-Ten wireframes show the main workflows; similar screens are represented by one. The table maps each screen to user stories, plan components and requirements. The visual design (colors, fonts, layout) may change; the elements and behavior shown on each screen follow the requirements.
+Ten historical wireframes illustrate the original workflows; similar screens are represented by one. They are not screenshots of the current redesign. The table maps each screen to user stories, plan components and requirements; current behavior is described in the text and implementation update above.
 
 | Screen | Name | User stories | Plan component | Requirements / use cases |
 |---|---|---|---|---|
@@ -483,7 +486,7 @@ Room options show board, cancellation policy and price; Book starts a booking. R
 
 ![4.5 UI-05 — Package list and detail](images/ui05.png)
 
-Visitors search packages. Cards show price per person and our average rating; the right panel shows the package parts. Book package continues to the booking summary (login required).
+Visitors search and filter packages. Cards can show a cover, price and discount; details show package parts, departures and ratings. Booking requires login.
 
 ### 4.6 UI-06 — Itinerary planner
 
@@ -507,7 +510,7 @@ The table lists own bookings with status and refund state. Actions depend on sta
 
 ![4.9 UI-09 — Admin dashboard](images/ui09.png)
 
-Admins see charts, the user list with Deactivate and Reactivate, and a read-only booking list where a `REFUND_FAILED` payment offers Retry refund. Buttons lead to package, activity and review management.
+Admins see statistics and booking and user lists, including user search, activation controls and guarded deletion. The admin area also contains package, activity, review and landing-slide management.
 
 ### 4.10 UI-10 — Profile and preferences
 
@@ -521,7 +524,7 @@ Travelers edit their name and phone and store preferences (budget level, travel 
 
 ### 5.1 General Data Model
 
-The model of ER Diagram v1.3 (a draft not yet frozen) has 20 tables. Figure 1 shows entities and relationships with cardinality (1, 0..1, 0..*, 1..*); Figures 2 and 3 add the columns (PK primary key, FK foreign key, UK unique; dashed boxes are tables shown in Figure 2).
+The following figures are historical analysis illustrations, not updated schema diagrams. For the current migration-based model and relationship limitations see [ER Diagram v1.4](er/er-diagram_v1.4.md).
 
 **Figure 1 — Overview**
 
@@ -538,13 +541,13 @@ The model of ER Diagram v1.3 (a draft not yet frozen) has 20 tables. Figure 1 sh
 | Group | Tables and purpose | Main relationships |
 |---|---|---|
 | Accounts | `users` (role `USER`/`ADMIN`, `is_active`), `password_reset_tokens` (hashed, single-use), `user_preferences` (budget 1 to 5, travel style), `preferred_cities`, `preferred_amenities` | A user has 0..* tokens and 0..1 preferences; preferences list cities and amenities. |
-| Catalog | `hotels` (unique source and external ID), `amenities` (seeded codes), `hotel_amenities`, `activities`, `packages` (price per person, soft-deleted), `package_hotels`, `package_activities` | Link tables give many-to-many relations between packages, hotels, activities and amenities. |
-| Booking and payment | `bookings` (unique booking number, snapshot, version), `payments` (unique token), `webhook_events` | A user places 0..* bookings; a booking has 0..* payments; a payment has 0..* webhook events. |
+| Catalog | `hotels`, `amenities`, `hotel_amenities`, `activities`, `packages`, `package_hotels`, `package_activities`, `package_flights`, `package_departures`, `package_days`, `landing_slides` | Packages contain ordered items, departures and day text; landing slides are independently managed. |
+| Booking and payment | `bookings` (unique booking number, snapshot, version), `payments` (unique token) | A booking has 0..* payments. A deleted user's finished bookings retain their records without the user link. |
 | Reviews | `reviews` (rating 1 to 5, status) | A user writes 0..* reviews; a booking proves 0..1 review; a review is about one hotel or one package. |
 | Itinerary | `trips`, `trip_days`, `itinerary_items` | A user plans 0..* trips; a trip has 1..* days; a day has 0..* items, optionally linked to a booking, hotel or activity. |
 | Email | `email_notifications` | A user receives 0..*; optionally about a booking. |
 
-Business rules: a booking refers to exactly one of hotel, package or neither (flight; the flight exists only in its snapshot); at most one successful payment per booking; one review per user per hotel or package, also if deleted; bookings, payments and reviews are never cascade-deleted; money is amount plus currency; instants are UTC. Flights, room options and card data are not stored as tables.
+Business rules: a booking has one item; a package flight may also have an offer snapshot in `package_flights`. Reviews require an eligible booking. User deletion explicitly removes authored reviews and detaches finished bookings; it does not cascade-delete bookings or payments. Money includes a currency. See ER v1.4 for actual database foreign keys and constraints.
 
 ### 5.2 Important Data Considerations
 
@@ -553,7 +556,7 @@ Business rules: a booking refers to exactly one of hotel, package or neither (fl
 | Frontend and backend | JSON over HTTPS REST, JWT bearer token, asynchronous calls | Standard, documented in OpenAPI | Bean Validation, ISO 8601, agreed error format, pagination |
 | Backend and Duffel / LiteAPI | JSON over HTTPS behind provider interfaces; mock providers | One client, swappable, testable | Short cache; backoff on 429; offers expire (Duffel 30 minutes); local flight times; currency code kept |
 | Backend and payment gateway | Hosted checkout redirect and JSON webhook | Card data never reaches our servers | Replayed webhook ignored; status changes only by webhook |
-| Backend and email | SMTP to provider (Mailpit in tests), synchronous | Simple, no queue needed | Short timeout; result `SENT` or `FAILED` |
+| Backend and email | SMTP/Mailpit locally or Resend HTTPS when configured, synchronous | Simple, no queue needed | Result `SENT` or `FAILED` |
 | Backend and PostgreSQL | SQL through JPA, Flyway migrations | Relational integrity | `CHECK` for status values, foreign keys, UTC timestamps |
 
 Each external service sits behind one interface, so a failing provider can be replaced by mock data without changing other code.
