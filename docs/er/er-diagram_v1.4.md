@@ -19,7 +19,11 @@ Each line represents a PostgreSQL foreign key. A solid line means the child prim
 
 In each table, `PK` marks a primary key or part of a composite primary key, `FK` a foreign key and `UK` a single-column unique constraint. Only columns marked **nullable** can contain SQL nulls. Numeric precision and scale appear in the comment column. `float8` means double precision. `timestamp` and `time` have no time zone. `timestamptz` includes time zone handling.
 
+The linked SVGs are sized for the design specification. Connectors join tables. Read the child column marked `FK` and the parent primary key to identify the reference. In the SVGs, `?` marks a nullable column. Figures 3A and 3B split the catalog and package details for readability.
+
 ## 1. Relationship overview
+
+[Open Figure 1 as SVG](figures/v1.4/er-fig1-overview.svg)
 
 The overview shows the full foreign key graph. The five detail views below give each table one complete definition. A parent from another view appears by name only.
 
@@ -60,6 +64,8 @@ erDiagram
 ```
 
 ## 2. Accounts, preferences and notifications
+
+[Open Figure 2 as SVG](figures/v1.4/er-fig2-accounts.svg)
 
 A user can hold multiple roles and have one preference record. Each delivery attempt belongs to a user and may also refer to a booking.
 
@@ -145,6 +151,8 @@ erDiagram
 
 ## 3A. Hotels, activities and landing slides
 
+[Open Figure 3A as SVG](figures/v1.4/er-fig3a-catalog.svg)
+
 Hotels and user preferences share the amenity catalog. An activity can appear in packages or in a personal itinerary. Landing slides have their own display order and no foreign keys.
 
 ```mermaid
@@ -211,6 +219,8 @@ erDiagram
 ```
 
 ## 3B. Packages and departures
+
+[Open Figure 3B as SVG](figures/v1.4/er-fig3b-packages.svg)
 
 The package owns the departure schedule and the ordered flight, hotel and activity entries. Day text belongs to the package. A day number alone does not link an entry to a day row.
 
@@ -306,6 +316,8 @@ erDiagram
 
 ## 4. Bookings, payments and reviews
 
+[Open Figure 4 as SVG](figures/v1.4/er-fig4-booking.svg)
+
 A booking can survive account deletion. Each payment attempt belongs to a booking. A booking supports at most one review. The author and the moderator reference users in different roles.
 
 ```mermaid
@@ -375,6 +387,8 @@ erDiagram
 ```
 
 ## 5. Personal itineraries
+
+[Open Figure 5 as SVG](figures/v1.4/er-fig5-itinerary.svg)
 
 The database allows a trip to exist before its days are inserted. Items belong to a day and may link to a booking, a hotel or an activity. A booking draft can be stored before a booking exists.
 
@@ -526,3 +540,9 @@ The [v1.3 decisions](er-diagram_v1.3.md) remain a historical record. This revisi
 **Reproduction.** Use an empty PostgreSQL 16 database, run Flyway against the migration directory through `V202612200600`, run validation and inspect the `public` schema. This review applied and validated all 26 migrations on an isolated database. It makes no assertion about the migration history of a deployed instance.
 
 The [dev](../../backend/src/main/resources/application-dev.yml) and [prod](../../backend/src/main/resources/application-prod.yml) profiles enable Flyway and Hibernate validation. The default [test profile](../../backend/src/main/resources/application-test.yml) uses H2 with Hibernate schema creation and Flyway disabled. [PostgresTestBase](../../backend/src/test/java/com/travelplatform/support/PostgresTestBase.java) overrides those defaults for PostgreSQL integration tests.
+
+## Historical figures
+
+Earlier PNGs are retained for historical reference. Use the v1.4 SVGs above for current designs.
+
+[Overview](figures/er-fig1-overview.png) · [Accounts](figures/er-fig2-accounts.png) · [Catalog](figures/er-fig3-catalog.png) · [Bookings](figures/er-fig4-booking.png) · [Itineraries](figures/er-fig5-itinerary.png)

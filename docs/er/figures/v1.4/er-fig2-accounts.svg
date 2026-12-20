@@ -1,0 +1,472 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="996" viewBox="0 0 1500 996" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif">
+<title id="title">Shahrud • ER 1.4 • Figure 2 • Accounts, preferences and notifications</title>
+<desc id="desc">A user can hold multiple roles and have one preference record. Each delivery attempt belongs to a user and may also refer to a booking. Solid lines identify foreign keys in a primary key. Circles mark optional ends, bars mark one and forks mark many.</desc>
+<rect x="0" y="0" width="1500" height="996" rx="0" fill="#f5f8fa" stroke="none"/>
+<rect x="0" y="0" width="1500" height="5" rx="0" fill="#006e66" stroke="none"/>
+<text x="45" y="38" font-size="15" font-weight="700" fill="#006e66" text-anchor="start">SHAHRUD   /   ER MODEL 1.4   /   FIGURE 2</text>
+<text x="1455" y="38" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">PostgreSQL   /   V202612200600</text>
+<text x="45" y="81" font-size="34" font-weight="700" fill="#142f47" text-anchor="start">Accounts, preferences and notifications</text>
+<text x="1455" y="80" font-size="19" font-weight="600" fill="#142f47" text-anchor="end">8 tables   /   43 columns</text>
+<text x="45" y="113" font-size="16" font-weight="400" fill="#435d72" text-anchor="start">Circle = optional   ·   Bar = one   ·   Fork = many</text>
+<text x="1455" y="113" font-size="16" font-weight="400" fill="#435d72" text-anchor="end">Solid line = FK in primary key   ·   Dashed line = other FK</text>
+<g transform="translate(0 146)">
+<g id="fk-user_roles.role_id"><title>roles to user_roles.role_id</title>
+<path d="M445 74 L550 74" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M445 74 L550 74" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(445 74) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(550 74) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-user_roles.user_id"><title>users to user_roles.user_id</title>
+<path d="M445 185 L483 185 L483 50 L550 50" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M445 185 L483 185 L483 50 L550 50" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(445 185) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(550 50) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-password_reset_tokens.user_id"><title>users to password_reset_tokens.user_id</title>
+<path d="M445 265 L495 265 L495 202 L550 202" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M445 265 L495 265 L495 202 L550 202" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(445 265) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(550 202) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-user_preferences.user_id"><title>users to user_preferences.user_id</title>
+<path d="M445 400 L550 400" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M445 400 L550 400" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(445 400) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(550 400) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-preferred_cities.user_id"><title>user_preferences to preferred_cities.user_id</title>
+<path d="M950 400 L1000 400 L1000 283 L1055 283" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M950 400 L1000 400 L1000 283 L1055 283" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(950 400) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1055 283) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-preferred_amenities.user_id"><title>user_preferences to preferred_amenities.user_id</title>
+<path d="M950 440 L1055 440" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M950 440 L1055 440" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(950 440) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1055 440) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-preferred_amenities.amenity_id"><title>amenities to preferred_amenities.amenity_id</title>
+<path d="M1055 572 L1024 572 L1024 464 L1055 464" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M1055 572 L1024 572 L1024 464 L1055 464" fill="none" stroke="#4f687b" stroke-width="2" />
+<g transform="translate(1055 572) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(1055 464) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-email_notifications.user_id"><title>users to email_notifications.user_id</title>
+<path d="M445 448 L495 448 L495 600 L550 600" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M445 448 L495 448 L495 600 L550 600" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(445 448) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M13 -8 L13 8" fill="none" stroke="#4f687b" stroke-width="2" />
+</g>
+<g transform="translate(550 600) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="fk-email_notifications.booking_id"><title>bookings to email_notifications.booking_id</title>
+<path d="M445 624 L550 624" fill="none" stroke="#f5f8fa" stroke-width="7" />
+<path d="M445 624 L550 624" fill="none" stroke="#4f687b" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(445 624) rotate(0)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M7 -8 L7 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+<g transform="translate(550 624) rotate(180)">
+<rect x="0" y="-9" width="25" height="18" rx="0" fill="#f5f8fa" stroke="none"/>
+<path d="M0 0 L26 0" fill="none" stroke="#4f687b" stroke-width="2" />
+<path d="M0 -8 L13 0 L0 8" fill="none" stroke="#4f687b" stroke-width="2" />
+<circle cx="20" cy="0" r="5" fill="#f5f8fa" stroke="#4f687b" stroke-width="2"/>
+</g>
+</g>
+<g id="table-roles"><title>roles</title>
+<rect x="45" y="0" width="400" height="86" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="45" y="0" width="400" height="38" rx="5" fill="#006e66" stroke="none"/>
+<rect x="45" y="30" width="400" height="8" rx="0" fill="#006e66" stroke="none"/>
+<text x="59" y="26" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">roles</text>
+<text x="430" y="25" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">2 fields</text>
+<g id="field-roles-id">
+<text x="57" y="55" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">PK</text>
+<text x="116" y="55" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">id</text>
+<text x="417" y="55" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-roles-name">
+<rect x="46" y="62" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="79" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">UK</text>
+<text x="116" y="79" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">name</text>
+<text x="417" y="79" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(50)</text>
+</g>
+</g>
+<g id="table-users"><title>users</title>
+<rect x="45" y="130" width="400" height="350" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="45" y="130" width="400" height="38" rx="5" fill="#006e66" stroke="none"/>
+<rect x="45" y="160" width="400" height="8" rx="0" fill="#006e66" stroke="none"/>
+<text x="59" y="156" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">users</text>
+<text x="430" y="155" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">13 fields</text>
+<g id="field-users-id">
+<text x="57" y="185" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">PK</text>
+<text x="116" y="185" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">id</text>
+<text x="417" y="185" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-users-email">
+<rect x="46" y="192" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="209" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">UK</text>
+<text x="116" y="209" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">email</text>
+<text x="417" y="209" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(120)</text>
+</g>
+<g id="field-users-password_hash">
+<text x="57" y="233" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="116" y="233" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">password_hash</text>
+<text x="417" y="233" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(255)</text>
+</g>
+<g id="field-users-first_name">
+<rect x="46" y="240" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="257" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="116" y="257" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">first_name</text>
+<text x="417" y="257" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(60)</text>
+</g>
+<g id="field-users-last_name">
+<text x="57" y="281" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="116" y="281" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">last_name</text>
+<text x="417" y="281" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(60)</text>
+</g>
+<g id="field-users-phone_number">
+<rect x="46" y="288" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="305" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="116" y="305" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">phone_number</text>
+<text x="417" y="305" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(30)</text>
+<text x="436" y="305" font-size="15" font-weight="700" fill="#006e66" text-anchor="end">?</text>
+</g>
+<g id="field-users-is_active">
+<text x="57" y="329" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="116" y="329" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">is_active</text>
+<text x="417" y="329" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">boolean</text>
+</g>
+<g id="field-users-created_at">
+<rect x="46" y="336" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="353" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="116" y="353" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="417" y="353" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+<g id="field-users-updated_at">
+<text x="57" y="377" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="116" y="377" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">updated_at</text>
+<text x="417" y="377" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamp</text>
+</g>
+<g id="field-users-identity_number">
+<rect x="46" y="384" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="401" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="116" y="401" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">identity_number</text>
+<text x="417" y="401" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(32)</text>
+<text x="436" y="401" font-size="15" font-weight="700" fill="#006e66" text-anchor="end">?</text>
+</g>
+<g id="field-users-address">
+<text x="57" y="425" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="116" y="425" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">address</text>
+<text x="417" y="425" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(255)</text>
+<text x="436" y="425" font-size="15" font-weight="700" fill="#006e66" text-anchor="end">?</text>
+</g>
+<g id="field-users-city">
+<rect x="46" y="432" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="57" y="449" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="116" y="449" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">city</text>
+<text x="417" y="449" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(100)</text>
+<text x="436" y="449" font-size="15" font-weight="700" fill="#006e66" text-anchor="end">?</text>
+</g>
+<g id="field-users-country">
+<text x="57" y="473" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="116" y="473" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">country</text>
+<text x="417" y="473" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(100)</text>
+<text x="436" y="473" font-size="15" font-weight="700" fill="#006e66" text-anchor="end">?</text>
+</g>
+</g>
+<g id="table-bookings"><title>bookings</title>
+<rect x="45" y="602" width="400" height="44" rx="6" fill="#ffffff" stroke="#a5baca"/>
+<text x="61" y="630" font-size="19" font-weight="700" fill="#98451c" text-anchor="start">bookings</text>
+<text x="431" y="629" font-size="14" font-weight="700" fill="#435d72" text-anchor="end">SEE FIG. 4</text>
+</g>
+<g id="table-user_roles"><title>user_roles</title>
+<rect x="550" y="0" width="400" height="86" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="550" y="0" width="400" height="38" rx="5" fill="#006e66" stroke="none"/>
+<rect x="550" y="30" width="400" height="8" rx="0" fill="#006e66" stroke="none"/>
+<text x="564" y="26" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">user_roles</text>
+<text x="935" y="25" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">2 fields</text>
+<g id="field-user_roles-user_id">
+<text x="562" y="55" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">PK FK</text>
+<text x="621" y="55" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">user_id</text>
+<text x="922" y="55" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-user_roles-role_id">
+<rect x="551" y="62" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="79" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">PK FK</text>
+<text x="621" y="79" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">role_id</text>
+<text x="922" y="79" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+</g>
+<g id="table-password_reset_tokens"><title>password_reset_tokens</title>
+<rect x="550" y="128" width="400" height="182" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="550" y="128" width="400" height="38" rx="5" fill="#006e66" stroke="none"/>
+<rect x="550" y="158" width="400" height="8" rx="0" fill="#006e66" stroke="none"/>
+<text x="564" y="154" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">password_reset_tokens</text>
+<text x="935" y="153" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">6 fields</text>
+<g id="field-password_reset_tokens-id">
+<text x="562" y="183" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">PK</text>
+<text x="621" y="183" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">id</text>
+<text x="922" y="183" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-password_reset_tokens-user_id">
+<rect x="551" y="190" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="207" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">FK</text>
+<text x="621" y="207" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">user_id</text>
+<text x="922" y="207" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-password_reset_tokens-token_hash">
+<text x="562" y="231" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">UK</text>
+<text x="621" y="231" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">token_hash</text>
+<text x="922" y="231" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(64)</text>
+</g>
+<g id="field-password_reset_tokens-expires_at">
+<rect x="551" y="238" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="255" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="255" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">expires_at</text>
+<text x="922" y="255" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+<g id="field-password_reset_tokens-used_at">
+<text x="562" y="279" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="279" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">used_at</text>
+<text x="922" y="279" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+<text x="941" y="279" font-size="15" font-weight="700" fill="#006e66" text-anchor="end">?</text>
+</g>
+<g id="field-password_reset_tokens-created_at">
+<rect x="551" y="286" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="303" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="303" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="922" y="303" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+</g>
+<g id="table-user_preferences"><title>user_preferences</title>
+<rect x="550" y="350" width="400" height="158" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="550" y="350" width="400" height="38" rx="5" fill="#006e66" stroke="none"/>
+<rect x="550" y="380" width="400" height="8" rx="0" fill="#006e66" stroke="none"/>
+<text x="564" y="376" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">user_preferences</text>
+<text x="935" y="375" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">5 fields</text>
+<g id="field-user_preferences-user_id">
+<text x="562" y="405" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">PK FK</text>
+<text x="621" y="405" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">user_id</text>
+<text x="922" y="405" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-user_preferences-budget_level">
+<rect x="551" y="412" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="429" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="429" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">budget_level</text>
+<text x="922" y="429" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">smallint</text>
+<text x="941" y="429" font-size="15" font-weight="700" fill="#006e66" text-anchor="end">?</text>
+</g>
+<g id="field-user_preferences-travel_style">
+<text x="562" y="453" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="453" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">travel_style</text>
+<text x="922" y="453" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(20)</text>
+<text x="941" y="453" font-size="15" font-weight="700" fill="#006e66" text-anchor="end">?</text>
+</g>
+<g id="field-user_preferences-created_at">
+<rect x="551" y="460" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="477" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="477" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="922" y="477" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+<g id="field-user_preferences-updated_at">
+<text x="562" y="501" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="501" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">updated_at</text>
+<text x="922" y="501" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+</g>
+<g id="table-email_notifications"><title>email_notifications</title>
+<rect x="550" y="526" width="400" height="254" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="550" y="526" width="400" height="38" rx="5" fill="#006e66" stroke="none"/>
+<rect x="550" y="556" width="400" height="8" rx="0" fill="#006e66" stroke="none"/>
+<text x="564" y="552" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">email_notifications</text>
+<text x="935" y="551" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">9 fields</text>
+<g id="field-email_notifications-id">
+<text x="562" y="581" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">PK</text>
+<text x="621" y="581" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">id</text>
+<text x="922" y="581" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-email_notifications-user_id">
+<rect x="551" y="588" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="605" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">FK</text>
+<text x="621" y="605" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">user_id</text>
+<text x="922" y="605" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-email_notifications-booking_id">
+<text x="562" y="629" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">FK</text>
+<text x="621" y="629" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">booking_id</text>
+<text x="922" y="629" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+<text x="941" y="629" font-size="15" font-weight="700" fill="#006e66" text-anchor="end">?</text>
+</g>
+<g id="field-email_notifications-type">
+<rect x="551" y="636" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="653" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="653" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">type</text>
+<text x="922" y="653" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(30)</text>
+</g>
+<g id="field-email_notifications-recipient">
+<text x="562" y="677" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="677" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">recipient</text>
+<text x="922" y="677" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(255)</text>
+</g>
+<g id="field-email_notifications-status">
+<rect x="551" y="684" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="701" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="701" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">status</text>
+<text x="922" y="701" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(10)</text>
+</g>
+<g id="field-email_notifications-sent_at">
+<text x="562" y="725" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="725" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">sent_at</text>
+<text x="922" y="725" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+<text x="941" y="725" font-size="15" font-weight="700" fill="#006e66" text-anchor="end">?</text>
+</g>
+<g id="field-email_notifications-error_message">
+<rect x="551" y="732" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="562" y="749" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="749" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">error_message</text>
+<text x="922" y="749" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">text</text>
+<text x="941" y="749" font-size="15" font-weight="700" fill="#006e66" text-anchor="end">?</text>
+</g>
+<g id="field-email_notifications-created_at">
+<text x="562" y="773" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="621" y="773" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="922" y="773" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+</g>
+<g id="table-preferred_cities"><title>preferred_cities</title>
+<rect x="1055" y="233" width="400" height="110" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="1055" y="233" width="400" height="38" rx="5" fill="#006e66" stroke="none"/>
+<rect x="1055" y="263" width="400" height="8" rx="0" fill="#006e66" stroke="none"/>
+<text x="1069" y="259" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">preferred_cities</text>
+<text x="1440" y="258" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">3 fields</text>
+<g id="field-preferred_cities-user_id">
+<text x="1067" y="288" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">PK FK</text>
+<text x="1126" y="288" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">user_id</text>
+<text x="1427" y="288" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-preferred_cities-city">
+<rect x="1056" y="295" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="312" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">PK</text>
+<text x="1126" y="312" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">city</text>
+<text x="1427" y="312" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">varchar(100)</text>
+</g>
+<g id="field-preferred_cities-created_at">
+<text x="1067" y="336" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="1126" y="336" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="1427" y="336" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+</g>
+<g id="table-preferred_amenities"><title>preferred_amenities</title>
+<rect x="1055" y="390" width="400" height="110" rx="5" fill="#ffffff" stroke="#b9cbd6"/>
+<rect x="1055" y="390" width="400" height="38" rx="5" fill="#006e66" stroke="none"/>
+<rect x="1055" y="420" width="400" height="8" rx="0" fill="#006e66" stroke="none"/>
+<text x="1069" y="416" font-size="19" font-weight="700" fill="#ffffff" text-anchor="start">preferred_amenities</text>
+<text x="1440" y="415" font-size="14" font-weight="400" fill="#ffffff" text-anchor="end">3 fields</text>
+<g id="field-preferred_amenities-user_id">
+<text x="1067" y="445" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">PK FK</text>
+<text x="1126" y="445" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">user_id</text>
+<text x="1427" y="445" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-preferred_amenities-amenity_id">
+<rect x="1056" y="452" width="398" height="24" rx="0" fill="#eaf0f5" stroke="none"/>
+<text x="1067" y="469" font-size="13" font-weight="700" fill="#006e66" text-anchor="start">PK FK</text>
+<text x="1126" y="469" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">amenity_id</text>
+<text x="1427" y="469" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">bigint</text>
+</g>
+<g id="field-preferred_amenities-created_at">
+<text x="1067" y="493" font-size="13" font-weight="700" fill="#006e66" text-anchor="start"></text>
+<text x="1126" y="493" font-size="16" font-weight="400" fill="#142f47" text-anchor="start">created_at</text>
+<text x="1427" y="493" font-size="15" font-weight="400" fill="#435d72" text-anchor="end">timestamptz</text>
+</g>
+</g>
+<g id="table-amenities"><title>amenities</title>
+<rect x="1055" y="550" width="400" height="44" rx="6" fill="#ffffff" stroke="#a5baca"/>
+<text x="1071" y="578" font-size="19" font-weight="700" fill="#2b5987" text-anchor="start">amenities</text>
+<text x="1441" y="577" font-size="14" font-weight="700" fill="#435d72" text-anchor="end">SEE FIG. 3A</text>
+</g>
+</g>
+<path d="M45 940 L1455 940" fill="none" stroke="#bdcdd7" stroke-width="1" />
+<text x="45" y="965" font-size="16" font-weight="600" fill="#142f47" text-anchor="start">PK = Primary key   ·   FK = Foreign key   ·   UK = Single-column unique key   ·   ? = Nullable</text>
+<text x="1455" y="965" font-size="16" font-weight="400" fill="#435d72" text-anchor="end">Outlined headers refer to other figures.</text>
+</svg>
