@@ -21,7 +21,7 @@ function response(data: unknown, status = 200) {
   return new Response(JSON.stringify({ success: status === 200, data, message: 'Please retry later.' }), { status })
 }
 
-function openPage(path: string, options: { guest?: boolean; hotels?: () => Response; packages?: () => Response } = {}) {
+function openPage(path: string, options: { guest?: boolean; hotels?: () => Response; packages?: () => Response; allPackages?: () => Response } = {}) {
   setToken(options.guest ? null : 'travel-token')
   const fetchMock = vi.fn(async (input: string, init: RequestInit) => {
     const { pathname } = new URL(input)
@@ -32,6 +32,8 @@ function openPage(path: string, options: { guest?: boolean; hotels?: () => Respo
         return response({ service: 'Travel', version: '1' })
       case '/api/v1/trips':
         return response([])
+      case '/api/v1/bookings':
+        return response([])
       case '/api/v1/recommendations/hotels':
         return options.hotels?.() ?? response([hotel])
       case '/api/v1/recommendations/packages':
@@ -40,7 +42,7 @@ function openPage(path: string, options: { guest?: boolean; hotels?: () => Respo
         return response({ ...hotel, hotelId: null, name: 'Current hotel', externalId: 'current',
           ourRating: { average: null, count: 0 }, rooms: [], amenities: [], nights: 4 })
       case '/api/v1/packages':
-        return response([])
+        return options.allPackages?.() ?? response([])
       case '/api/v1/packages/3':
         return response({ ...trip, hotels: [], activities: [], departures: [], ourRating: { average: null, count: 0 } })
       case '/api/v1/reviews':
@@ -70,22 +72,16 @@ afterEach(() => {
 })
 
 describe('Travel recommendations', () => {
-  it('shows both catalogs on the home page, distinguishes popular items and links to preferences', async () => {
+  it('suggests packages on the home page and links to preferences', async () => {
     const user = userEvent.setup()
-    const requests = openPage('/')
-    const hotels = await screen.findByRole('region', { name: 'Hotels for you' })
-    expect(within(hotels).getByText('Harbour Inn')).toBeVisible()
+    const requests = openPage('/', { packages: () => response([trip]), allPackages: () => response([
+      { ...trip, hotels: [], activities: [], departures: [], ourRating: { average: null, count: 0 } },
+    ]) })
     const packages = await screen.findByRole('region', { name: 'Popular packages' })
     expect(within(packages).getByRole('link', { name: /Tuscan weekend/ })).toHaveAttribute('href', '/packages/3')
-    expect(packages).toHaveTextContent('Florence')
-    expect(packages).toHaveTextContent('3 days')
-    expect(packages).toHaveTextContent(/EUR\s*349.50/)
-    expect(packages).toHaveTextContent('per person')
     const calls = requests.mock.calls.filter(([url]) => url.includes('/recommendations/'))
-    expect(calls).toHaveLength(2)
-    for (const [, init] of calls) {
-      expect(init.headers).toMatchObject({ Authorization: 'Bearer travel-token' })
-    }
+    expect(calls).toHaveLength(1)
+    expect(calls[0][1].headers).toMatchObject({ Authorization: 'Bearer travel-token' })
     await user.click(screen.getByRole('link', { name: 'Travel preferences' }))
     expect(await screen.findByLabelText('Budget level')).toBeVisible()
   })
@@ -130,16 +126,13 @@ describe('Travel recommendations', () => {
     expect(requests.mock.calls.some(([url]) => url.includes('/recommendations/'))).toBe(false)
   })
 
-  it('keeps a failure local and retries the hotel list without losing the package list', async () => {
+  it('keeps a failure local and retries the hotel list', async () => {
     const user = userEvent.setup()
     const hotels = vi.fn(() => response([hotel])).mockReturnValueOnce(response(null, 503))
-    const packages = vi.fn(() => response([trip]))
-    openPage('/', { hotels, packages })
+    openPage('/hotels?' + stay, { hotels })
     expect(await screen.findByRole('alert')).toHaveTextContent('Please retry later.')
-    expect(await screen.findByText('Tuscan weekend')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Harbour Inn')).toBeVisible()
-    expect(packages).toHaveBeenCalledTimes(1)
   })
 
   it('shows an empty catalog without inventing offers', async () => {

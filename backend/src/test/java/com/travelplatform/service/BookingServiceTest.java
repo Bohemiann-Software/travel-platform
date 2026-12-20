@@ -120,7 +120,7 @@ class BookingServiceTest {
     // ---- create: happy paths ----
 
     @Test
-    @DisplayName("create saves a flight booking as PENDING_PAYMENT with owner, number and expiry 30 minutes ahead")
+    @DisplayName("create saves a flight booking as PENDING_PAYMENT with owner, number and expiry 24 hours ahead")
     void create_flight_savesPendingPaymentWithExpiryAndNumber() {
         stubSaveAndNumber();
 
@@ -132,7 +132,7 @@ class BookingServiceTest {
         assertThat(saved.getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
         assertThat(saved.getUserId()).isEqualTo(USER_ID);
         assertThat(saved.getBookingNumber()).isEqualTo("PRN-AAAA");
-        assertThat(saved.getExpiresAt()).isEqualTo(Instant.parse("2026-11-07T10:30:00Z"));
+        assertThat(saved.getExpiresAt()).isEqualTo(Instant.parse("2026-11-08T10:00:00Z"));
         assertThat(saved.getTotalAmount()).isEqualByComparingTo("1500.00");
         assertThat(response.getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
         assertThat(response.getBookingNumber()).isEqualTo("PRN-AAAA");

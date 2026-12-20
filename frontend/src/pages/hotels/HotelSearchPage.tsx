@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Button,
   DateInput,
@@ -19,16 +19,18 @@ import {
   type HotelSortOption,
   type HotelSummary,
 } from '../../api/hotels'
+import { RouteMap, type MapPin } from '../../components/map/RouteMap'
+import { airportPlace, cityPlace } from '../flights/airport-coordinates'
 import { HotelFilters } from './HotelFilters'
 import { StayRow } from './StayRow'
 import { Recommendations } from '../recommendations/Recommendations'
+import { PlanSteps } from '../trips/PlanSteps'
+import { chooseHotel, readPlan } from '../plan/plan-store'
 import {
   compareHref,
   detailHref,
   isSearchable,
-  nightsBetween,
   parseSearchParams,
-  stayLabel,
   toSearchParams,
 } from './hotel-search-params'
 
@@ -58,8 +60,10 @@ export function HotelSearchPage() {
   const navigate = useNavigate()
   const query = useMemo(() => parseSearchParams(searchParams), [searchParams])
   const [draft, setDraft] = useState(query)
-  const [editingStay, setEditingStay] = useState(false)
   const [compared, setCompared] = useState<HotelSummary[]>([])
+  const [onMap, setOnMap] = useState<string | null>(null)
+  // "flight and hotel": the flight is in the trip already and this is the second step
+  const withFlight = searchParams.get('plan') === 'both'
 
   const canSearch = isSearchable(query)
   const result = useAsync(() => searchHotels(query), [searchParams.toString()], {
@@ -69,14 +73,23 @@ export function HotelSearchPage() {
   const apply = (patch: Partial<HotelSearchQuery>, resetPage = true) => {
     const next = { ...query, ...patch, page: resetPage ? 0 : (patch.page ?? query.page) }
     setDraft(next)
-    setSearchParams(toSearchParams(next), { replace: false })
+    const params = toSearchParams(next)
+    for (const key of ['plan', 'from', 'airport']) {
+      const value = searchParams.get(key)
+      if (value) params.set(key, value)
+    }
+    setSearchParams(params, { replace: false })
     setCompared([])
+  }
+
+  const choose = (hotel: HotelSummary) => {
+    chooseHotel(hotel, { checkIn: query.checkIn, checkOut: query.checkOut, adults: query.adults, rooms: query.rooms })
+    navigate(searchParams.get('plan') === 'own' ? '/plan' : '/summary')
   }
 
   const submitStay = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     apply(draft)
-    setEditingStay(false)
   }
 
   const clearFilters = () =>
@@ -98,33 +111,23 @@ export function HotelSearchPage() {
   }
 
   const hotels = result.data?.content ?? []
-  const nights = result.data?.nights ?? nightsBetween(query.checkIn, query.checkOut)
   const currency = query.currency ?? 'EUR'
-  const showStayForm = editingStay || !canSearch
 
   return (
     <>
-      {canSearch ? (
-        <div className="stay-bar">
-          <h1 className="stay-bar__city">{query.city}</h1>
-          <span className="stay-bar__detail">{stayLabel(query, nights)}</span>
-          <span className="stay-bar__actions">
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-expanded={showStayForm}
-              onClick={() => setEditingStay((current) => !current)}
-            >
-              Change search
-            </Button>
-          </span>
-        </div>
-      ) : (
-        <PageHeader title="Hotels" subtitle="Search by city and dates." />
-      )}
+      <PageHeader title="Hotels" subtitle="Choose the city, the dates and the stay in one place." />
+      {withFlight ? (
+        <>
+          <PlanSteps current="hotel" />
+          {readPlan().flight ? (
+            <p className="plan-skip">
+              Your flight is chosen. <Link to="/summary">Skip the hotel and see your trip</Link>
+            </p>
+          ) : null}
+        </>
+      ) : null}
 
-      {showStayForm ? (
-        <form className="search-bar" onSubmit={submitStay}>
+      <form className="search-bar" onSubmit={submitStay}>
           <div className="search-bar__fields">
             <FormField id="hotel-city" label="City" required>
               <Input
@@ -184,14 +187,13 @@ export function HotelSearchPage() {
               Check-out must be after check-in.
             </p>
           ) : null}
-        </form>
-      ) : null}
+      </form>
 
       {!canSearch ? (
-        <div className="state-block" style={{ marginTop: 'var(--space-5)' }}>
-          <p className="state-block__title">Where to next?</p>
-          <p>Enter a city and a stay of at least one night to see stays.</p>
-        </div>
+        <>
+          <HotelResultsMap city={draft.city} hotels={[]} currency={currency} />
+          <p className="hotel-map__note">Enter a city and a stay of at least one night to see stays.</p>
+        </>
       ) : (
         <SearchLayout
           filters={
@@ -213,6 +215,18 @@ export function HotelSearchPage() {
             </div>
           ) : null}
 
+          <HotelResultsMap
+            city={query.city}
+            hotels={hotels}
+            currency={currency}
+            selectedId={onMap}
+            airport={searchParams.get('airport')}
+            onSelect={(id) => {
+              setOnMap(id)
+              document.getElementById(`stay-${id}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+            }}
+          />
+
           <div className="sort-tabs" role="group" aria-label="Sort stays">
             {SORT_TABS.map((tab) => (
               <button
@@ -226,6 +240,7 @@ export function HotelSearchPage() {
               </button>
             ))}
           </div>
+
 
           <p className="result-meta" role="status" aria-live="polite">
             <span>
@@ -247,10 +262,21 @@ export function HotelSearchPage() {
             renderItem={(hotel) => (
               <StayRow
                 hotel={hotel}
-                detailHref={detailHref(hotel, query)}
+                detailHref={detailHref(hotel, query) + (withFlight ? '&from=flight' : '')}
+                onAddToTrip={() => choose(hotel)}
+                addLabel="Choose this stay"
                 compared={compared.some((item) => item.externalId === hotel.externalId)}
                 compareDisabled={compared.length >= MAX_COMPARED}
                 onCompareChange={(next) => toggleCompare(hotel, next)}
+                selected={onMap === `${hotel.source}-${hotel.externalId}`}
+                onShowOnMap={
+                  typeof hotel.latitude === 'number' && typeof hotel.longitude === 'number'
+                    ? () => {
+                        setOnMap(`${hotel.source}-${hotel.externalId}`)
+                        document.getElementById('hotel-map')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+                      }
+                    : undefined
+                }
               />
             )}
           />
@@ -294,5 +320,59 @@ export function HotelSearchPage() {
       )}
       <Recommendations catalog="hotels" />
     </>
+  )
+}
+
+/** The stays on a real map: a price pin for every hotel with a position, else the city on its own. */
+function HotelResultsMap({
+  city,
+  hotels,
+  currency,
+  selectedId = null,
+  onSelect,
+  airport,
+}: {
+  city: string
+  /** IATA code of the airport the traveller lands at: it is on the map in red, to see which stay is near it. */
+  airport?: string | null
+  hotels: HotelSummary[]
+  currency: string
+  selectedId?: string | null
+  onSelect?: (id: string) => void
+}) {
+  const place = cityPlace(city) ?? { lat: 47, lon: 18, city: '' }
+  const zoom = cityPlace(city) ? 11 : 4
+  const pins: MapPin[] = hotels
+    .filter((hotel) => typeof hotel.latitude === 'number' && typeof hotel.longitude === 'number')
+    .map((hotel) => ({
+      id: `${hotel.source}-${hotel.externalId}`,
+      label: `${new Intl.NumberFormat('en-GB', { style: 'currency', currency, maximumFractionDigits: 0 }).format(
+        hotel.offer.nightlyAmount,
+      )}`,
+      lat: hotel.latitude as number,
+      lon: hotel.longitude as number,
+      tone: 'stay' as const,
+    }))
+  const landing = airport ? airportPlace(airport) : null
+  if (landing && airport) {
+    pins.push({ id: `airport-${airport}`, label: `${airport} airport`, lat: landing.lat, lon: landing.lon, tone: 'airport' })
+  }
+  return (
+    <div className="hotel-map" id="hotel-map">
+      <RouteMap
+        selectedId={selectedId}
+        onSelect={onSelect}
+        pins={pins}
+        arc={false}
+        center={{ lat: place.lat, lon: place.lon, zoom }}
+        description={`Map of ${city}${pins.length ? ` with ${pins.length} stays` : ''}`}
+        height={300}
+      />
+      {pins.length === 0 && hotels.length > 0 ? (
+        <p className="hotel-map__note">
+          The provider did not give hotel positions for this search, so the map shows the city only.
+        </p>
+      ) : null}
+    </div>
   )
 }

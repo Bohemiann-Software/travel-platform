@@ -58,7 +58,7 @@ export function setToken(token: string | null): void {
 
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-  /** Request payload; serialized as JSON. */
+  /** Request payload; serialized as JSON (a FormData is sent as it is). */
   body?: unknown
   /** Query parameters; `undefined`, `null` and `''` values are dropped. */
   query?: Record<string, string | number | boolean | undefined | null | (string | number)[]>
@@ -101,7 +101,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const useAuth = auth ?? Boolean(token)
 
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // a form (a picture upload) sets its own content type with the boundary
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (useAuth && token) headers.Authorization = `Bearer ${token}`
 
   let response: Response
@@ -109,7 +111,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     response = await fetch(buildUrl(path, query), {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
       signal,
     })
   } catch (cause) {

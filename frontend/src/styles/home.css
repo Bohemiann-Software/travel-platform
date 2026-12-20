@@ -1,0 +1,431 @@
+/* Home page of a signed-in traveller: the "Where to?" bar, the booked trip day by day, the packages. */
+.home {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.home-where {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 12px 12px 12px 34px;
+  border-radius: 999px;
+  background: linear-gradient(100deg, var(--color-yellow, #ffdd23) 0%, #ffb85c 55%, var(--color-coral) 100%);
+  color: var(--color-text-strong);
+  text-decoration: none;
+  box-shadow: 0 12px 30px rgba(255, 122, 116, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.home-where::before {
+  content: '';
+  position: absolute;
+  right: 70px;
+  top: -60px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: rgba(110, 26, 114, 0.16);
+}
+
+.home-where:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(255, 122, 116, 0.45);
+}
+
+.home-where > * {
+  position: relative;
+}
+
+.home-where__q {
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 2.9rem;
+  line-height: 1;
+}
+
+.home-where__hint {
+  flex: 1;
+  font-size: 1.05rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.home-where__go {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary);
+  color: var(--color-yellow, #ffdd23);
+}
+
+.home-trip-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22.5rem;
+  gap: var(--space-4);
+}
+
+.home-week {
+  padding: 24px 24px 26px;
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(42, 15, 46, 0.06);
+  box-shadow: 0 8px 24px rgba(42, 15, 46, 0.08);
+}
+
+.home-week__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.home-week__eyebrow,
+.home-week__range {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.home-week h2 {
+  margin: 4px 0;
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.home-week__nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-week__arrow,
+.home-week__today {
+  min-height: 38px;
+  border: 1.5px solid var(--color-primary);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.home-week__arrow {
+  width: 38px;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.home-week__today {
+  padding: 0 14px;
+  font-size: var(--font-size-sm);
+}
+
+.home-week__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-day {
+  width: 100%;
+  min-height: 16.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 14px 10px 12px;
+  border-radius: 22px;
+  border: 1.5px solid var(--color-border);
+  background: #fff;
+  color: var(--color-text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.home-day:hover {
+  transform: translateY(-3px);
+}
+
+.home-day__weekday {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-muted);
+}
+
+.home-day.is-today .home-day__weekday::after {
+  content: ' •';
+  color: var(--color-coral);
+}
+
+.home-day__number {
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 3.5rem;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.home-day__tag {
+  display: block;
+  width: 100%;
+  padding: 4px 7px;
+  border-radius: 9px;
+  background: var(--color-surface-alt);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.home-day__tag--flight {
+  background: #e9def2;
+}
+
+.home-day__tag--hotel {
+  background: #ffe9a8;
+}
+
+.home-day__tag--activity {
+  background: #ffd9d6;
+}
+
+.home-day__more,
+.home-day__free {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.home-day__free {
+  margin-top: auto;
+}
+
+.home-day.is-free {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.home-day.is-selected {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 12px 24px rgba(42, 15, 46, 0.3);
+}
+
+.home-day.is-selected .home-day__weekday,
+.home-day.is-selected .home-day__more,
+.home-day.is-selected .home-day__free {
+  color: #e4d3e6;
+}
+
+.home-day.is-selected .home-day__number {
+  color: var(--color-yellow, #ffdd23);
+}
+
+.home-day.is-selected .home-day__tag {
+  color: var(--color-primary);
+}
+
+.home-plan {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  border-radius: 32px;
+  background: var(--color-yellow, #ffdd23);
+  color: var(--color-text-strong);
+}
+
+.home-plan::after {
+  content: '';
+  position: absolute;
+  right: -70px;
+  top: -70px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: var(--color-coral);
+  opacity: 0.9;
+}
+
+.home-plan > * {
+  position: relative;
+  z-index: 1;
+}
+
+.home-plan__date {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+}
+
+.home-plan h3 {
+  margin: 2px 0 14px;
+  font-size: 2.9rem;
+  line-height: 1;
+}
+
+.home-plan__items {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-plan__item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 11px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.home-plan__item strong,
+.home-plan__item small {
+  display: block;
+}
+
+.home-plan__item small {
+  color: var(--color-text-muted);
+}
+
+.home-plan__icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary);
+  color: var(--color-yellow, #ffdd23);
+}
+
+.home-plan__package {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 22px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+.home-plan__items + .home-plan__package {
+  margin-top: var(--space-4);
+}
+
+.home-plan__package-go {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-coral);
+  color: var(--color-text-strong);
+}
+
+.home-notrip {
+  padding: var(--space-4);
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(42, 15, 46, 0.06);
+}
+
+.home .landing-section {
+  margin: 0;
+}
+
+@media (max-width: 960px) {
+  .home-trip-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .home-where__q {
+    font-size: 2rem;
+  }
+
+  .home-where__hint {
+    display: none;
+  }
+
+  .home-week__days {
+    grid-template-columns: repeat(7, 5.5rem);
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  .home-week__head {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-where,
+  .home-day {
+    transition: none;
+  }
+
+  .home-where:hover,
+  .home-day:hover {
+    transform: none;
+  }
+}
+
+.home-preferences {
+  margin: calc(var(--space-3) * -1) 0 0;
+  font-size: var(--font-size-sm);
+}
+
+/* the package rows of the home page: four short cards across, not the tall cards of the opening page */
+.home .landing-packages:not(.landing-packages--bento) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 17rem;
+}
+
+.home .landing-package {
+  aspect-ratio: auto;
+}
+
+.home-plan h3 {
+  font-size: 2.5rem;
+}
+
+@media (max-width: 960px) {
+  .home .landing-packages:not(.landing-packages--bento) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .home .landing-packages:not(.landing-packages--bento) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.home > *,
+.home-trip-card > * {
+  min-width: 0;
+}

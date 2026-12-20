@@ -34,6 +34,7 @@ function renderPage(url = SEARCH_URL) {
           <Routes>
             <Route path="/flights" element={<FlightSearchPage />} />
             <Route path="/flights/compare" element={<p>compare page</p>} />
+            <Route path="/summary" element={<p>summary page</p>} />
           </Routes>
         </ToastProvider>
       </AuthProvider>
@@ -51,18 +52,28 @@ describe('FlightSearchPage', () => {
     vi.restoreAllMocks()
   })
 
-  it('collapses the trip into the route band and opens the form on request', async () => {
-    stubFetch()
+  it('keeps the search form, the day strip and the offers on one page', async () => {
+    const fetchMock = stubFetch()
     const user = userEvent.setup()
 
     renderPage()
 
-    expect(await screen.findByRole('heading', { name: 'IST → LHR' })).toBeInTheDocument()
-    expect(screen.getByText(/2 adults, 1 child · Economy/)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/^From/)).not.toBeInTheDocument()
+    expect(await screen.findByLabelText(/^From/)).toHaveValue('IST')
+    expect(screen.getByLabelText(/^To/)).toHaveValue('LHR')
+    expect(await screen.findByRole('article')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change search' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Change search' }))
-    expect(screen.getByLabelText(/^From/)).toHaveValue('IST')
+    const strip = within(screen.getByRole('group', { name: 'Departure day' }))
+    const pressed = strip.getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true')
+    expect(pressed).toHaveLength(1)
+    expect(pressed[0].getAttribute('aria-label')).toMatch(/\d{4}$/)
+
+    const others = strip.getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'false')
+    await user.click(others[0])
+    await waitFor(() => expect(searchCalls(fetchMock)).toHaveLength(2))
+    expect(searchCalls(fetchMock)[1].searchParams.get('departureDate')).not.toBe(
+      searchCalls(fetchMock)[0].searchParams.get('departureDate'),
+    )
   })
 
   it('shows local times, the route line and the fare per passenger', async () => {
@@ -240,5 +251,28 @@ describe('FlightSearchPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Compare side by side' }))
     expect(await screen.findByText('compare page')).toBeInTheDocument()
+  })
+
+  it('keeps the flight of a row and goes to the summary', async () => {
+    stubFetch()
+    window.sessionStorage.clear()
+    const user = userEvent.setup()
+
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Choose this flight' }))
+
+    expect(await screen.findByText('summary page')).toBeInTheDocument()
+    const stored = JSON.parse(window.sessionStorage.getItem('travel-platform.plan') ?? '{}')
+    expect(stored.flight.offer.offerId).toBeTruthy()
+    expect(stored.hotel).toBeUndefined()
+  })
+
+  it('shows the route on a map', async () => {
+    stubFetch()
+
+    renderPage()
+
+    expect(await screen.findByRole('img', { name: /Map of the route from IST to LHR/ })).toBeInTheDocument()
   })
 })

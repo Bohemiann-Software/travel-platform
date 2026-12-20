@@ -21,18 +21,24 @@ import {
   type FlightSearchQuery,
   type FlightSortOption,
 } from '../../api/flights'
+import { RouteMap } from '../../components/map/RouteMap'
+import { distanceKm } from '../../lib/geo'
+import { hotelStayAfter } from '../trips/save-to-trip'
+import { chooseFlight, readPlan } from '../plan/plan-store'
+import { PlanSteps } from '../trips/PlanSteps'
+import { airportPlace } from './airport-coordinates'
 import { AirportInput } from './AirportInput'
 import { FlightFilters } from './FlightFilters'
 import { FlightRow } from './FlightRow'
-import { formatDuration, localDay, money, shortName } from './flight-format'
+import { formatDuration, money, shortName } from './flight-format'
 import {
   MAX_SEATS,
   compareHref,
   detailHref,
+  isoDate,
   isSearchable,
   parseSearchParams,
   toSearchParams,
-  tripLabel,
 } from './flight-search-params'
 
 const MAX_COMPARED = 3
@@ -67,8 +73,9 @@ export function FlightSearchPage() {
   const navigate = useNavigate()
   const query = useMemo(() => parseSearchParams(searchParams), [searchParams])
   const [draft, setDraft] = useState(query)
-  const [editing, setEditing] = useState(false)
   const [compared, setCompared] = useState<FlightOffer[]>([])
+  // "flight and hotel": the flight is followed by the choice of a stay
+  const withHotel = searchParams.get('plan') === 'both'
 
   const canSearch = isSearchable(query)
   const result = useAsync(() => searchFlights(query), [searchParams.toString()], {
@@ -78,7 +85,12 @@ export function FlightSearchPage() {
   const apply = (patch: Partial<FlightSearchQuery>, resetPage = true) => {
     const next = { ...query, ...patch, page: resetPage ? 0 : (patch.page ?? query.page) }
     setDraft(next)
-    setSearchParams(toSearchParams(next), { replace: false })
+    const params = toSearchParams(next)
+    for (const key of ['plan']) {
+      const value = searchParams.get(key)
+      if (value) params.set(key, value)
+    }
+    setSearchParams(params, { replace: false })
     setCompared([])
   }
 
@@ -86,7 +98,6 @@ export function FlightSearchPage() {
     event.preventDefault()
     if (!isSearchable(draft)) return
     apply(draft)
-    setEditing(false)
   }
 
   const clearFilters = () =>
@@ -99,6 +110,30 @@ export function FlightSearchPage() {
       checkedBagIncluded: undefined,
     })
 
+  const choose = (offer: FlightOffer) => {
+    chooseFlight(offer, (query.adults ?? 1) + (query.children ?? 0))
+    if (searchParams.get('plan') === 'own') {
+      navigate('/plan')
+      return
+    }
+    // "flight and hotel": a stay is still to be chosen; every other way ends at the summary
+    if (withHotel && !readPlan().hotel) {
+      const stay = hotelStayAfter(offer)
+      const params = new URLSearchParams({
+        city: stay.city,
+        checkIn: stay.checkIn,
+        checkOut: stay.checkOut,
+        adults: String(query.adults ?? 1),
+        plan: 'both',
+        from: 'flight',
+      })
+      if (stay.countryCode) params.set('countryCode', stay.countryCode)
+      navigate(`/hotels?${params.toString()}`)
+      return
+    }
+    navigate('/summary')
+  }
+
   const toggleCompare = (offer: FlightOffer, next: boolean) => {
     setCompared((current) => {
       if (!next) return current.filter((item) => item.offerId !== offer.offerId)
@@ -110,7 +145,7 @@ export function FlightSearchPage() {
   const offers = result.data?.content ?? []
   const currency = result.data?.currency ?? 'EUR'
   const highlights = result.data?.highlights ?? null
-  const showForm = editing || !canSearch
+  const today = isoDate(0)
   const savedAt = formatSavedAt(result.data?.fetchedAt ?? null)
 
   const sortTabs: { value: FlightSortOption; label: string; detail: string | null }[] = [
@@ -145,29 +180,10 @@ export function FlightSearchPage() {
 
   return (
     <>
-      {canSearch ? (
-        <div className="stay-bar">
-          <h1 className="stay-bar__city">
-            {query.origin} → {query.destination}
-          </h1>
-          <span className="stay-bar__detail">{tripLabel(query, localDay)}</span>
-          <span className="stay-bar__actions">
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-expanded={showForm}
-              onClick={() => setEditing((current) => !current)}
-            >
-              Change search
-            </Button>
-          </span>
-        </div>
-      ) : (
-        <PageHeader title="Flights" subtitle="Search by airport and date." />
-      )}
+      <PageHeader title="Flights" subtitle="Choose the route, the day and the flight in one place." />
+      {withHotel ? <PlanSteps current="flight" /> : null}
 
-      {showForm ? (
-        <form className="search-bar" onSubmit={submitTrip}>
+      <form className="search-bar" onSubmit={submitTrip}>
           <div className="search-bar__fields">
             <FormField id="flight-origin" label="From" required>
               <AirportInput
@@ -189,6 +205,7 @@ export function FlightSearchPage() {
               <DateInput
                 id="flight-departure"
                 value={draft.departureDate}
+                min={today}
                 onChange={(event) => setDraft({ ...draft, departureDate: event.target.value })}
                 required
               />
@@ -256,14 +273,12 @@ export function FlightSearchPage() {
               Each infant travels on an adult&apos;s lap, so infants cannot outnumber adults.
             </p>
           ) : null}
-        </form>
-      ) : null}
+      </form>
 
       {!canSearch ? (
-        <div className="state-block" style={{ marginTop: 'var(--space-5)' }}>
-          <p className="state-block__title">Where to next?</p>
-          <p>Enter two airports and a date to see flights.</p>
-        </div>
+        <FlightStart
+          onPick={(origin, destination) => apply({ origin, destination })}
+        />
       ) : (
         <SearchLayout
           filters={
@@ -287,6 +302,21 @@ export function FlightSearchPage() {
               </Button>
             </div>
           ) : null}
+
+          <FlightDayStrip
+            departure={query.departureDate}
+            today={today}
+            onPick={(departureDate) =>
+              apply({
+                departureDate,
+                returnDate:
+                  query.returnDate && query.returnDate < departureDate ? undefined : query.returnDate,
+              })
+            }
+          />
+
+          <FlightRouteMap origin={query.origin} destination={query.destination} />
+
 
           <div className="sort-tabs" role="group" aria-label="Sort flights">
             {sortTabs.map((tab) => (
@@ -329,6 +359,8 @@ export function FlightSearchPage() {
                 compared={compared.some((item) => item.offerId === offer.offerId)}
                 compareDisabled={compared.length >= MAX_COMPARED}
                 onCompareChange={(next) => toggleCompare(offer, next)}
+                onAddToTrip={() => choose(offer)}
+                addLabel={withHotel && !readPlan().hotel ? 'Choose and pick a hotel' : 'Choose this flight'}
               />
             )}
           />
@@ -371,5 +403,140 @@ export function FlightSearchPage() {
         </SearchLayout>
       )}
     </>
+  )
+}
+
+/** The route of the search on a real map: both airports and the arc between them. */
+function FlightRouteMap({ origin, destination }: { origin: string; destination: string }) {
+  const from = airportPlace(origin)
+  const to = airportPlace(destination)
+  if (!from || !to) return null
+  const km = Math.round(distanceKm(from, to))
+  return (
+    <div className="flight-map">
+      <RouteMap
+        description={`Map of the route from ${origin} to ${destination}, about ${km.toLocaleString('en-GB')} kilometres`}
+        pins={[
+          { id: origin, label: `${origin.toUpperCase()} · ${from.city}`, lat: from.lat, lon: from.lon, tone: 'from' },
+          { id: destination, label: `${destination.toUpperCase()} · ${to.city}`, lat: to.lat, lon: to.lon, tone: 'to' },
+        ]}
+        height={300}
+      />
+      <p className="flight-map__card">
+        <strong>
+          {origin.toUpperCase()} → {destination.toUpperCase()}
+        </strong>
+        <span>{km.toLocaleString('en-GB')} km</span>
+      </p>
+    </div>
+  )
+}
+
+const DAY_MS = 86_400_000
+
+function shiftIso(iso: string, days: number): string {
+  return new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
+}
+
+/** Seven days around the chosen one, never before today; the month and year are written out. */
+function FlightDayStrip({
+  departure,
+  today,
+  onPick,
+}: {
+  departure: string
+  today: string
+  onPick: (iso: string) => void
+}) {
+  const first = shiftIso(departure, -3) < today ? today : shiftIso(departure, -3)
+  const days = Array.from({ length: 7 }, (_, index) => shiftIso(first, index))
+  const month = new Date(`${departure}T00:00:00Z`).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+  return (
+    <div className="flight-day-strip" role="group" aria-label="Departure day">
+      <span className="flight-day-strip__month">{month}</span>
+      {days.map((iso) => {
+        const date = new Date(`${iso}T00:00:00Z`)
+        const weekday = date.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })
+        return (
+          <button
+            key={iso}
+            type="button"
+            className="flight-day"
+            aria-pressed={iso === departure}
+            aria-label={date.toLocaleDateString('en-GB', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+              timeZone: 'UTC',
+            })}
+            onClick={() => onPick(iso)}
+          >
+            <small>{weekday}</small>
+            <strong>{date.getUTCDate()}</strong>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+const POPULAR_ROUTES: [string, string][] = [
+  ['IST', 'LHR'],
+  ['IST', 'CDG'],
+  ['IST', 'AMS'],
+  ['IST', 'BCN'],
+  ['IST', 'FCO'],
+  ['SAW', 'AYT'],
+  ['IST', 'DXB'],
+  ['IST', 'JFK'],
+]
+
+/** Before the first search: a map of where flights go and routes to start from, not an empty box. */
+function FlightStart({ onPick }: { onPick: (origin: string, destination: string) => void }) {
+  return (
+    <section className="flight-start" aria-labelledby="flight-start-title">
+      <div className="flight-start__map">
+        <RouteMap
+          pins={[]}
+          arc={false}
+          center={{ lat: 46, lon: 20, zoom: 4 }}
+          description="Map of Europe and the Middle East, ready for a route"
+          height={340}
+        />
+      </div>
+      <div className="flight-start__panel">
+        <h2 id="flight-start-title" className="flight-start__title">
+          Where to next?
+        </h2>
+        <p>Type two airports above, or start from a popular route.</p>
+        <ul className="flight-start__routes">
+          {POPULAR_ROUTES.map(([from, to]) => (
+            <li key={`${from}${to}`}>
+              <button type="button" onClick={() => onPick(from, to)}>
+                <strong>
+                  {from} <ArrowIcon /> {to}
+                </strong>
+                <small>
+                  {airportPlace(from)?.city} to {airportPlace(to)?.city}
+                </small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+function ArrowIcon() {
+  return (
+    <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true" focusable="false">
+      <path d="M1 6h15M11 1l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   )
 }

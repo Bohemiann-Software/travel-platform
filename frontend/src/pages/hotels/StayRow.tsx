@@ -33,19 +33,35 @@ export function StayRow({
   compared,
   compareDisabled,
   onCompareChange,
+  selected = false,
+  onShowOnMap,
+  tripState = 'idle',
+  onAddToTrip,
+  addLabel = 'Choose',
 }: {
   hotel: HotelSummary
   detailHref: string
   compared: boolean
   compareDisabled: boolean
   onCompareChange: (next: boolean) => void
+  /** This stay is the one highlighted on the map. */
+  selected?: boolean
+  /** Present only when the stay has a position to show. */
+  onShowOnMap?: () => void
+  /** Whether this stay is in My trips already, or is being put there. */
+  tripState?: 'idle' | 'saving' | 'added'
+  onAddToTrip?: () => void
+  addLabel?: string
 }) {
   const { offer } = hotel
   const ourAverage = hotel.ourRating?.average ?? null
   const photo = hotel.thumbnailUrl ?? hotel.mainPhotoUrl
 
   return (
-    <article className={`stay-row${compared ? ' stay-row--selected' : ''}`}>
+    <article
+      id={`stay-${hotel.source}-${hotel.externalId}`}
+      className={`stay-row${compared ? ' stay-row--selected' : ''}${selected ? ' stay-row--on-map' : ''}`}
+    >
       <div className="stay-row__tile" aria-hidden="true">
         {photo ? <img src={photo} alt="" loading="lazy" /> : initials(hotel.name)}
       </div>
@@ -88,9 +104,34 @@ export function StayRow({
       </p>
 
       <div>
+        {onAddToTrip ? (
+          <button
+            type="button"
+            className="btn btn--accent btn--sm stay-row__add"
+            disabled={tripState !== 'idle'}
+            onClick={onAddToTrip}
+          >
+            {tripState === 'added' ? 'In My trips' : tripState === 'saving' ? 'Adding…' : addLabel}
+          </button>
+        ) : null}
         <Link to={detailHref} className="btn btn--secondary btn--sm">
           View
         </Link>
+        {onShowOnMap ? (
+          <button type="button" className="stay-row__map" aria-pressed={selected} onClick={onShowOnMap}>
+            <svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true" focusable="false">
+              <path
+                d="M7 17s6-5.2 6-10A6 6 0 0 0 1 7c0 4.800 6 10 6 10Z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.800"
+                strokeLinejoin="round"
+              />
+              <circle cx="7" cy="7" r="2.200" fill="none" stroke="currentColor" strokeWidth="1.800" />
+            </svg>
+            Show on map
+          </button>
+        ) : null}
         <label className="choice stay-row__compare" style={{ marginTop: 'var(--space-2)' }}>
           <input
             type="checkbox"

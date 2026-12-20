@@ -1,0 +1,197 @@
+/* Hotel pages in the team look: rounded white rows with a photo, condensed names and prices. */
+.stay-row {
+  border: 2px solid transparent;
+  border-radius: 28px;
+  background: #fff;
+  padding: var(--space-4) var(--space-5);
+  box-shadow: 0 6px 20px rgba(42, 15, 46, 0.08);
+}
+
+.stay-row--selected {
+  background: #fff;
+  border-color: var(--color-primary);
+}
+
+.stay-row__tile {
+  width: 120px;
+  height: 96px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--color-primary), #5a1f60);
+  color: var(--color-yellow);
+  font-stretch: var(--stretch-display);
+  font-size: 1.6rem;
+}
+
+.stay-row__name {
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.stay-row__name a {
+  color: var(--color-primary);
+}
+
+.stay-row__where {
+  color: #7a5a7d;
+}
+
+.stay-row__where span {
+  color: #7a5a7d;
+}
+
+.stay-row__board {
+  display: inline-block;
+  justify-self: start;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #f1e4f2;
+  color: var(--color-purple, #6e1a72);
+  font-weight: var(--font-weight-bold);
+  font-size: 0.8rem;
+}
+
+.stay-row__price {
+  font-size: 2.3rem;
+  line-height: 1;
+  color: var(--color-primary);
+  text-align: right;
+}
+
+.stay-row__per {
+  margin-top: 4px;
+  font-stretch: normal;
+  font-size: 0.8rem;
+}
+
+.stay-row .btn--secondary {
+  border-radius: 999px;
+  border: 2px solid var(--color-primary);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+  padding-inline: 22px;
+}
+
+.stay-row .btn--secondary:hover {
+  background: var(--color-yellow);
+  border-color: var(--color-yellow);
+}
+
+.stay-row .choice input {
+  accent-color: var(--color-primary);
+}
+
+.hotel-map__note {
+  padding-left: var(--space-2);
+}
+
+/* "Hotels for you" and the other suggestion panels */
+.rec-panel {
+  padding: var(--space-5);
+  border: 0;
+  border-radius: 28px;
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 10px 28px rgba(42, 15, 46, 0.2);
+}
+
+.rec-panel h2 {
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 2.1rem;
+  line-height: 1;
+  color: var(--color-yellow);
+}
+
+.rec-panel__note {
+  color: #e4d3e6;
+}
+
+.rec-panel > a {
+  color: var(--color-yellow);
+  font-weight: var(--font-weight-bold);
+}
+
+.rec-card {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.rec-card:hover,
+.rec-card:focus-visible {
+  background: var(--color-yellow);
+  border-color: var(--color-yellow);
+  color: var(--color-primary);
+}
+
+.rec-card strong {
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+.rec-card__tile {
+  border-radius: 16px;
+  background: var(--color-yellow);
+  color: var(--color-primary);
+}
+
+.rec-card__details,
+.rec-card__details span {
+  color: inherit;
+}
+
+.rec-card__arrow {
+  color: inherit;
+}
+
+@media (min-width: 768px) {
+  .stay-row {
+    grid-template-columns: 120px minmax(0, 1fr) auto auto;
+  }
+}
+
+.filter-panel .select {
+  border-radius: 999px;
+  border: 2px solid #eadcec;
+  padding-left: 18px;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
+.stay-row__map {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-2);
+  padding: 4px 4px;
+  border: 0;
+  background: none;
+  color: var(--color-purple, #6e1a72);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.stay-row__map:hover,
+.stay-row__map[aria-pressed='true'] {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.stay-row--on-map {
+  border-color: var(--color-yellow);
+  box-shadow: 0 0 0 4px rgba(255, 221, 35, 0.45), 0 6px 20px rgba(42, 15, 46, 0.08);
+}
+
+/* the suggestion cards: the names were plum on plum */
+.rec-panel .rec-card strong,
+.rec-panel .rec-card__details,
+.rec-panel .rec-card__details span {
+  color: inherit;
+}

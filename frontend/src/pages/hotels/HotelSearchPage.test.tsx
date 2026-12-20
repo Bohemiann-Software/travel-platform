@@ -87,19 +87,53 @@ describe('HotelSearchPage', () => {
     vi.restoreAllMocks()
   })
 
-  it('collapses the search into the stay bar, as the design flow does', async () => {
+  it('keeps the form, the map and the stays on one page', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(result())))
-    const user = userEvent.setup()
 
     renderPage()
 
-    expect(await screen.findByRole('heading', { name: 'Istanbul' })).toBeInTheDocument()
-    expect(screen.getByText(/2 nights · 2 adults/)).toBeInTheDocument()
-    // the form stays out of the way until the traveller asks for it
-    expect(screen.queryByLabelText(/City/)).not.toBeInTheDocument()
+    expect(await screen.findByLabelText(/City/)).toHaveValue('Istanbul')
+    expect(await screen.findByRole('article')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change search' })).not.toBeInTheDocument()
+  })
 
-    await user.click(screen.getByRole('button', { name: 'Change search' }))
-    expect(screen.getByLabelText(/City/)).toHaveValue('Istanbul')
+  it('shows the city on a map above the stays', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(result())))
+
+    renderPage()
+
+    await screen.findByRole('article')
+    expect(screen.getByRole('img', { name: /Map of Istanbul/ })).toBeInTheDocument()
+    expect(screen.getByText(/shows the city only/)).toBeInTheDocument()
+  })
+
+  it('puts stays with a position on the map and shows the picked one', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(
+          result({
+            content: [
+              hotel({ latitude: 41.0, longitude: 28.98 }),
+              hotel({ externalId: 'lp2', name: 'No Position Inn' }),
+            ],
+            totalElements: 2,
+          }),
+        ),
+      ),
+    )
+
+    renderPage()
+
+    await screen.findByText('No Position Inn')
+    expect(screen.getByRole('img', { name: /with 1 stays/ })).toBeInTheDocument()
+    expect(screen.queryByText(/shows the city only/)).not.toBeInTheDocument()
+
+    const buttons = screen.getAllByRole('button', { name: /Show on map/ })
+    expect(buttons).toHaveLength(1)
+    await user.click(buttons[0])
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('shows a stay row with its rating, board and nightly price', async () => {
@@ -214,7 +248,7 @@ describe('HotelSearchPage', () => {
 
     renderPage('/hotels')
 
-    expect(await screen.findByText('Where to next?')).toBeInTheDocument()
+    expect(await screen.findByText(/Enter a city and a stay/)).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

@@ -16,3 +16,4 @@ backend/data/
 /data/
 .neon
 .env.local
+backend/uploads/

@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/auth-context'
 import { SkipLink } from './SkipLink'
 
 /**
- * The six sections of the admin rail, in the order of the design flow
+ * The sections of the admin rail, in the order of the design flow
  * (screens 18 to 23). "Offerings" is what the flow calls the catalogue of
  * hotels, flights and activities the agency keeps itself.
  */
@@ -14,6 +14,7 @@ const ADMIN_LINKS = [
   { to: '/admin/packages', label: 'Packages' },
   { to: '/admin/activities', label: 'Offerings' },
   { to: '/admin/reviews', label: 'Reviews' },
+  { to: '/admin/slides', label: 'Slides' },
 ]
 
 /**

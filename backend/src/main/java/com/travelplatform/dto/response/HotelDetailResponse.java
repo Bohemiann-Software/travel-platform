@@ -17,6 +17,10 @@ public class HotelDetailResponse {
     private String city;
     private String countryCode;
     private String address;
+
+    /** Where the hotel is; null when the provider does not say. */
+    private Double latitude;
+    private Double longitude;
     private Short stars;
     private String mainPhotoUrl;
     private String thumbnailUrl;
