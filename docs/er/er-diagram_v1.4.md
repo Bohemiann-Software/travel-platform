@@ -543,6 +543,6 @@ The [dev](../../backend/src/main/resources/application-dev.yml) and [prod](../..
 
 ## Historical figures
 
-Earlier PNGs are retained for historical reference. Use the v1.4 SVGs above for current designs.
+The [v1.3 archive](er-diagram_v1.3.md) preserves the earlier PNGs. Use only the v1.4 SVGs linked above for the Design Specification.
 
-[Overview](figures/er-fig1-overview.png) · [Accounts](figures/er-fig2-accounts.png) · [Catalog](figures/er-fig3-catalog.png) · [Bookings](figures/er-fig4-booking.png) · [Itineraries](figures/er-fig5-itinerary.png)
+[Overview](figures/v1.3/er-fig1-overview.png) · [Accounts](figures/v1.3/er-fig2-accounts.png) · [Catalog](figures/v1.3/er-fig3-catalog.png) · [Bookings](figures/v1.3/er-fig4-booking.png) · [Itineraries](figures/v1.3/er-fig5-itinerary.png)
