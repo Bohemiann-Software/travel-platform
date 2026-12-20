@@ -1977,12 +1977,14 @@
 .origin-picker {
   display: flex;
   flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
   align-items: center;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) var(--space-4);
   background: var(--color-primary);
   color: var(--color-text-inverse);
-  border-radius: var(--radius-md, 0.75rem);
+  border-radius: 999px;
 }
 
 .origin-picker__label {
@@ -2010,7 +2012,7 @@
 /* the opening page when an admin took every slide away */
 .hero-carousel--empty {
   display: grid;
-  align-content: center;
+  align-content: end;
   min-height: 16rem;
   padding: var(--space-5);
   background: var(--color-primary);
@@ -2072,4 +2074,33 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* ---- the filter bar now has "Starting from" as its first cell ---- */
+@media (min-width: 1001px) {
+  .packages-bar {
+    grid-template-columns: 1fr 1fr 0.9fr 0.8fr 2fr 1.1fr 0.9fr auto;
+  }
+}
+
+.packages-bar__cell label {
+  white-space: nowrap;
+}
+
+/* the select looks like the text boxes beside it: no box of its own, the same big plum text */
+.packages-bar .packages-bar__cell .select {
+  width: 100%;
+  min-height: 0;
+  padding: var(--space-1) 1.4rem var(--space-1) 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  font-size: 1.1rem;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
+.packages-bar .packages-bar__cell .select:focus-visible {
+  outline: none;
 }
