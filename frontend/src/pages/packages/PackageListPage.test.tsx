@@ -72,6 +72,16 @@ describe('PackageListPage', () => {
     expect(row.getByText(/USD\s*612\.00/)).toBeInTheDocument()
   })
 
+  it('shows the package cover instead of the destination fallback', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([
+      packageItem({ destination: 'Unknown city', coverImageUrl: 'https://example.com/cover.jpg' }),
+    ])))
+    renderPage()
+    const row = within(await screen.findByRole('listitem'))
+    expect(row.getByRole('presentation')).toHaveAttribute('src', 'https://example.com/cover.jpg')
+    expect(row.queryByText('UNK')).not.toBeInTheDocument()
+  })
+
   it('finds a city from the first letters and shows its country', async () => {
     const user = userEvent.setup()
     vi.stubGlobal(

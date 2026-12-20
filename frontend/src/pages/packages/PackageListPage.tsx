@@ -21,6 +21,7 @@ import {
 } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
 import { originCountries, readOriginCountry, writeOriginCountry } from '../../lib/origin-country'
+import { assetUrl } from '../../lib/assets'
 
 function packageNights(packageItem: PackageResponse): number {
   if (packageItem.hotels && packageItem.hotels.length > 0) {
@@ -192,7 +193,7 @@ function filterPackages(items: PackageResponse[], filters: PackageFilters): Pack
 }
 
 function PackageCard({ packageItem }: { packageItem: PackageResponse }) {
-  const photo = destinationPhoto(packageItem.destination)
+  const photo = packageItem.coverImageUrl ? assetUrl(packageItem.coverImageUrl) : destinationPhoto(packageItem.destination)
   const departure = nextDeparture(packageItem)
   const seats = seatsLeft(packageItem)
   const nights = packageNights(packageItem)

@@ -17,6 +17,7 @@ public class PackageResponse {
     private String title;
     private String destination;
     private String description;
+    private String coverImageUrl;
     private Short durationDays;
     /** What one traveller pays (the discount is already taken off). */
     private BigDecimal pricePerPerson;
