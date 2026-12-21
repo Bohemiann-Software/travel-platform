@@ -73,7 +73,10 @@ export function PaymentResultPage() {
   const stillOpen = booking?.status === 'PENDING_PAYMENT'
 
   // a trip with a flight and a stay is paid one after the other: when this one is paid, the next is offered
-  const chain = readPayChain()
+  // the chain may be left over from a trip the traveller never finished paying: it only counts
+  // when the booking paid now is one of its parts
+  const stored = readPayChain()
+  const chain = booking && stored?.bookingIds.includes(booking.id) ? stored : null
   const next =
     outcome === 'paid' && booking && chain
       ? bookings.find((item) => chain.bookingIds.includes(item.id) && item.id !== booking.id && item.status === 'PENDING_PAYMENT')

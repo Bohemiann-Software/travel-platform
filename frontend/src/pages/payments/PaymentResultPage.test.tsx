@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Booking } from '../../api/bookings'
 import { setToken } from '../../api/client'
 import { ToastProvider } from '../../components'
+import { readPayChain, rememberPayChain } from '../trips/trip-booking'
 import { PaymentResultPage } from './PaymentResultPage'
 
 function booking(overrides: Partial<Booking> = {}): Booking {
@@ -62,11 +63,34 @@ const heading = (name: string) => screen.findByRole('heading', { name })
 describe('PaymentResultPage', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    window.sessionStorage.clear()
     setToken('traveller-token')
   })
 
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  const otherPart = () => booking({ id: 9, bookingNumber: 'PRN-9ZZZ', status: 'PENDING_PAYMENT' })
+
+  it('offers the next part of the trip the paid booking belongs to', async () => {
+    rememberPayChain(0, [7, 9])
+    stubBookings([booking(), otherPart()])
+    renderPage(RETURNED('success'))
+    await heading('Booking confirmed')
+
+    expect(screen.getByRole('button', { name: 'Pay the next one' })).toBeInTheDocument()
+  })
+
+  it('does not offer the part left from another trip', async () => {
+    rememberPayChain(0, [8, 9])
+    stubBookings([booking(), otherPart()])
+    renderPage(RETURNED('success'))
+    await heading('Booking confirmed')
+
+    expect(screen.queryByRole('button', { name: 'Pay the next one' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/one more part to pay/)).not.toBeInTheDocument()
+    expect(readPayChain()).toEqual({ tripId: 0, bookingIds: [8, 9] })
   })
 
   it('confirms a paid booking and links to it', async () => {
