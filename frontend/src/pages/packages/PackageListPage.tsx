@@ -295,16 +295,26 @@ export function PackageListPage() {
   // every package is loaded once and the filters work on that list, so the suggestions and the count stay in step
   const packages = useAsync(() => searchPackages(), [])
 
-  const destinations = (packages.data ?? []).map((item) => item.destination)
-  const countries = countryOptions(destinations, '')
+  const { items: fromOrigin, none: noneFromOrigin } = useMemo(
+    () => packagesFrom(packages.data ?? [], filters.from),
+    [packages.data, filters.from],
+  )
+
+  const destinations = useMemo(
+    () => fromOrigin.map((item) => item.destination),
+    [fromOrigin],
+  )
+  const countries = useMemo(
+    () => countryOptions(destinations, ''),
+    [destinations],
+  )
 
   const { shown, noneFrom } = useMemo(
-    () => {
-      const { items, none } = packagesFrom(packages.data ?? [], filters.from)
-      return { shown: sortPackages(filterPackages(items, filters), sort),
-        noneFrom: none && filterPackages(packages.data ?? [], filters).length > 0 }
-    },
-    [packages.data, filters, sort],
+    () => ({
+      shown: sortPackages(filterPackages(fromOrigin, filters), sort),
+      noneFrom: noneFromOrigin && filterPackages(packages.data ?? [], filters).length > 0,
+    }),
+    [fromOrigin, noneFromOrigin, packages.data, filters, sort],
   )
 
   return (
@@ -366,16 +376,18 @@ export function PackageListPage() {
           />
         </div>
         <div className="packages-bar__cell packages-bar__cell--pair">
-          <span className="packages-bar__label">Departs</span>
+          <span className="packages-bar__label">Departs between</span>
           <div>
             <DateInput
               aria-label="Departs from"
+              placeholder="Earliest"
               min={today}
               value={filters.departFrom}
               onChange={changeDepartFrom}
             />
             <DateInput
               aria-label="Departs until"
+              placeholder="Latest"
               min={departToMin}
               value={filters.departTo}
               onChange={changeDepartTo}
@@ -389,7 +401,7 @@ export function PackageListPage() {
               type="number"
               min={0}
               inputMode="numeric"
-              placeholder="From"
+              placeholder="Min"
               aria-label="Fewest nights"
               value={filters.minNights}
               onChange={(event) => changeFilter({ minNights: event.target.value })}
@@ -398,7 +410,7 @@ export function PackageListPage() {
               type="number"
               min={0}
               inputMode="numeric"
-              placeholder="To"
+              placeholder="Max"
               aria-label="Most nights"
               value={filters.maxNights}
               onChange={(event) => changeFilter({ maxNights: event.target.value })}

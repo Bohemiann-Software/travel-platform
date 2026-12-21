@@ -260,6 +260,42 @@ describe('PackageListPage', () => {
     expect(screen.queryByText(/Showing packages from other locations/)).not.toBeInTheDocument()
   })
 
+  it('scopes country chips and destination suggestions to the chosen start country', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse([
+          packageItem({ id: 1, title: 'Paris getaway', destination: 'Paris', originCountryCode: 'TR' }),
+          packageItem({ id: 2, title: 'Lisbon getaway', destination: 'Lisbon', originCountryCode: 'GB' }),
+        ]),
+      ),
+    )
+    renderPage()
+    await screen.findByText('Paris getaway')
+
+    const chips = screen.getByRole('group', { name: 'Countries' })
+    expect(within(chips).getByRole('button', { name: 'France' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'Portugal' })).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Starting from'), 'TR')
+    expect(within(chips).getByRole('button', { name: 'France' })).toBeInTheDocument()
+    expect(within(chips).queryByRole('button', { name: 'Portugal' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('combobox', { name: 'Country' }))
+    const countryList = screen.getByRole('listbox')
+    expect(within(countryList).getByRole('option', { name: 'France' })).toBeInTheDocument()
+    expect(within(countryList).queryByRole('option', { name: 'Portugal' })).not.toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Starting from'), 'DE')
+    expect(within(chips).getByRole('button', { name: 'All' })).toBeInTheDocument()
+    expect(within(chips).queryByRole('button', { name: 'France' })).not.toBeInTheDocument()
+    expect(within(chips).queryByRole('button', { name: 'Portugal' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('combobox', { name: 'Country' }))
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
   it('offers a retry when loading packages fails', async () => {
     const fetchMock = vi
       .fn()
