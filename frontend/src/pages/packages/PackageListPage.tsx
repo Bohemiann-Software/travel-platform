@@ -23,6 +23,7 @@ import {
 import { useAsync } from '../../hooks/useAsync'
 import { countryName, originCountries, packagesFrom, readOriginCountry, withAvailableStartingOptions, writeOriginCountry } from '../../lib/origin-country'
 import { assetUrl } from '../../lib/assets'
+import { addDays, localToday } from '../../lib/dates'
 
 function packageNights(packageItem: PackageResponse): number {
   if (packageItem.hotels && packageItem.hotels.length > 0) {
@@ -74,7 +75,7 @@ const SORT_OPTIONS: Array<{ value: SortKey; label: string }> = [
 
 /** The first departure that has not left yet, as a date text "2026-12-24"; null when none is set. */
 function nextDeparture(packageItem: PackageResponse): string | null {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localToday()
   const dates = (packageItem.departures ?? [])
     .map((departure) => departure.departureDate)
     .filter((date) => date >= today)
@@ -83,7 +84,7 @@ function nextDeparture(packageItem: PackageResponse): string | null {
 }
 
 function seatsLeft(packageItem: PackageResponse): number | null {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localToday()
   const open = (packageItem.departures ?? []).filter((departure) => departure.departureDate >= today)
   if (open.length === 0) return null
   return open.reduce((total, departure) => total + (departure.remainingCapacity ?? departure.capacity), 0)
@@ -165,7 +166,7 @@ const RATING_OPTIONS = [
 ]
 
 function filterPackages(items: PackageResponse[], filters: PackageFilters): PackageResponse[] {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localToday()
   const number = (value: string) => (value.trim() === '' ? null : Number(value))
   const maxPrice = number(filters.maxPrice)
   const minNights = number(filters.minNights)
@@ -275,6 +276,20 @@ export function PackageListPage() {
     if (patch.from !== undefined) writeOriginCountry(patch.from)
     setFilters((current) => ({ ...current, ...patch }))
   }
+  const today = localToday()
+  const departToMin = filters.departFrom ? addDays(filters.departFrom, 1) : today
+  const changeDepartFrom = (value: string) => {
+    if (value && value < today) return
+    setFilters((current) => ({
+      ...current,
+      departFrom: value,
+      departTo: current.departTo && value && current.departTo <= value ? '' : current.departTo,
+    }))
+  }
+  const changeDepartTo = (value: string) => {
+    if (value && value < departToMin) return
+    setFilters((current) => ({ ...current, departTo: value }))
+  }
   const [sort, setSort] = useState<SortKey>('recommended')
 
   // every package is loaded once and the filters work on that list, so the suggestions and the count stay in step
@@ -339,7 +354,7 @@ export function PackageListPage() {
           />
         </div>
         <div className="packages-bar__cell">
-          <label htmlFor="filter-price">Max price</label>
+          <label htmlFor="filter-price">Max price (EUR)</label>
           <Input
             id="filter-price"
             type="number"
@@ -355,13 +370,15 @@ export function PackageListPage() {
           <div>
             <DateInput
               aria-label="Departs from"
+              min={today}
               value={filters.departFrom}
-              onChange={(value) => changeFilter({ departFrom: value })}
+              onChange={changeDepartFrom}
             />
             <DateInput
               aria-label="Departs until"
+              min={departToMin}
               value={filters.departTo}
-              onChange={(value) => changeFilter({ departTo: value })}
+              onChange={changeDepartTo}
             />
           </div>
         </div>

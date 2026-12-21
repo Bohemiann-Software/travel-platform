@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { addDays, localToday } from '../../lib/dates'
 import { PackageListPage } from './PackageListPage'
 import type { PackageResponse } from '../../api/packages'
 
@@ -152,7 +153,7 @@ describe('PackageListPage', () => {
     )
     renderPage()
     await screen.findByText('Dear trip')
-    await user.type(screen.getByLabelText('Max price'), '500')
+    await user.type(screen.getByLabelText('Max price (EUR)'), '500')
     expect(screen.queryByText('Dear trip')).not.toBeInTheDocument()
     expect(screen.getByText('Cheap trip')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear all' }))
@@ -221,7 +222,7 @@ describe('PackageListPage', () => {
     const row = within(await screen.findByRole('listitem'))
     expect(row.getByText('Two starting points')).toBeInTheDocument()
     expect(row.getByText(/USD\s*900\.00/)).toBeInTheDocument()
-    await user.type(screen.getByLabelText('Max price'), '500')
+    await user.type(screen.getByLabelText('Max price (EUR)'), '500')
     expect(screen.queryByText('Two starting points')).not.toBeInTheDocument()
   })
 
@@ -241,7 +242,7 @@ describe('PackageListPage', () => {
     expect(screen.queryByText('From Istanbul trip')).not.toBeInTheDocument()
     expect(screen.queryByText('From Paris trip')).not.toBeInTheDocument()
 
-    await user.type(screen.getByLabelText('Max price'), '500')
+    await user.type(screen.getByLabelText('Max price (EUR)'), '500')
     expect(screen.queryByText('From Istanbul trip')).not.toBeInTheDocument()
     expect(screen.queryByText('From Paris trip')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Starting from')).toHaveValue('DE')
@@ -254,7 +255,7 @@ describe('PackageListPage', () => {
     renderPage()
 
     await screen.findByText(/No packages starting from Germany match these filters/)
-    await user.type(screen.getByLabelText('Max price'), '1')
+    await user.type(screen.getByLabelText('Max price (EUR)'), '1')
     expect(screen.getByText('No packages match this search')).toBeInTheDocument()
     expect(screen.queryByText(/Showing packages from other locations/)).not.toBeInTheDocument()
   })
@@ -273,5 +274,56 @@ describe('PackageListPage', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('listitem')).toBeInTheDocument()
+  })
+
+  it('prevents selecting past departure dates and requires end date to be after start date', async () => {
+    const today = localToday()
+    const yesterday = addDays(today, -1)
+    const start = addDays(today, 5)
+    const end = addDays(today, 8)
+    const laterStart = addDays(today, 10)
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse([
+          packageItem({
+            id: 1,
+            title: 'Upcoming trip',
+            departures: [{ departureDate: addDays(today, 6), capacity: 10 }],
+          }),
+        ]),
+      ),
+    )
+
+    renderPage()
+    await screen.findByText('Upcoming trip')
+
+    const departFrom = screen.getByLabelText('Departs from') as HTMLInputElement
+    const departTo = screen.getByLabelText('Departs until') as HTMLInputElement
+
+    // Yesterday is rejected as invalid and not applied
+    fireEvent.change(departFrom, { target: { value: yesterday } })
+    fireEvent.input(departFrom, { target: { value: yesterday } })
+    expect(departFrom).toBeInvalid()
+
+    // Selecting a valid start date (>= today) works and sets Departs until minimum to start + 1 day
+    fireEvent.change(departFrom, { target: { value: start } })
+    expect(departFrom).toHaveValue(start)
+    expect(departFrom).toBeValid()
+
+    // Same-day end date is invalid
+    fireEvent.input(departTo, { target: { value: start } })
+    expect(departTo).toBeInvalid()
+
+    // Strictly later end date is accepted
+    fireEvent.change(departTo, { target: { value: end } })
+    expect(departTo).toHaveValue(end)
+    expect(departTo).toBeValid()
+
+    // Moving start date on or after the chosen end date clears the end date
+    fireEvent.change(departFrom, { target: { value: laterStart } })
+    expect(departFrom).toHaveValue(laterStart)
+    expect(departTo).toHaveValue('')
   })
 })
