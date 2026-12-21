@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { Badge, Button, Card, EmptyState, ErrorMessage, Skeleton, useToast } from '../../components'
+import { Badge, Button, Card, EmptyState, ErrorMessage, Skeleton } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
 import { getFlightOffer, type FlightOffer } from '../../api/flights'
 import { SliceLine } from './FlightRow'
@@ -14,6 +14,7 @@ import {
   stopsLabel,
 } from './flight-format'
 import { backToResultsHref, readPassengers } from './flight-search-params'
+import { useChooseFlight } from './use-choose-flight'
 
 /**
  * Offers are held by the provider for about 30 minutes (Duffel `expires_at`).
@@ -51,8 +52,8 @@ function yesNo(value: boolean | null, penalty: number | null, currency: string):
 export function FlightDetailPage() {
   const { offerId = '' } = useParams()
   const [searchParams] = useSearchParams()
-  const { showToast } = useToast()
   const passengers = readPassengers(searchParams)
+  const { choose, choosing } = useChooseFlight(passengers)
   const backHref = backToResultsHref(searchParams)
 
   const result = useAsync(() => getFlightOffer(offerId, passengers), [offerId, searchParams.toString()], {
@@ -96,7 +97,9 @@ export function FlightDetailPage() {
   return (
     <>
       <p className="breadcrumb">
-        <Link to={backHref}>Back to flight results</Link>
+        <Link className="btn btn--secondary btn--sm back-btn" to={backHref}>
+          Back to flight results
+        </Link>
       </p>
       <h1>{offer.airlineName}</h1>
       <p className="hotel-head__meta">
@@ -170,13 +173,7 @@ export function FlightDetailPage() {
           <p className="field__hint">
             About {money(offer.pricePerPassenger, offer.currency, 2)} per passenger on average.
           </p>
-          <Button
-            variant="accent"
-            block
-            onClick={() =>
-              showToast('Booking starts with the booking pages (WBS-6.2). This offer is carried through.', 'info')
-            }
-          >
+          <Button variant="accent" block loading={choosing === offer.offerId} onClick={() => choose(offer)}>
             Choose this flight
           </Button>
         </aside>

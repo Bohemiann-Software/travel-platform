@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Badge, Button, EmptyState, ErrorMessage, PriceTag, Skeleton, useToast } from '../../components'
+import { Badge, Button, EmptyState, ErrorMessage, PriceTag, Skeleton } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
 import { getFlightOffer, type FlightOffer } from '../../api/flights'
 import { formatDuration, localDay, localTime, money, shortName, stopsLabel } from './flight-format'
 import { backToResultsHref, parseCompareIds, readPassengers } from './flight-search-params'
+import { useChooseFlight } from './use-choose-flight'
 
 /** "allowed", "allowed · free" or "allowed · fee €50": what a change or a refund costs, as far as the airline says. */
 function allowance(allowed: boolean | null | undefined, penalty: number | null | undefined, currency: string, yes: string, no: string) {
@@ -22,10 +23,10 @@ function allowance(allowed: boolean | null | undefined, penalty: number | null |
  */
 export function FlightComparePage() {
   const [searchParams] = useSearchParams()
-  const { showToast } = useToast()
   const ids = useMemo(() => parseCompareIds(searchParams), [searchParams])
   const passengers = readPassengers(searchParams)
   const backHref = backToResultsHref(searchParams)
+  const { choose, choosing } = useChooseFlight(passengers)
 
   const result = useAsync(
     () => Promise.all(ids.map((id) => getFlightOffer(id, passengers))),
@@ -143,7 +144,9 @@ export function FlightComparePage() {
   return (
     <>
       <p className="breadcrumb">
-        <Link to={backHref}>Back to flight results</Link>
+        <Link className="btn btn--secondary btn--sm back-btn" to={backHref}>
+          Back to flight results
+        </Link>
       </p>
       <h1>Compare flights</h1>
       <p className="hotel-head__meta">
@@ -195,12 +198,9 @@ export function FlightComparePage() {
                   <Button
                     variant={index === 0 ? 'accent' : 'secondary'}
                     block
-                    onClick={() =>
-                      showToast(
-                        `Booking starts with the booking pages (WBS-6.2). ${shortName(offer)} is carried through.`,
-                        'info',
-                      )
-                    }
+                    loading={choosing === offer.offerId}
+                    disabled={choosing !== null && choosing !== offer.offerId}
+                    onClick={() => choose(offer)}
                   >
                     Choose {shortName(offer)} · {money(offer.pricePerPassenger, offer.currency)}
                   </Button>
