@@ -1,49 +1,143 @@
-import { useState } from 'react'
-import { searchFlights, type FlightOffer, type FlightSearchResult } from '../../api/flights'
+import { useEffect, useState } from 'react'
+import { searchAirports, searchFlights, type Airport, type FlightOffer, type FlightSearchResult } from '../../api/flights'
 import type { PackageFlight } from '../../api/packages'
 import { Button, FormField, Input } from '../../components'
+import { countryName, originCountries } from '../../lib/origin-country'
 import { AirportInput } from '../flights/AirportInput'
 
 export interface StartingOptionDraft {
   id: string
+  pointId: string
   key?: string
+  countryCode: string
+  origin: string
   departureDate: string
   capacity: string
   price: string
   flight: PackageFlight | null
 }
 
-function OptionEditor({
-  option, index, dates, currency, onChange, onRemove,
-}: {
+interface EditorProps {
+  options: StartingOptionDraft[]
+  onChange: (options: StartingOptionDraft[]) => void
+}
+
+function pointsOf(options: StartingOptionDraft[]): StartingOptionDraft[] {
+  return options.filter((option, index) => options.findIndex((other) => other.pointId === option.pointId) === index)
+}
+
+function PointFields({ point, index, options, onChange }: EditorProps & {
+  point: StartingOptionDraft
+  index: number
+}) {
+  const [airports, setAirports] = useState<Airport[]>([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (!point.countryCode) return
+    let active = true
+    searchAirports(point.countryCode, 50).then((result) => {
+      if (active) {
+        setAirports(result.filter((airport) => airport.countryCode === point.countryCode))
+        setLoading(false)
+      }
+    }).catch((cause: unknown) => {
+      if (active) {
+        setError(cause instanceof Error ? cause.message : 'Could not load airports.')
+        setLoading(false)
+      }
+    })
+    return () => { active = false }
+  }, [point.countryCode])
+
+  const changeCountry = (countryCode: string) => {
+    setAirports([])
+    setError('')
+    setLoading(Boolean(countryCode))
+    onChange(options.map((option) => option.pointId === point.pointId
+      ? { ...option, countryCode, origin: '', flight: null } : option))
+  }
+  const changeAirport = (origin: string) => onChange(options.map((option) =>
+    option.pointId === point.pointId ? { ...option, origin, flight: null } : option))
+
+  return (
+    <div className="search-bar__fields">
+      <FormField id={`point-country-${point.pointId}`} label={`Starting country ${index + 1}`} required>
+        <select id={`point-country-${point.pointId}`} value={point.countryCode} required
+          onChange={(event) => changeCountry(event.target.value)}>
+          <option value="">Choose a country</option>
+          {originCountries([]).map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
+        </select>
+      </FormField>
+      <FormField id={`point-airport-${point.pointId}`} label={`Starting airport ${index + 1}`} required>
+        <select id={`point-airport-${point.pointId}`} value={point.origin} required
+          disabled={!point.countryCode || loading} onChange={(event) => changeAirport(event.target.value)}>
+          <option value="">{loading ? 'Loading airports…' : 'Choose an airport'}</option>
+          {point.origin && !airports.some((airport) => airport.code === point.origin) ? (
+            <option value={point.origin}>{point.origin}</option>
+          ) : null}
+          {airports.map((airport) => (
+            <option key={airport.code} value={airport.code}>{airport.city} · {airport.name} ({airport.code})</option>
+          ))}
+        </select>
+      </FormField>
+      {error ? <p className="field__error" role="alert">{error}</p> : null}
+      {!loading && point.countryCode && !airports.length && !error ? (
+        <p className="field__hint">No airports are available for this country.</p>
+      ) : null}
+      <Button variant="ghost" size="sm" onClick={() =>
+        onChange(options.filter((option) => option.pointId !== point.pointId))}>
+        Remove starting point {index + 1}
+      </Button>
+    </div>
+  )
+}
+
+export function StartingPointsFields({ options, onChange }: EditorProps) {
+  const points = pointsOf(options)
+  return (
+    <section aria-labelledby="starting-points">
+      <div className="filter-panel__header">
+        <h3 id="starting-points">Starting points</h3>
+        <Button variant="secondary" size="sm" onClick={() => {
+          const pointId = crypto.randomUUID()
+          onChange([...options, { id: crypto.randomUUID(), pointId, countryCode: '', origin: '',
+            departureDate: '', capacity: '', price: '', flight: null }])
+        }}>Add starting point</Button>
+      </div>
+      {points.map((point, index) => (
+        <PointFields key={point.pointId} point={point} index={index} options={options} onChange={onChange} />
+      ))}
+      <p className="field__hint">Choose a country and its departure airport. Each starting flight will use that airport.</p>
+    </section>
+  )
+}
+
+function FlightEditor({ option, index, onChange }: {
   option: StartingOptionDraft
   index: number
-  dates: string[]
-  currency: string
   onChange: (option: StartingOptionDraft) => void
-  onRemove: () => void
 }) {
-  const [origin, setOrigin] = useState(option.flight?.origin ?? '')
   const [destination, setDestination] = useState(option.flight?.destination ?? '')
   const [results, setResults] = useState<FlightSearchResult | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const prefix = `starting-option-${index}`
+  const prefix = `starting-flight-${option.id}`
 
   const search = async () => {
-    if (!/^[A-Z]{3}$/.test(origin) || !/^[A-Z]{3}$/.test(destination) || !option.departureDate) {
-      setError('Choose both airports and a departure date.')
+    if (!option.origin || !/^[A-Z]{3}$/.test(destination) || !option.departureDate) {
+      setError('Choose a starting airport, arrival airport and departure date.')
       return
     }
     setError('')
     setResults(null)
     setLoading(true)
     try {
-      const found = await searchFlights({
-        origin, destination, departureDate: option.departureDate, adults: 1, children: 0, infants: 0,
+      setResults(await searchFlights({
+        origin: option.origin, destination, departureDate: option.departureDate, adults: 1, children: 0, infants: 0,
         cabinClass: 'ECONOMY', airlines: [], departureTimes: [], sort: 'PRICE_ASC', page: 0, size: 8,
-      })
-      setResults(found)
+      }))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not search flights.')
     } finally {
@@ -53,9 +147,9 @@ function OptionEditor({
 
   const select = (offer: FlightOffer) => {
     const slice = offer.slices[0]
-    if (!slice || !slice.segments.length || slice.originCode !== origin || slice.destinationCode !== destination
+    if (!slice || !slice.segments.length || slice.originCode !== option.origin || slice.destinationCode !== destination
         || !slice.departingAtLocal?.startsWith(`${option.departureDate}T`)) {
-      setError('This result does not match the requested airports and date.')
+      setError('This result does not match the starting airport, destination and date.')
       return
     }
     onChange({ ...option, flight: {
@@ -68,44 +162,20 @@ function OptionEditor({
     setError('')
   }
 
-  const changeRoute = (update: () => void) => {
-    update()
-    setResults(null)
-    onChange({ ...option, flight: null })
-  }
-
   return (
     <div className="booking-rail">
-      <h3>Starting point {index + 1}</h3>
-      <div className="search-bar__fields">
-        <FormField id={`${prefix}-date`} label="Departure date" required>
-          <select id={`${prefix}-date`} value={option.departureDate} required onChange={(event) => {
-            setResults(null)
-            onChange({ ...option, departureDate: event.target.value, flight: null })
-          }}>
-            <option value="">Choose a departure</option>
-            {dates.map((date) => <option key={date} value={date}>{date}</option>)}
-          </select>
-        </FormField>
-        <FormField id={`${prefix}-origin`} label="Starting airport" required>
-          <AirportInput id={`${prefix}-origin`} value={origin}
-            onChange={(value) => changeRoute(() => setOrigin(value))} />
-        </FormField>
-        <FormField id={`${prefix}-destination`} label="Arrival airport" required>
-          <AirportInput id={`${prefix}-destination`} value={destination}
-            onChange={(value) => changeRoute(() => setDestination(value))} />
-        </FormField>
-        <FormField id={`${prefix}-price`} label={`Package price per person (${currency})`} required>
-          <Input id={`${prefix}-price`} type="number" min="0.01" step="0.01" required value={option.price}
-            onChange={(event) => onChange({ ...option, price: event.target.value })} />
-        </FormField>
-        <FormField id={`${prefix}-capacity`} label="Maximum travellers" required>
-          <Input id={`${prefix}-capacity`} type="number" min="1" step="1" required value={option.capacity}
-            onChange={(event) => onChange({ ...option, capacity: event.target.value })} />
-        </FormField>
-      </div>
-      <Button variant="secondary" onClick={() => void search()} loading={loading}>Search starting flights</Button>{' '}
-      <Button variant="ghost" onClick={onRemove}>Remove starting point {index + 1}</Button>
+      <h3>Starting flight {index + 1}</h3>
+      <p>From: {option.origin ? `${countryName(option.countryCode)} · ${option.origin}` : 'Choose a starting point above'}
+        {' · '}{option.departureDate || 'Choose a departure date below'}
+      </p>
+      <FormField id={`${prefix}-destination`} label={`Arrival airport ${index + 1}`} required>
+        <AirportInput id={`${prefix}-destination`} value={destination} onChange={(value) => {
+          setDestination(value)
+          setResults(null)
+          onChange({ ...option, flight: null })
+        }} />
+      </FormField>
+      <Button variant="secondary" onClick={() => void search()} loading={loading}>Search starting flights</Button>
       <p className="field__hint">The selected schedule is saved, but the provider offer is not booked or price-locked.</p>
       {option.flight ? <p role="status">Selected: {option.flight.origin} → {option.flight.destination} · {option.flight.flightNumber} · {option.flight.departureAt}
         {option.flight.source?.toLowerCase() === 'mock' ? ' · Sample flight' : ''}
@@ -130,36 +200,67 @@ function OptionEditor({
   )
 }
 
-export function StartingOptionsEditor({
-  options, dates, currency, onChange,
-}: {
-  options: StartingOptionDraft[]
+export function StartingFlightsEditor({ options, onChange }: EditorProps) {
+  if (!options.length) return null
+  return (
+    <section aria-labelledby="starting-flights">
+      <h2 id="starting-flights">Starting flights</h2>
+      <p className="field__hint">Choose one flight per starting point and departure date. Other itinerary flights are separate.</p>
+      {options.map((option, index) => (
+        <FlightEditor key={`${option.id}-${option.origin}-${option.departureDate}`} option={option} index={index}
+          onChange={(next) => onChange(options.map((item) => item.id === option.id ? next : item))} />
+      ))}
+    </section>
+  )
+}
+
+export function StartingCapacitiesEditor({ options, dates, currency, onChange }: EditorProps & {
   dates: string[]
   currency: string
-  onChange: (options: StartingOptionDraft[]) => void
 }) {
+  if (!options.length) return null
   return (
-    <section aria-labelledby="starting-options">
-      <div className="filter-panel__header">
-        <h2 id="starting-options">Starting points</h2>
-        <Button variant="secondary" size="sm" onClick={() => onChange([...options, {
-          id: crypto.randomUUID(), departureDate: '', capacity: '', price: '', flight: null,
-        }])}>Add starting point</Button>
-      </div>
-      <p className="field__hint">
-        Add a flight, price and capacity for each starting airport and departure date.
-        These flights precede the shared itinerary; do not add them again there.
-        The package discount applies to each starting price.
-      </p>
+    <div>
+      <h3>Starting point prices and capacity</h3>
+      <p className="field__hint">Set the date, package price and capacity separately for each starting flight.</p>
+      {options.map((option, index) => (
+        <div className="search-bar__fields" key={option.id}>
+          <p>{option.origin ? `${countryName(option.countryCode)} · ${option.origin}` : `Starting point ${index + 1}`}</p>
+          <FormField id={`point-date-${option.id}`} label={`Starting departure date ${index + 1}`} required>
+            <select id={`point-date-${option.id}`} value={option.departureDate} required onChange={(event) =>
+              onChange(options.map((item) => item.id === option.id
+                ? { ...item, departureDate: event.target.value, flight: null } : item))}>
+              <option value="">Choose a departure</option>
+              {dates.map((date) => <option key={date} value={date}>{date}</option>)}
+            </select>
+          </FormField>
+          <FormField id={`point-price-${option.id}`} label={`Price per person ${index + 1} (${currency})`} required>
+            <Input id={`point-price-${option.id}`} type="number" min="0.01" step="0.01" required value={option.price}
+              onChange={(event) => onChange(options.map((item) =>
+                item.id === option.id ? { ...item, price: event.target.value } : item))} />
+          </FormField>
+          <FormField id={`point-capacity-${option.id}`} label={`Maximum travelers ${index + 1}`} required>
+            <Input id={`point-capacity-${option.id}`} type="number" min="1" step="1" required value={option.capacity}
+              onChange={(event) => onChange(options.map((item) =>
+                item.id === option.id ? { ...item, capacity: event.target.value } : item))} />
+          </FormField>
+          {options.filter((item) => item.pointId === option.pointId).length > 1 ? (
+            <Button variant="ghost" size="sm" onClick={() => onChange(options.filter((item) => item.id !== option.id))}>
+              Remove starting departure {index + 1}
+            </Button>
+          ) : null}
+        </div>
+      ))}
+      {pointsOf(options).map((point, index) => (
+        <Button key={point.pointId} variant="secondary" size="sm" onClick={() => onChange([...options, {
+          id: crypto.randomUUID(), pointId: point.pointId, countryCode: point.countryCode, origin: point.origin,
+          departureDate: '', capacity: '', price: '', flight: null,
+        }])}>Add date for starting point {index + 1}</Button>
+      ))}
       <p className="field__hint">
         Packages with future legacy bookings cannot switch to starting points.
         A starting flight with future bookings cannot be changed or removed.
       </p>
-      {options.map((option, index) => (
-        <OptionEditor key={option.id} option={option} index={index} dates={dates} currency={currency}
-          onChange={(next) => onChange(options.map((item) => item.id === option.id ? next : item))}
-          onRemove={() => onChange(options.filter((item) => item.id !== option.id))} />
-      ))}
-    </section>
+    </div>
   )
 }

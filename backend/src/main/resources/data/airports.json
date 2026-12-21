@@ -372,6 +372,27 @@
    "timeZone": "Africa/Cairo"
   },
   {
+   "code": "SVO",
+   "name": "Sheremetyevo International Airport",
+   "city": "Moscow",
+   "countryCode": "RU",
+   "timeZone": "Europe/Moscow"
+  },
+  {
+   "code": "DME",
+   "name": "Domodedovo International Airport",
+   "city": "Moscow",
+   "countryCode": "RU",
+   "timeZone": "Europe/Moscow"
+  },
+  {
+   "code": "VKO",
+   "name": "Vnukovo International Airport",
+   "city": "Moscow",
+   "countryCode": "RU",
+   "timeZone": "Europe/Moscow"
+  },
+  {
    "code": "JFK",
    "name": "John F. Kennedy Airport",
    "city": "New York",

@@ -287,7 +287,10 @@ describe('AdminPackageForm', () => {
   it('saves separately priced starting flights for two countries on one departure', async () => {
     const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input))
-      if (url.pathname === '/api/v1/flights/airports') return Promise.resolve(jsonResponse([]))
+      if (url.pathname === '/api/v1/flights/airports') return Promise.resolve(jsonResponse([
+        { code: 'JFK', name: 'Kennedy', city: 'New York', countryCode: 'US', timeZone: 'America/New_York' },
+        { code: 'SVO', name: 'Sheremetyevo', city: 'Moscow', countryCode: 'RU', timeZone: 'Europe/Moscow' },
+      ]))
       if (url.pathname === '/api/v1/flights/search') return Promise.resolve(jsonResponse(flightSearchResult(
         url.searchParams.get('origin') ?? '', url.searchParams.get('destination') ?? '',
         url.searchParams.get('departureDate') ?? '',
@@ -304,14 +307,18 @@ describe('AdminPackageForm', () => {
     await user.click(screen.getByRole('button', { name: 'Add departure' }))
     fireEvent.change(screen.getByLabelText(/Departure date 1/), { target: { value: '2030-01-15' } })
 
-    for (const [index, origin, price, capacity] of [[1, 'JFK', '900', '3'], [2, 'IST', '500', '5']] as const) {
+    for (const [index, country, origin, price, capacity] of [
+      [1, 'US', 'JFK', '900', '3'], [2, 'RU', 'SVO', '500', '5'],
+    ] as const) {
       await user.click(screen.getByRole('button', { name: 'Add starting point' }))
-      const row = within(screen.getByRole('heading', { name: `Starting point ${index}` }).closest('.booking-rail')!)
-      await user.selectOptions(row.getByLabelText(/Departure date/), '2030-01-15')
-      await user.type(row.getByLabelText(/Starting airport/), origin)
+      await user.selectOptions(screen.getByLabelText(new RegExp(`Starting country ${index}`)), country)
+      await screen.findByRole('option', { name: new RegExp(origin) })
+      await user.selectOptions(screen.getByLabelText(new RegExp(`Starting airport ${index}`)), origin)
+      await user.selectOptions(screen.getByLabelText(new RegExp(`Starting departure date ${index}`)), '2030-01-15')
+      await user.type(screen.getByLabelText(new RegExp(`Price per person ${index}`)), price)
+      await user.type(screen.getByLabelText(new RegExp(`Maximum travelers ${index}`)), capacity)
+      const row = within(screen.getByRole('heading', { name: `Starting flight ${index}` }).closest('.booking-rail')!)
       await user.type(row.getByLabelText(/Arrival airport/), 'FCO')
-      await user.type(row.getByLabelText(/Package price per person/), price)
-      await user.type(row.getByLabelText(/Maximum travellers/), capacity)
       await user.click(row.getByRole('button', { name: 'Search starting flights' }))
       await user.click(await row.findByRole('button', { name: 'Select starting flight' }))
     }
@@ -325,10 +332,45 @@ describe('AdminPackageForm', () => {
       departures: [{ departureDate: '2030-01-15', capacity: 8 }],
       startingOptions: [
         { departureDate: '2030-01-15', capacity: 3, pricePerPerson: 900, flight: { origin: 'JFK', destination: 'FCO' } },
-        { departureDate: '2030-01-15', capacity: 5, pricePerPerson: 500, flight: { origin: 'IST', destination: 'FCO' } },
+        { departureDate: '2030-01-15', capacity: 5, pricePerPerson: 500, flight: { origin: 'SVO', destination: 'FCO' } },
       ],
     })
   }, 10000)
+
+  it('keeps multiple dates for an existing starting airport and places capacities at the end', async () => {
+    const option = (date: string, key: string) => ({
+      key, countryCode: 'US', departureDate: date, capacity: 3, pricePerPerson: 900,
+      flight: { origin: 'JFK', destination: 'FCO', source: 'MOCK', offerId: key,
+        flightNumber: 'AZ123', departureAt: `${date}T08:30:00` },
+    })
+    const existing = packageItem({
+      flights: [], hotels: [], activities: [],
+      departures: [{ departureDate: '2030-01-15', capacity: 3 }, { departureDate: '2030-01-20', capacity: 3 }],
+      startingOptions: [option('2030-01-15', 'first'), option('2030-01-20', 'second')],
+    })
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const path = new URL(String(input)).pathname
+      if (path === '/api/v1/packages/12') return Promise.resolve(jsonResponse(existing))
+      if (path === '/api/v1/flights/airports') return Promise.resolve(jsonResponse([
+        { code: 'JFK', name: 'Kennedy', city: 'New York', countryCode: 'US', timeZone: 'America/New_York' },
+      ]))
+      throw new Error(`Unexpected request: ${path}`)
+    }))
+    renderForm(12)
+
+    await screen.findByLabelText(/Starting country 1/)
+    expect(screen.queryByLabelText(/Starting country 2/)).not.toBeInTheDocument()
+    expect(screen.getAllByText(/Selected: JFK → FCO/)).toHaveLength(2)
+    expect(screen.getByLabelText(/Starting departure date 1/)).toHaveValue('2030-01-15')
+    expect(screen.getByLabelText(/Starting departure date 2/)).toHaveValue('2030-01-20')
+    expect(screen.getByLabelText(/Maximum travelers 1/)).toHaveValue(3)
+    expect(screen.getByLabelText(/Maximum travelers 2/)).toHaveValue(3)
+    const startingPoints = screen.getByRole('heading', { name: 'Starting points' })
+    const itinerary = screen.getByRole('heading', { name: 'Package itinerary' })
+    const capacities = screen.getByRole('heading', { name: 'Starting point prices and capacity' })
+    expect(startingPoints.compareDocumentPosition(itinerary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(itinerary.compareDocumentPosition(capacities) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 
   it('requires city and valid stay dates to search, and calculates nights', async () => {
     const fetchMock = vi.fn()

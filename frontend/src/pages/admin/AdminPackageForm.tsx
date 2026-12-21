@@ -46,7 +46,9 @@ import { AirportInput } from '../flights/AirportInput'
 import { PackageDays } from '../packages/PackageDays'
 import { defaultStay } from '../hotels/hotel-search-params'
 import { assetUrl } from '../../lib/assets'
-import { StartingOptionsEditor, type StartingOptionDraft } from './StartingOptionsEditor'
+import {
+  StartingCapacitiesEditor, StartingFlightsEditor, StartingPointsFields, type StartingOptionDraft,
+} from './StartingOptionsEditor'
 
 interface AdminPackageFormProps {
   packageId: number | null
@@ -153,6 +155,7 @@ interface FlightSearchState {
 const NEW_ACTIVITY = 'new'
 
 function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
+  const startingPointIds = new Map<string, string>()
   return {
     title: packageItem?.title ?? '',
     destination: packageItem?.destination ?? '',
@@ -168,11 +171,19 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
       departureDate: departure.departureDate,
       capacity: departure.capacity.toString(),
     })),
-    startingOptions: (packageItem?.startingOptions ?? []).map((option) => ({
-      id: crypto.randomUUID(), key: option.key, departureDate: option.departureDate,
-      capacity: String(option.capacity), price: String(option.originalPricePerPerson ?? option.pricePerPerson),
-      flight: option.flight,
-    })),
+    startingOptions: (packageItem?.startingOptions ?? []).map((option) => {
+      const origin = option.flight.origin ?? ''
+      let pointId = startingPointIds.get(origin)
+      if (!pointId) {
+        pointId = crypto.randomUUID()
+        startingPointIds.set(origin, pointId)
+      }
+      return {
+        id: crypto.randomUUID(), pointId, countryCode: option.countryCode ?? '', origin,
+        key: option.key, departureDate: option.departureDate, capacity: String(option.capacity),
+        price: String(option.originalPricePerPerson ?? option.pricePerPerson), flight: option.flight,
+      }
+    }),
     days: Object.fromEntries(
       (packageItem?.days ?? []).map((day) => [day.dayNumber, { title: day.title ?? '', body: day.body ?? '' }]),
     ),
@@ -1099,7 +1110,8 @@ function PackageEditor({
       return
     }
     if (draft.startingOptions.length) {
-      if (draft.startingOptions.some((option) => !option.flight?.offerId
+      if (draft.startingOptions.some((option) => !option.countryCode || !option.origin || !option.flight?.offerId
+          || option.flight.origin !== option.origin
           || !option.departureDate || !Number.isInteger(Number(option.capacity)) || Number(option.capacity) < 1
           || !Number.isFinite(Number(option.price)) || Number(option.price) <= 0
           || !draft.departures.some((departure) => departure.departureDate === option.departureDate))) {
@@ -1183,6 +1195,10 @@ function PackageEditor({
                   required
                 />
               </FormField>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <StartingPointsFields options={draft.startingOptions}
+                  onChange={(startingOptions) => setDraft((current) => ({ ...current, startingOptions }))} />
+              </div>
               <FormField id="package-duration" label="Duration (days)" required>
                 <Input
                   id="package-duration"
@@ -1278,6 +1294,9 @@ function PackageEditor({
               </FormField>
             </div>
           </section>
+
+          <StartingFlightsEditor options={draft.startingOptions}
+            onChange={(startingOptions) => setDraft((current) => ({ ...current, startingOptions }))} />
 
           <section aria-labelledby="package-itinerary">
             <div className="filter-panel__header">
@@ -1811,12 +1830,11 @@ function PackageEditor({
                 </Button>
               </div>
             ))}
+            <StartingCapacitiesEditor options={draft.startingOptions}
+              dates={draft.departures.map((departure) => departure.departureDate).filter(Boolean)}
+              currency={draft.currency}
+              onChange={(startingOptions) => setDraft((current) => ({ ...current, startingOptions }))} />
           </section>
-
-          <StartingOptionsEditor options={draft.startingOptions}
-            dates={draft.departures.map((departure) => departure.departureDate).filter(Boolean)}
-            currency={draft.currency}
-            onChange={(startingOptions) => setDraft((current) => ({ ...current, startingOptions }))} />
 
           {formError ? (
             <p className="field__error" role="alert">
