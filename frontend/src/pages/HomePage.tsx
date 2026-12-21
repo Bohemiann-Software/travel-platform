@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listBookings } from '../api/bookings'
 import { getPackageById, searchPackages, type PackageResponse } from '../api/packages'
-import { OriginCountryPicker } from './packages/OriginCountryPicker'
-import { packagesFrom, useOriginCountry } from '../lib/origin-country'
+import { countryName, packagesFrom, useOriginCountry } from '../lib/origin-country'
 import { getApiBaseUrl } from '../api/client'
 import { getHealth } from '../api/health'
 import { getRecommendations } from '../api/recommendations'
@@ -270,7 +269,12 @@ export function HomePage() {
       <h1 className="visually-hidden">Home</h1>
       <WhereTo />
       <HomeTrip />
-      <OriginCountryPicker packages={everything} none={noneFrom} />
+      {noneFrom ? (
+        <p className="origin-note" role="status">
+          No package starts in {countryName(fromCountry)} yet, so here are all of them.{' '}
+          <Link to="/profile">Change your country</Link>
+        </p>
+      ) : null}
       {packages.error ? <ErrorMessage message={packages.error} onRetry={packages.reload} /> : null}
       {picked.length > 0 ? (
         <>
