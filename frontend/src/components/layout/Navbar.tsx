@@ -70,9 +70,9 @@ export function Navbar() {
       <div className="navbar__inner">
         <Link className="navbar__brand" to="/" onClick={close}>
           <span className="navbar__mark" aria-hidden="true">
-            T
+            S
           </span>
-          TravelPlatform
+          Shahrud
         </Link>
 
         <button

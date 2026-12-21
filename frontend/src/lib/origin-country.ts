@@ -1,9 +1,9 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import type { PackageResponse } from '../api/packages'
+import type { PackageResponse, PackageStartingOption } from '../api/packages'
 
 /**
  * The country a traveller starts from. Packages begin with a flight, so someone in France should see the packages
- * that fly from France first. The choice is kept in this browser; an empty text means "every country".
+ * that fly from France. The choice is kept in this browser; an empty text means "every country".
  */
 const KEY = 'travel-platform.origin-country'
 const CHANGED = 'travel-platform:origin-country'
@@ -65,20 +65,53 @@ export function originCountries(packages: PackageResponse[]): Array<{ code: stri
   const codes = new Set<string>(START_COUNTRIES)
   for (const item of packages) {
     if (item.originCountryCode) codes.add(item.originCountryCode.toUpperCase())
+    for (const option of item.startingOptions ?? []) {
+      if (option.countryCode) codes.add(option.countryCode.toUpperCase())
+    }
   }
   return [...codes].map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name))
 }
 
+export function withAvailableStartingOptions(
+  item: PackageResponse,
+  options: PackageStartingOption[],
+): PackageResponse {
+  const cheapest = options.reduce((a, b) => a.pricePerPerson <= b.pricePerPerson ? a : b)
+  return {
+    ...item, startingOptions: options, pricePerPerson: cheapest.pricePerPerson,
+    originalPricePerPerson: cheapest.originalPricePerPerson,
+    departures: (item.departures ?? []).filter((departure) =>
+      options.some((option) => option.departureDate === departure.departureDate)).map((departure) => {
+      const matching = options.filter((option) => option.departureDate === departure.departureDate)
+      return { ...departure, capacity: matching.reduce((sum, option) => sum + option.capacity, 0),
+        remainingCapacity: matching.every((option) => option.remainingCapacity != null)
+          ? matching.reduce((sum, option) => sum + (option.remainingCapacity ?? 0), 0) : null }
+    }),
+  }
+}
+
 /**
- * The packages that start in the chosen country. When the choice is empty, every package is kept. When the country has
- * no package yet, every package is kept too and `none` says so, so the page can tell the visitor instead of going bare.
+ * The packages that start in the chosen country. An empty choice keeps every package.
  */
 export function packagesFrom(
   packages: PackageResponse[],
   code: string,
 ): { items: PackageResponse[]; none: boolean } {
-  if (!code) return { items: packages, none: false }
   const wanted = code.toUpperCase()
-  const items = packages.filter((item) => item.originCountryCode?.toUpperCase() === wanted)
-  return items.length > 0 ? { items, none: false } : { items: packages, none: true }
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date())
+  const part = (type: string) => parts.find((value) => value.type === type)?.value
+  const today = `${part('year')}-${part('month')}-${part('day')}`
+  const items = packages.flatMap((item) => {
+    if (item.startingOptions?.length) {
+      const options = item.startingOptions.filter(
+        (option) => (!wanted || option.countryCode?.toUpperCase() === wanted) && option.departureDate > today,
+      )
+      if (!options.length) return []
+      return [withAvailableStartingOptions(item, options)]
+    }
+    return !wanted || item.originCountryCode?.toUpperCase() === wanted ? [item] : []
+  })
+  return { items, none: Boolean(wanted) && items.length === 0 }
 }

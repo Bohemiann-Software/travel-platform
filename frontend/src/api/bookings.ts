@@ -39,6 +39,9 @@ export interface BookingSnapshot {
   flightName?: string
   route?: string
   flightNumbers?: string
+  flightDepartureAt?: string
+  flightArrivalAt?: string
+  originCountryCode?: string
 }
 
 export interface Booking {
@@ -68,6 +71,7 @@ export interface CreateBookingRequest {
   itemType: BookingItemType
   hotelId?: number | null
   packageId?: number | null
+  startingOptionKey?: string | null
   externalOfferId?: string | null
   travelerCount: number
   serviceStartDate: string

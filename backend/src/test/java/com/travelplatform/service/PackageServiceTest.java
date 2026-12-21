@@ -71,6 +71,9 @@ class PackageServiceTest {
     @Mock
     private com.travelplatform.service.PackageCapacityService packageCapacityService;
 
+    @Mock
+    private com.travelplatform.repository.BookingRepository bookingRepository;
+
     @InjectMocks
     private PackageService packageService;
 

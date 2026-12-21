@@ -33,7 +33,6 @@ import {
   TripsPage,
 } from './pages/module-pages'
 import {
-  AdminActivitiesPage,
   AdminBookingsPage,
   AdminSlidesPage,
   AdminDashboardPage,
@@ -102,7 +101,6 @@ export function AppRoutes() {
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="bookings" element={<AdminBookingsPage />} />
           <Route path="packages" element={<AdminPackagesPage />} />
-          <Route path="activities" element={<AdminActivitiesPage />} />
           <Route path="reviews" element={<AdminReviewsPage />} />
           <Route path="slides" element={<AdminSlidesPage />} />
         </Route>

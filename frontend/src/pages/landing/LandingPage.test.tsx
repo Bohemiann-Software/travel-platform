@@ -152,12 +152,12 @@ describe('LandingPage', () => {
     window.localStorage.removeItem('travel-platform.origin-country')
   })
 
-  it('says so and shows every package when no package starts in the chosen country', async () => {
+  it('shows no other packages when no package starts in the chosen country', async () => {
     window.localStorage.setItem('travel-platform.origin-country', 'DE')
     stubSite({ slides: [], packages: [{ ...lisbon, originCountryCode: 'TR' }] })
     renderLanding()
-    expect(await screen.findByRole('link', { name: /Lisbon in four days/ })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('No package starts in Germany yet')
+    expect(await screen.findByRole('status')).toHaveTextContent('No package starts in Germany yet')
+    expect(screen.queryByRole('link', { name: /Lisbon in four days/ })).not.toBeInTheDocument()
     window.localStorage.removeItem('travel-platform.origin-country')
   })
 })

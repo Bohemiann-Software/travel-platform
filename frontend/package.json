@@ -14,8 +14,10 @@
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
     "chart.js": "^4.6.3",
+    "date-fns": "^4.1.0",
     "maplibre-gl": "^6.23.0",
     "react": "^19.3.1",
+    "react-datepicker": "^9.1.0",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"
   },

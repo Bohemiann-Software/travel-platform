@@ -252,7 +252,6 @@ export function HomePage() {
   const health = useAsync(getHealth, [])
   const [fromCountry] = useOriginCountry()
   const everything = packages.data ?? []
-  // the packages that start in the traveller's country come first
   const { items: all, none: noneFrom } = packagesFrom(everything, fromCountry)
   // the backend's own suggestions when there are some; the best rated packages when there are none
   const recommended = useAsync(() => getRecommendations('packages', 4), [])
@@ -269,9 +268,9 @@ export function HomePage() {
       <h1 className="visually-hidden">Home</h1>
       <WhereTo />
       <HomeTrip />
-      {noneFrom ? (
+      {noneFrom && !packages.loading && !packages.error ? (
         <p className="origin-note" role="status">
-          No package starts in {countryName(fromCountry)} yet, so here are all of them.{' '}
+          No package starts in {countryName(fromCountry)} yet.{' '}
           <Link to="/profile">Change your country</Link>
         </p>
       ) : null}

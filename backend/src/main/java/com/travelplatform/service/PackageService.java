@@ -12,6 +12,7 @@ import com.travelplatform.exception.BadRequestException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.PackageMapper;
 import com.travelplatform.repository.ActivityRepository;
+import com.travelplatform.repository.BookingRepository;
 import com.travelplatform.repository.ReviewRepository;
 import com.travelplatform.repository.TravelPackageRepository;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +47,7 @@ public class PackageService {
     private final BookingProperties bookingProperties;
     private final Clock clock;
     private final PackageCapacityService packageCapacityService;
+    private final BookingRepository bookingRepository;
 
     @Value("${app.currency:EUR}")
     private String systemCurrency = "EUR";
@@ -118,6 +120,7 @@ public class PackageService {
         PackageResponse response =
                 packageMapper.toResponse(travelPackage, hotelDetails, activityDetails, ourRating);
         packageCapacityService.addRemainingSeats(id, response.getDepartures());
+        packageCapacityService.addStartingOptionSeats(List.of(response));
         return response;
     }
 
@@ -133,6 +136,7 @@ public class PackageService {
         validateItemOrders(request);
         validateReferences(request);
         validateDepartures(request);
+        validateStartingOptions(request, null);
         TravelPackage travelPackage = packageMapper.toEntity(request);
         replaceReferences(travelPackage, request);
         TravelPackage saved = travelPackageRepository.save(travelPackage);
@@ -146,7 +150,10 @@ public class PackageService {
         validateItemOrders(request);
         validateReferences(request);
         validateDepartures(request);
-        TravelPackage travelPackage = getActiveEntity(id);
+        TravelPackage travelPackage = travelPackageRepository.findByIdForUpdate(id)
+                .filter(TravelPackage::isActive)
+                .orElseThrow(() -> new ResourceNotFoundException("Package not found with id: " + id));
+        validateStartingOptions(request, travelPackage);
         packageMapper.updateEntity(travelPackage, request);
         replaceReferences(travelPackage, request);
         TravelPackage saved = travelPackageRepository.save(travelPackage);
@@ -166,9 +173,34 @@ public class PackageService {
     }
 
     private void replaceReferences(TravelPackage travelPackage, PackageRequest request) {
+        if (request.getStartingOptions() != null) {
+            travelPackage.setStartingOptions(request.getStartingOptions().stream()
+                    .map(option -> {
+                        PackageRequest.FlightRequest flight = option.getFlight();
+                        return new TravelPackage.StartingOption(
+                                option.getKey() == null ? java.util.UUID.randomUUID().toString() : option.getKey(),
+                                option.getDepartureDate(), option.getCapacity(), option.getPricePerPerson(),
+                                flight.getSource().trim(), flight.getOfferId().trim(),
+                                flight.getOrigin().trim().toUpperCase(Locale.ROOT),
+                                flight.getDestination().trim().toUpperCase(Locale.ROOT),
+                                blankToNull(flight.getAirline()), blankToNull(flight.getFlightNumber()),
+                                flight.getDepartureAt(), blankToNull(flight.getArrivalAt()),
+                                flight.getDurationMinutes(), flight.getStops());
+                    })
+                    .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)));
+            if (!request.getStartingOptions().isEmpty()) {
+                travelPackage.setPricePerPerson(request.getStartingOptions().stream()
+                        .map(PackageRequest.StartingOptionRequest::getPricePerPerson)
+                        .min(java.math.BigDecimal::compareTo).orElseThrow());
+            }
+        }
         travelPackage.setDepartures(request.getDepartures().stream()
                 .map(departure -> new TravelPackage.PackageDeparture(
-                        departure.getDepartureDate(), departure.getCapacity()))
+                        departure.getDepartureDate(), request.getStartingOptions() == null
+                                || request.getStartingOptions().isEmpty() ? departure.getCapacity()
+                                : Math.toIntExact(request.getStartingOptions().stream()
+                                        .filter(option -> option.getDepartureDate().equals(departure.getDepartureDate()))
+                                        .mapToLong(PackageRequest.StartingOptionRequest::getCapacity).sum())))
                 .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)));
         travelPackage.setHotels(request.getHotels() == null
                 ? new LinkedHashSet<>()
@@ -284,13 +316,15 @@ public class PackageService {
 
         Map<Long, Activity> activities = activityDetails(packages);
         RatingResponse noRating = ReviewService.toRating(null);
-        return packages.stream()
+        List<PackageResponse> responses = packages.stream()
                 .map(travelPackage -> packageMapper.toResponse(
                         travelPackage,
                         Map.of(),
                         activities,
                         ratings.getOrDefault(travelPackage.getId(), noRating)))
                 .toList();
+        packageCapacityService.addStartingOptionSeats(responses);
+        return responses;
     }
 
     private Map<Long, Activity> activityDetails(List<TravelPackage> packages) {
@@ -357,6 +391,96 @@ public class PackageService {
                     || hasText(flight.getAirline());
             if (flight.getFlightId() == null && !hasDetails) {
                 throw new BadRequestException("A package flight needs an ID or flight details");
+            }
+        }
+    }
+
+    private void validateStartingOptions(PackageRequest request, TravelPackage existing) {
+        List<PackageRequest.StartingOptionRequest> options = request.getStartingOptions();
+        if (options == null) {
+            if (existing != null && !existing.getStartingOptions().isEmpty()) {
+                throw new BadRequestException("Starting options must be included when updating this package");
+            }
+            return;
+        }
+        Map<String, TravelPackage.StartingOption> old = existing == null ? Map.of()
+                : existing.getStartingOptions().stream().collect(java.util.stream.Collectors.toMap(
+                        TravelPackage.StartingOption::getKey, option -> option));
+        if (existing != null && old.isEmpty() && !options.isEmpty()
+                && bookingRepository.existsByPackageIdAndStartingOptionKeyIsNullAndServiceStartDateAfter(
+                        existing.getId(), today())) {
+            throw new BadRequestException("Starting options cannot be enabled on a package with future legacy bookings");
+        }
+        if (existing != null && !old.isEmpty() && options.isEmpty()
+                && bookingRepository.existsByPackageIdAndStartingOptionKeyIsNotNullAndServiceStartDateAfter(
+                        existing.getId(), today())) {
+            throw new BadRequestException("Starting options cannot be removed from a package with future bookings");
+        }
+        Set<String> keys = new HashSet<>();
+        Set<String> airportDates = new HashSet<>();
+        Set<LocalDate> dates = request.getDepartures().stream()
+                .map(PackageRequest.DepartureRequest::getDepartureDate).collect(java.util.stream.Collectors.toSet());
+        for (PackageRequest.StartingOptionRequest option : options) {
+            if (option == null || option.getFlight() == null || option.getDepartureDate() == null
+                    || option.getCapacity() == null || option.getCapacity() < 1
+                    || option.getPricePerPerson() == null || option.getPricePerPerson().signum() <= 0) {
+                throw new BadRequestException("Each starting option needs a date, price, capacity and flight");
+            }
+            PackageRequest.FlightRequest flight = option.getFlight();
+            if (!dates.contains(option.getDepartureDate())
+                    || !hasText(flight.getSource()) || !hasText(flight.getOfferId())
+                    || AirportCountries.countryOf(flight.getOrigin()).isEmpty()
+                    || AirportCountries.countryOf(flight.getDestination()).isEmpty()
+                    || !hasText(flight.getDepartureAt())
+                    || !flight.getDepartureAt().startsWith(option.getDepartureDate().toString() + "T")) {
+                throw new BadRequestException(
+                        "Each starting option needs a selected flight on its departure date with known airports");
+            }
+            try {
+                java.time.LocalDateTime.parse(flight.getDepartureAt());
+            } catch (java.time.format.DateTimeParseException ex) {
+                throw new BadRequestException("Starting flight departure time must be a valid local date and time");
+            }
+            String routeKey = flight.getOrigin().trim().toUpperCase(Locale.ROOT) + ":" + option.getDepartureDate();
+            if (!airportDates.add(routeKey)) {
+                throw new BadRequestException("A starting airport can only have one option per date");
+            }
+            if (option.getKey() != null && (!keys.add(option.getKey()) || !old.containsKey(option.getKey()))) {
+                throw new BadRequestException("Invalid starting option key");
+            }
+            if (option.getKey() != null && bookingRepository
+                    .existsByPackageIdAndStartingOptionKeyAndServiceStartDateAfter(existing.getId(), option.getKey(), today())) {
+                TravelPackage.StartingOption previous = old.get(option.getKey());
+                if (!previous.getDepartureDate().equals(option.getDepartureDate())
+                        || !previous.getOrigin().equalsIgnoreCase(flight.getOrigin().trim())
+                        || !previous.getDestination().equalsIgnoreCase(flight.getDestination().trim())
+                        || !previous.getOfferId().equals(flight.getOfferId().trim())
+                        || !previous.getSource().equals(flight.getSource().trim())
+                        || !previous.getDepartureAt().equals(flight.getDepartureAt())
+                        || !java.util.Objects.equals(previous.getAirline(), blankToNull(flight.getAirline()))
+                        || !java.util.Objects.equals(previous.getFlightNumber(), blankToNull(flight.getFlightNumber()))
+                        || !java.util.Objects.equals(previous.getArrivalAt(), blankToNull(flight.getArrivalAt()))
+                        || !java.util.Objects.equals(previous.getDurationMinutes(), flight.getDurationMinutes())
+                        || !java.util.Objects.equals(previous.getStops(), flight.getStops())) {
+                    throw new BadRequestException("A booked starting flight cannot be changed");
+                }
+            }
+        }
+        for (String key : old.keySet()) {
+            if (!keys.contains(key) && bookingRepository.existsByPackageIdAndStartingOptionKeyAndServiceStartDateAfter(
+                    existing.getId(), key, today())) {
+                throw new BadRequestException("A booked starting option cannot be removed");
+            }
+        }
+        if (!options.isEmpty() && !options.stream().map(PackageRequest.StartingOptionRequest::getDepartureDate)
+                .collect(java.util.stream.Collectors.toSet()).equals(dates)) {
+            throw new BadRequestException("Each departure date needs at least one starting option");
+        }
+        for (LocalDate date : dates) {
+            long total = options.stream().filter(option -> option.getDepartureDate().equals(date))
+                    .mapToLong(PackageRequest.StartingOptionRequest::getCapacity).sum();
+            if (total > Integer.MAX_VALUE) {
+                throw new BadRequestException("Total starting option capacity is too large on " + date);
             }
         }
     }

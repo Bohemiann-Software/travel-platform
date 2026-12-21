@@ -70,8 +70,9 @@ function CurrentLocation() {
   return <p data-testid="location">{`${location.pathname}${location.search}`}</p>
 }
 
-function renderPage(url = '/packages/12', authenticated = false) {
+function renderPage(url = '/packages/12', authenticated = false, origin = '') {
   window.localStorage.clear()
+  if (origin) window.localStorage.setItem('travel-platform.origin-country', origin)
   if (authenticated) setToken('traveler-token')
   return render(
     <MemoryRouter initialEntries={[url]}>
@@ -270,6 +271,55 @@ describe('PackageDetailPage', () => {
       currency: 'USD',
       snapshotDetails: { packageTitle: 'Rome in four days', city: 'Rome' },
     })
+  })
+
+  it('only offers matching starting flights and books the chosen flight and price', async () => {
+    const item = packageItem({
+      flights: [],
+      startingOptions: [
+        { key: 'us-key', countryCode: 'US', departureDate: '2030-01-15', capacity: 4, remainingCapacity: 3,
+          pricePerPerson: 900, flight: { origin: 'JFK', destination: 'FCO', airline: 'US Air', flightNumber: 'US1' } },
+        { key: 'tr-key', countryCode: 'TR', departureDate: '2030-01-15', capacity: 8, remainingCapacity: 7,
+          pricePerPerson: 400, flight: { origin: 'IST', destination: 'FCO', airline: 'TR Air', flightNumber: 'TR1' } },
+      ],
+    })
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const pathname = new URL(String(input)).pathname
+      if (pathname === '/api/v1/auth/me') return Promise.resolve(jsonResponse({
+        id: 1, email: 'ada@example.com', firstName: 'Ada', lastName: 'Traveller', roles: ['ROLE_USER'],
+      }))
+      if (pathname === '/api/v1/packages/12') return Promise.resolve(jsonResponse(item))
+      if (pathname === '/api/v1/reviews') return Promise.resolve(jsonResponse(reviewResponse()))
+      if (pathname === '/api/v1/bookings' && init?.method === 'POST') return Promise.resolve(jsonResponse({ id: 77 }, 201))
+      return Promise.resolve(jsonResponse(null, 404))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderPage('/packages/12', true, 'US')
+
+    await user.click(await screen.findByRole('radio', { name: /2030-01-15 · JFK to FCO/ }))
+    expect(screen.queryByRole('radio', { name: /IST to FCO/ })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'What is included' })).getByText(/JFK → FCO/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Book this package' })).toBeEnabled())
+    await user.click(screen.getByRole('button', { name: 'Book this package' }))
+
+    expect(await screen.findByText('checkout page')).toBeInTheDocument()
+    const request = fetchMock.mock.calls.find(([input, init]) =>
+      new URL(String(input)).pathname === '/api/v1/bookings' && init?.method === 'POST')
+    expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({
+      startingOptionKey: 'us-key', serviceStartDate: '2030-01-15', totalAmount: 900,
+    })
+  })
+
+  it('does not allow a direct link to book a different country’s option', async () => {
+    const item = packageItem({ startingOptions: [
+      { key: 'tr-key', countryCode: 'TR', departureDate: '2030-01-15', capacity: 3, remainingCapacity: 3,
+        pricePerPerson: 400, flight: { origin: 'IST', destination: 'FCO' } },
+    ] })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(item)))
+    renderPage('/packages/12?departure=2030-01-15&startingOption=tr-key', false, 'US')
+    expect(await screen.findByText('No upcoming starting flights are available from your selected country.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Book this package' })).toBeDisabled()
   })
 
   it('sends guests to login and preserves their selected departure and traveller count', async () => {

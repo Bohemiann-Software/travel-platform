@@ -206,6 +206,59 @@ describe('PackageListPage', () => {
     expect(screen.queryByText('From Paris trip')).not.toBeInTheDocument()
   })
 
+  it('finds a package by any starting option and uses the matching country’s price', async () => {
+    window.localStorage.setItem('travel-platform.origin-country', 'US')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([
+      packageItem({ title: 'Two starting points', originCountryCode: 'TR', startingOptions: [
+        { key: 'tr', countryCode: 'TR', departureDate: '2030-01-15', capacity: 4, pricePerPerson: 300,
+          flight: { origin: 'IST', destination: 'FCO' } },
+        { key: 'us', countryCode: 'US', departureDate: '2030-01-15', capacity: 2, pricePerPerson: 900,
+          flight: { origin: 'JFK', destination: 'FCO' } },
+      ], departures: [{ departureDate: '2030-01-15', capacity: 6 }] }),
+    ])))
+    const user = userEvent.setup()
+    renderPage()
+    const row = within(await screen.findByRole('listitem'))
+    expect(row.getByText('Two starting points')).toBeInTheDocument()
+    expect(row.getByText(/USD\s*900\.00/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Max price'), '500')
+    expect(screen.queryByText('Two starting points')).not.toBeInTheDocument()
+  })
+
+  it('does not show other packages when the saved start country has no matching packages', async () => {
+    window.localStorage.setItem('travel-platform.origin-country', 'DE')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse([
+        packageItem({ id: 1, title: 'From Istanbul trip', originCountryCode: 'TR', pricePerPerson: 300 }),
+        packageItem({ id: 2, title: 'From Paris trip', originCountryCode: 'FR', pricePerPerson: 900 }),
+      ])),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText(/No packages starting from Germany match these filters/)).toBeInTheDocument()
+    expect(screen.queryByText('From Istanbul trip')).not.toBeInTheDocument()
+    expect(screen.queryByText('From Paris trip')).not.toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Max price'), '500')
+    expect(screen.queryByText('From Istanbul trip')).not.toBeInTheDocument()
+    expect(screen.queryByText('From Paris trip')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Starting from')).toHaveValue('DE')
+  })
+
+  it('does not show a country fallback message when other filters exclude every package', async () => {
+    window.localStorage.setItem('travel-platform.origin-country', 'DE')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse([packageItem({ originCountryCode: 'TR' })])))
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText(/No packages starting from Germany match these filters/)
+    await user.type(screen.getByLabelText('Max price'), '1')
+    expect(screen.getByText('No packages match this search')).toBeInTheDocument()
+    expect(screen.queryByText(/Showing packages from other locations/)).not.toBeInTheDocument()
+  })
+
   it('offers a retry when loading packages fails', async () => {
     const fetchMock = vi
       .fn()

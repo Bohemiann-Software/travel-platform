@@ -157,7 +157,7 @@ export function stayLabel(query: HotelSearchQuery, nights: number): string {
     const date = new Date(iso)
     return Number.isNaN(date.getTime())
       ? iso
-      : date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+      : date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
   }
   const guests = `${query.adults} adult${query.adults === 1 ? '' : 's'}`
   const rooms = query.rooms > 1 ? ` · ${query.rooms} rooms` : ''

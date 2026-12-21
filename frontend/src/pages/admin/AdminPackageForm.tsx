@@ -46,6 +46,7 @@ import { AirportInput } from '../flights/AirportInput'
 import { PackageDays } from '../packages/PackageDays'
 import { defaultStay } from '../hotels/hotel-search-params'
 import { assetUrl } from '../../lib/assets'
+import { StartingOptionsEditor, type StartingOptionDraft } from './StartingOptionsEditor'
 
 interface AdminPackageFormProps {
   packageId: number | null
@@ -127,6 +128,7 @@ interface PackageDraft {
   featured: boolean
   discountPercent: string
   departures: DepartureDraft[]
+  startingOptions: StartingOptionDraft[]
   items: PackageItemDraft[]
   /** What is written about each day, by day number. */
   days: Record<number, { title: string; body: string }>
@@ -165,6 +167,11 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
     departures: (packageItem?.departures ?? []).map((departure) => ({
       departureDate: departure.departureDate,
       capacity: departure.capacity.toString(),
+    })),
+    startingOptions: (packageItem?.startingOptions ?? []).map((option) => ({
+      id: crypto.randomUUID(), key: option.key, departureDate: option.departureDate,
+      capacity: String(option.capacity), price: String(option.originalPricePerPerson ?? option.pricePerPerson),
+      flight: option.flight,
     })),
     days: Object.fromEntries(
       (packageItem?.days ?? []).map((day) => [day.dayNumber, { title: day.title ?? '', body: day.body ?? '' }]),
@@ -481,7 +488,10 @@ function buildPackageRequest(draft: PackageDraft, created: Map<number, number> =
   )
   const departures: PackageDeparture[] = draft.departures.map((departure) => ({
     departureDate: departure.departureDate,
-    capacity: Number(departure.capacity),
+    capacity: draft.startingOptions.length
+      ? draft.startingOptions.filter((option) => option.departureDate === departure.departureDate)
+        .reduce((sum, option) => sum + (Number(option.capacity) || 0), 0)
+      : Number(departure.capacity),
   }))
   const hotels: PackageHotel[] = draft.items.flatMap((item, displayOrder) =>
     item.kind === 'hotel'
@@ -504,13 +514,22 @@ function buildPackageRequest(draft: PackageDraft, created: Map<number, number> =
     description: optionalText(draft.description),
     coverImageUrl: optionalText(draft.coverImageUrl),
     durationDays: Number(draft.durationDays),
-    pricePerPerson: Number(draft.pricePerPerson),
+    pricePerPerson: draft.startingOptions.length
+      ? Math.min(...draft.startingOptions.map((option) => Number(option.price)))
+      : Number(draft.pricePerPerson),
     currency: draft.currency,
     flightOrigin: flights[0]?.origin ?? null,
     flightDestination: flights[0]?.destination ?? null,
     airline: flights[0]?.airline ?? null,
     flights,
     departures,
+    startingOptions: draft.startingOptions.map((option) => ({
+      key: option.key,
+      departureDate: option.departureDate,
+      capacity: Number(option.capacity),
+      pricePerPerson: Number(option.price),
+      flight: option.flight ?? {},
+    })),
     hotels,
     activities,
     days: dayTexts.length > 0 ? dayTexts : undefined,
@@ -606,7 +625,7 @@ function PackageEditor({
   const isEditing = packageId !== null
 
   const setField = (
-    field: keyof Omit<PackageDraft, 'departures' | 'items' | 'days' | 'featured'>,
+    field: keyof Omit<PackageDraft, 'departures' | 'startingOptions' | 'items' | 'days' | 'featured'>,
     value: string,
   ) => {
     if (field === 'destination') {
@@ -1079,6 +1098,20 @@ function PackageEditor({
       setFormError('Each departure date can only be added once.')
       return
     }
+    if (draft.startingOptions.length) {
+      if (draft.startingOptions.some((option) => !option.flight?.offerId
+          || !option.departureDate || !Number.isInteger(Number(option.capacity)) || Number(option.capacity) < 1
+          || !Number.isFinite(Number(option.price)) || Number(option.price) <= 0
+          || !draft.departures.some((departure) => departure.departureDate === option.departureDate))) {
+        setFormError('Choose a flight, price, capacity and valid departure date for every starting point.')
+        return
+      }
+      if (draft.departures.some((departure) =>
+        !draft.startingOptions.some((option) => option.departureDate === departure.departureDate))) {
+        setFormError('Add at least one starting point for every departure date.')
+        return
+      }
+    }
 
     setSaving(true)
     try {
@@ -1161,7 +1194,7 @@ function PackageEditor({
                   required
                 />
               </FormField>
-              <FormField
+              {!draft.startingOptions.length ? <FormField
                 id="package-price"
                 label={`Price per person (${draft.currency})`}
                 required
@@ -1175,11 +1208,11 @@ function PackageEditor({
                   onChange={(event) => setField('pricePerPerson', event.target.value)}
                   required
                 />
-              </FormField>
+              </FormField> : null}
               <FormField
                 id="package-discount"
                 label="Discount (%)"
-                hint="Optional, 1 to 90. The price above is the price before the discount; travellers pay less and see the old price struck through."
+                hint="Optional, 1 to 90. The discount applies to each starting price."
               >
                 <Input
                   id="package-discount"
@@ -1202,7 +1235,7 @@ function PackageEditor({
                     </button>
                   ))}
                 </span>
-                {Number(draft.pricePerPerson) > 0 && Number(draft.discountPercent) >= 1 && Number(draft.discountPercent) <= 90 ? (
+                {!draft.startingOptions.length && Number(draft.pricePerPerson) > 0 && Number(draft.discountPercent) >= 1 && Number(draft.discountPercent) <= 90 ? (
                   <span className="field__hint">
                     Travellers pay {draft.currency} {(Number(draft.pricePerPerson) * (100 - Number(draft.discountPercent)) / 100).toFixed(2)} per person.
                   </span>
@@ -1346,13 +1379,12 @@ function PackageEditor({
                           id={`flight-date-${itemNumber - 1}`}
                           label={`Flight departure date ${itemNumber}`}
                         >
-                          <Input
+                          <DateInput
                             id={`flight-date-${itemNumber - 1}`}
-                            type="date"
                             min={localToday()}
                             value={item.searchDate}
-                            onChange={(event) =>
-                              setFlightSearchField(index, 'searchDate', event.target.value)
+                            onChange={(value) =>
+                              setFlightSearchField(index, 'searchDate', value)
                             }
                           />
                         </FormField>
@@ -1465,7 +1497,7 @@ function PackageEditor({
                             <DateInput
                               id={`hotel-checkin-${itemNumber}`}
                               value={item.searchCheckIn}
-                              onChange={(event) => setHotelField(index, 'searchCheckIn', event.target.value)}
+                              onChange={(value) => setHotelField(index, 'searchCheckIn', value)}
                               required
                             />
                           </FormField>
@@ -1474,7 +1506,7 @@ function PackageEditor({
                               id={`hotel-checkout-${itemNumber}`}
                               value={item.searchCheckOut}
                               min={item.searchCheckIn}
-                              onChange={(event) => setHotelField(index, 'searchCheckOut', event.target.value)}
+                              onChange={(value) => setHotelField(index, 'searchCheckOut', value)}
                               required
                             />
                           </FormField>
@@ -1737,18 +1769,17 @@ function PackageEditor({
                   label={`Departure date ${index + 1}`}
                   required
                 >
-                  <Input
+                  <DateInput
                     id={`departure-date-${index}`}
-                    type="date"
                     min={localTomorrow()}
                     value={departure.departureDate}
-                    onChange={(event) =>
-                      setDepartureField(index, 'departureDate', event.target.value)
+                    onChange={(value) =>
+                      setDepartureField(index, 'departureDate', value)
                     }
                     required
                   />
                 </FormField>
-                <FormField
+                {!draft.startingOptions.length ? <FormField
                   id={`departure-capacity-${index}`}
                   label={`Maximum travelers ${index + 1}`}
                   required
@@ -1764,7 +1795,7 @@ function PackageEditor({
                     }
                     required
                   />
-                </FormField>
+                </FormField> : null}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -1781,6 +1812,11 @@ function PackageEditor({
               </div>
             ))}
           </section>
+
+          <StartingOptionsEditor options={draft.startingOptions}
+            dates={draft.departures.map((departure) => departure.departureDate).filter(Boolean)}
+            currency={draft.currency}
+            onChange={(startingOptions) => setDraft((current) => ({ ...current, startingOptions }))} />
 
           {formError ? (
             <p className="field__error" role="alert">
