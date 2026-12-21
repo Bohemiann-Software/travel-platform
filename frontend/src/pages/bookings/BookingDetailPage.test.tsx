@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -96,7 +96,8 @@ describe('BookingDetailPage', () => {
     expect(screen.getByText('10 Dec 2026')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'My bookings' })).toHaveAttribute('href', '/bookings')
     expect(checkoutLink()).not.toBeInTheDocument()
-    expect(cancelButton()).not.toBeInTheDocument()
+    // a paid booking can be cancelled too (the dialog tells what comes back)
+    expect(cancelButton()).toBeInTheDocument()
   })
 
   it('shows a booking that was saved without a snapshot', async () => {
@@ -180,5 +181,175 @@ describe('BookingDetailPage', () => {
 
     expect(await screen.findByRole('link', { name: 'Open the hotel page' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Write a review' })).toBeNull()
+  })
+})
+
+/** The server's answer to "what would cancelling do?" for the dialog. */
+function preview(overrides: Record<string, unknown> = {}) {
+  return { cancellable: true, paid: true, refundAmount: 300, currency: 'EUR', ...overrides }
+}
+
+/**
+ * A paid booking: GET reads it (cancelled once the POST has gone through), the preview path answers with
+ * `previewAnswer`, and the cancel POST answers with `cancelAnswer`.
+ */
+function stubPaidApi(previewAnswer: () => Response, cancelAnswer?: () => Response) {
+  let cancelled = false
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    const path = new URL(String(url)).pathname
+    if (init?.method === 'POST') {
+      const answer = cancelAnswer ? cancelAnswer() : jsonResponse(booking({ status: 'CANCELLED' }))
+      cancelled = answer.ok
+      return Promise.resolve(answer)
+    }
+    if (path.endsWith('/cancellation-preview')) {
+      return Promise.resolve(previewAnswer())
+    }
+    return Promise.resolve(
+      jsonResponse(
+        cancelled
+          ? booking({ status: 'CANCELLED', cancelledAt: '2026-12-21T09:00:00' })
+          : booking(),
+      ),
+    )
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+const previewCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
+  fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/cancellation-preview'))
+
+const dialogConfirm = () =>
+  Array.from(screen.getByRole('dialog').querySelectorAll('button')).find(
+    (button) => button.textContent === 'Cancel booking',
+  )
+
+describe('BookingDetailPage: cancelling a paid booking', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    setToken('traveller-token')
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('asks the server what cancelling does and says how much is refunded', async () => {
+    const fetchMock = stubPaidApi(() => jsonResponse(preview()))
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText('Confirmed')
+    await user.click(cancelButton()!)
+
+    const dialog = screen.getByRole('dialog')
+    expect(await within(dialog).findByText(/will be refunded to your card/)).toHaveTextContent(
+      /EUR\s*300\.00/,
+    )
+    expect(within(dialog).queryByText(/Nothing has been paid/)).not.toBeInTheDocument()
+    expect(new URL(String(previewCalls(fetchMock)[0][0])).pathname).toBe(
+      '/api/v1/bookings/7/cancellation-preview',
+    )
+  })
+
+  it('with a penalty it says how much is refunded and that the rest is kept', async () => {
+    stubPaidApi(() => jsonResponse(preview({ refundAmount: 260 })))
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText('Confirmed')
+    await user.click(cancelButton()!)
+
+    const message = await within(screen.getByRole('dialog')).findByText(/kept/)
+    expect(message).toHaveTextContent(/EUR\s*260\.00/)
+    expect(message).toHaveTextContent(/EUR\s*300\.00/)
+  })
+
+  it('says plainly when nothing comes back', async () => {
+    stubPaidApi(() => jsonResponse(preview({ refundAmount: 0 })))
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText('Confirmed')
+    await user.click(cancelButton()!)
+
+    expect(
+      await within(screen.getByRole('dialog')).findByText(/will not get a refund/),
+    ).toBeInTheDocument()
+  })
+
+  it('offers no confirm button when the booking can no longer be cancelled', async () => {
+    stubPaidApi(() => jsonResponse(preview({ cancellable: false, refundAmount: 0 })))
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText('Confirmed')
+    await user.click(cancelButton()!)
+
+    const dialog = screen.getByRole('dialog')
+    expect(await within(dialog).findByText(/can no longer be cancelled/)).toBeInTheDocument()
+    expect(dialogConfirm()).toBeUndefined()
+  })
+
+  it('cancels after confirming, says the refund goes back, and shows the booking as cancelled', async () => {
+    const fetchMock = stubPaidApi(() => jsonResponse(preview()))
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText('Confirmed')
+    await user.click(cancelButton()!)
+    await screen.findByText(/will be refunded to your card/)
+    await user.click(dialogConfirm()!)
+
+    expect(
+      await screen.findByText('Booking cancelled. Any refund is sent back to your card.'),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('Cancelled')).toBeInTheDocument()
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
+    expect(new URL(String(post[0])).pathname).toBe('/api/v1/bookings/7/cancel')
+  })
+
+  it('shows the server message and reads the booking again when the cancellation is refused', async () => {
+    const fetchMock = stubPaidApi(
+      () => jsonResponse(preview()),
+      () => jsonResponse(null, 409, 'This booking can no longer be cancelled'),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText('Confirmed')
+    const readsBefore = fetchMock.mock.calls.length
+    await user.click(cancelButton()!)
+    await screen.findByText(/will be refunded to your card/)
+    await user.click(dialogConfirm()!)
+
+    expect(await screen.findByText('This booking can no longer be cancelled')).toBeInTheDocument()
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(readsBefore + 2))
+    expect(screen.getByText('Confirmed')).toBeInTheDocument()
+  })
+
+  it('shows an error and no confirm button when the preview cannot be read', async () => {
+    stubPaidApi(() => jsonResponse(null, 500, 'Something went wrong'))
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText('Confirmed')
+    await user.click(cancelButton()!)
+
+    expect(await screen.findByText('Something went wrong')).toBeInTheDocument()
+    expect(dialogConfirm()).toBeUndefined()
+  })
+
+  it('does not ask for a preview for a booking that is still unpaid', async () => {
+    const fetchMock = stubApi(() => jsonResponse(PAYABLE))
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText('Pending payment')
+    await user.click(screen.getByRole('button', { name: 'Cancel booking' }))
+
+    expect(within(screen.getByRole('dialog')).getByText(/Nothing has been paid/)).toBeInTheDocument()
+    expect(previewCalls(fetchMock)).toHaveLength(0)
   })
 })

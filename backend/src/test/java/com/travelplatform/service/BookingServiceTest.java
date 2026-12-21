@@ -31,6 +31,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -138,6 +139,26 @@ class BookingServiceTest {
         assertThat(saved.getTotalAmount()).isEqualByComparingTo("1500.00");
         assertThat(response.getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
         assertThat(response.getBookingNumber()).isEqualTo("PRN-AAAA");
+    }
+
+    // ---- create: the fare rules of a flight come from the server ----
+
+    private Booking savedBooking() {
+        ArgumentCaptor<Booking> captor = ArgumentCaptor.forClass(Booking.class);
+        verify(bookingRepository).save(captor.capture());
+        return captor.getValue();
+    }
+
+    @Test
+    @DisplayName("create keeps the fare conditions that the lookup gives for the flight")
+    void create_flight_keepsTheFareConditionsFromTheLookup() {
+        stubSaveAndNumber();
+        Map<String, Object> conditions = Map.of("refundAllowed", false);
+        when(fareConditionsLookup.forBooking(any())).thenReturn(conditions);
+
+        bookingService.create(flightRequest().build());
+
+        assertThat(savedBooking().getFareConditions()).isEqualTo(conditions);
     }
 
     @Test

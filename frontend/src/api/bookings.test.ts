@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cancelBooking, createBooking, getBooking, listBookings } from './bookings'
+import {
+  cancelBooking,
+  createBooking,
+  getBooking,
+  listBookings,
+  previewCancellation,
+} from './bookings'
 import type { CreateBookingRequest } from './bookings'
 import { setToken } from './client'
 
@@ -78,6 +84,16 @@ describe('bookings API', () => {
 
     expect(call.method).toBe('POST')
     expect(call.path).toBe('/api/v1/bookings/7/cancel')
+    expect(call.headers.Authorization).toBe('Bearer booking-token')
+  })
+
+  it('asks what cancelling a booking would do, without changing it', async () => {
+    const answer = { cancellable: true, paid: true, refundAmount: 260, currency: 'EUR' }
+
+    const call = await sent(() => previewCancellation(7), answer)
+
+    expect(call.method).toBe('GET')
+    expect(call.path).toBe('/api/v1/bookings/7/cancellation-preview')
     expect(call.headers.Authorization).toBe('Bearer booking-token')
   })
 })

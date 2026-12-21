@@ -173,6 +173,11 @@ export function BookingDetailPage() {
                     Open the hotel page
                   </Link>
                 ) : null}
+                {booking.status === 'CONFIRMED' ? (
+                  <Button variant="secondary" block onClick={() => setCancelOpen(true)}>
+                    Cancel booking
+                  </Button>
+                ) : null}
               </div>
             }
           >

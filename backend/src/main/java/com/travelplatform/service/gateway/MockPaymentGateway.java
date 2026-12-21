@@ -3,6 +3,8 @@ package com.travelplatform.service.gateway;
 import com.travelplatform.service.gateway.model.CheckoutRequest;
 import com.travelplatform.service.gateway.model.CheckoutResult;
 import com.travelplatform.service.gateway.model.CheckoutSession;
+import com.travelplatform.service.gateway.model.RefundRequest;
+import com.travelplatform.service.gateway.model.RefundResult;
 
 import java.util.Map;
 import java.util.UUID;
@@ -44,5 +46,10 @@ public class MockPaymentGateway implements PaymentGateway {
         }
         return new CheckoutResult(true, "mock-payment-" + UUID.randomUUID(), request.conversationId(),
                 request.price(), request.currency(), 1, "mock-item-" + UUID.randomUUID(), null, null);
+    }
+
+    @Override
+    public RefundResult refund(RefundRequest request) {
+        return new RefundResult(true, "mock-refund-" + UUID.randomUUID(), null, null);
     }
 }

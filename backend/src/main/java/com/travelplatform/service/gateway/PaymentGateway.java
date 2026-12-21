@@ -3,6 +3,8 @@ package com.travelplatform.service.gateway;
 import com.travelplatform.service.gateway.model.CheckoutRequest;
 import com.travelplatform.service.gateway.model.CheckoutResult;
 import com.travelplatform.service.gateway.model.CheckoutSession;
+import com.travelplatform.service.gateway.model.RefundRequest;
+import com.travelplatform.service.gateway.model.RefundResult;
 
 /**
  * The door to the payment gateway (iyzico). The payment service only talks to this interface, so tests
@@ -24,4 +26,11 @@ public interface PaymentGateway {
      * {@link PaymentGatewayException} when the gateway fails or its answer cannot be trusted.
      */
     CheckoutResult retrieve(String token, String conversationId);
+
+    /**
+     * Gives the money of one paid item back. A refusal by the gateway is a {@link RefundResult} with
+     * {@code success=false}; {@link PaymentGatewayException} is for a gateway that cannot be reached or
+     * whose answer cannot be read.
+     */
+    RefundResult refund(RefundRequest request);
 }

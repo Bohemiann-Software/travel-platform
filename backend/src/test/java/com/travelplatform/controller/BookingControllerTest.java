@@ -8,6 +8,7 @@ import com.travelplatform.entity.BookingStatus;
 import com.travelplatform.exception.BadRequestException;
 import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
+import com.travelplatform.service.BookingCancellationService;
 import com.travelplatform.service.BookingService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,8 @@ class BookingControllerTest {
 
     @MockBean
     private BookingService bookingService;
+    @MockBean
+    private BookingCancellationService bookingCancellationService;
 
     @MockBean
     private JwtUtils jwtUtils;
@@ -183,7 +186,7 @@ class BookingControllerTest {
     @Test
     @DisplayName("POST /api/v1/bookings/{id}/cancel returns 200 with the cancelled booking")
     void cancel_ok_returns200() throws Exception {
-        when(bookingService.cancel(5L)).thenReturn(response(5L, BookingStatus.CANCELLED));
+        when(bookingCancellationService.cancel(5L)).thenReturn(response(5L, BookingStatus.CANCELLED));
 
         mockMvc.perform(post("/api/v1/bookings/5/cancel"))
                 .andExpect(status().isOk())
@@ -191,9 +194,9 @@ class BookingControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/v1/bookings/{id}/cancel returns 409 with the message for a confirmed booking")
+    @DisplayName("POST /api/v1/bookings/{id}/cancel returns 409 with the message when the booking cannot be cancelled")
     void cancel_confirmed_returns409WithMessage() throws Exception {
-        when(bookingService.cancel(5L))
+        when(bookingCancellationService.cancel(5L))
                 .thenThrow(new InvalidBookingStateException("Only bookings waiting for payment can be cancelled"));
 
         mockMvc.perform(post("/api/v1/bookings/5/cancel"))
@@ -205,7 +208,7 @@ class BookingControllerTest {
     @Test
     @DisplayName("POST /api/v1/bookings/{id}/cancel returns 409 when the booking was changed at the same time")
     void cancel_optimisticLock_returns409() throws Exception {
-        when(bookingService.cancel(5L)).thenThrow(new ObjectOptimisticLockingFailureException("Booking", 5L));
+        when(bookingCancellationService.cancel(5L)).thenThrow(new ObjectOptimisticLockingFailureException("Booking", 5L));
 
         mockMvc.perform(post("/api/v1/bookings/5/cancel"))
                 .andExpect(status().isConflict())

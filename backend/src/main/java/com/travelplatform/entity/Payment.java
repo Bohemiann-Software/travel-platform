@@ -61,6 +61,10 @@ public class Payment extends BaseEntity {
     @Column(name = "paid_at")
     private Instant paidAt;
 
+    /** What is given back: the amount minus any cancellation penalty. Set when the refund is claimed. */
+    @Column(name = "refund_amount", precision = 12, scale = 2)
+    private BigDecimal refundAmount;
+
     @Column(name = "gateway_refund_id")
     private String gatewayRefundId;
 

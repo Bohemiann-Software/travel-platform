@@ -80,6 +80,8 @@ class PaymentServiceCallbackTest {
     @Mock
     private BookingService bookingService;
     @Mock
+    private RefundService refundService;
+    @Mock
     private PlatformTransactionManager transactionManager;
 
     private PaymentService paymentService;
@@ -91,7 +93,7 @@ class PaymentServiceCallbackTest {
         lenient().when(transactionManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         paymentService = new PaymentService(paymentGateway, buyerInfoProvider, new PaymentProperties(),
                 paymentRepository, bookingRepository, userRepository, currentUserProvider, new PaymentMapper(),
-                Clock.fixed(NOW, ZoneOffset.UTC), bookingService, new TransactionTemplate(transactionManager));
+                Clock.fixed(NOW, ZoneOffset.UTC), bookingService, new TransactionTemplate(transactionManager), refundService);
 
         booking = booking(BookingStatus.PENDING_PAYMENT);
         lenient().when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
@@ -281,7 +283,7 @@ class PaymentServiceCallbackTest {
 
     @ParameterizedTest
     @EnumSource(value = BookingStatus.class, names = {"CANCELLED", "EXPIRED"})
-    @DisplayName("money arrived for a booking that was cancelled or expired: payment SUCCEEDED, booking untouched, WARN")
+    @DisplayName("money arrived for a booking that was cancelled or expired: payment SUCCEEDED, booking untouched, refund started, WARN")
     void callback_bookingNoLongerPayable_recordsPaymentAndWarns(BookingStatus status) {
         booking.setStatus(status);
         Payment payment = payment(PaymentStatus.PENDING);
@@ -291,6 +293,7 @@ class PaymentServiceCallbackTest {
 
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.SUCCEEDED);
         verify(bookingService, never()).confirm(any());
+        verify(refundService).refund(PAYMENT_ID);
         assertThat(outcome).isEqualTo(new PaymentService.CallbackOutcome(BOOKING_NUMBER, "failed"));
         assertThat(logs.list).anySatisfy(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
@@ -311,7 +314,40 @@ class PaymentServiceCallbackTest {
 
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.SUCCEEDED);
         verify(bookingService, never()).confirm(any());
+        verify(refundService, never()).refund(any());
         assertThat(outcome).isEqualTo(new PaymentService.CallbackOutcome(BOOKING_NUMBER, "success"));
+    }
+
+    @Test
+    @DisplayName("a second successful payment for a booking that is already paid is refunded; the booking stays CONFIRMED")
+    void callback_paidTwice_refundsTheExtraPayment() {
+        booking.setStatus(BookingStatus.CONFIRMED);
+        Payment extra = payment(PaymentStatus.PENDING);
+        Payment first = Payment.builder().bookingId(BOOKING_ID).gateway("IYZICO").token("other-token")
+                .amount(new BigDecimal("1250.50")).currency("TRY").status(PaymentStatus.SUCCEEDED).build();
+        first.setId(PAYMENT_ID + 1);
+        first.setPaidAt(NOW.minusSeconds(60));
+        when(paymentRepository.findByBookingId(BOOKING_ID)).thenReturn(java.util.List.of(first, extra));
+        givenGatewayAnswers(paid());
+
+        PaymentService.CallbackOutcome outcome = paymentService.handleCallback(TOKEN);
+
+        verify(refundService).refund(PAYMENT_ID);
+        verify(refundService, never()).refund(PAYMENT_ID + 1);
+        assertThat(outcome).isEqualTo(new PaymentService.CallbackOutcome(BOOKING_NUMBER, "success"));
+    }
+
+    @Test
+    @DisplayName("a refund that cannot be started does not break the callback: the traveler still gets a normal answer")
+    void callback_refundThrows_outcomeIsStillFailed() {
+        booking.setStatus(BookingStatus.CANCELLED);
+        payment(PaymentStatus.PENDING);
+        givenGatewayAnswers(paid());
+        doThrow(new IllegalStateException("database down")).when(refundService).refund(PAYMENT_ID);
+
+        PaymentService.CallbackOutcome outcome = paymentService.handleCallback(TOKEN);
+
+        assertThat(outcome).isEqualTo(new PaymentService.CallbackOutcome(BOOKING_NUMBER, "failed"));
     }
 
     static Stream<RuntimeException> confirmFailures() {
@@ -331,7 +367,25 @@ class PaymentServiceCallbackTest {
 
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.SUCCEEDED);
         assertThat(outcome).isEqualTo(new PaymentService.CallbackOutcome(BOOKING_NUMBER, "failed"));
+        // The booking is still waiting for payment, so a repeated callback can confirm it: no refund yet.
+        verify(refundService, never()).refund(any());
         assertThat(logs.list).anySatisfy(event -> assertThat(event.getLevel()).isEqualTo(Level.WARN));
+    }
+
+    @Test
+    @DisplayName("when confirming fails because the booking became EXPIRED meanwhile, the payment is refunded")
+    void callback_confirmFailsBookingExpired_refunds() {
+        payment(PaymentStatus.PENDING);
+        givenGatewayAnswers(paid());
+        doAnswer(invocation -> {
+            booking.setStatus(BookingStatus.EXPIRED);
+            throw new InvalidBookingStateException("Cannot change booking from EXPIRED to CONFIRMED");
+        }).when(bookingService).confirm(BOOKING_ID);
+
+        PaymentService.CallbackOutcome outcome = paymentService.handleCallback(TOKEN);
+
+        assertThat(outcome).isEqualTo(new PaymentService.CallbackOutcome(BOOKING_NUMBER, "failed"));
+        verify(refundService).refund(PAYMENT_ID);
     }
 
     @Test

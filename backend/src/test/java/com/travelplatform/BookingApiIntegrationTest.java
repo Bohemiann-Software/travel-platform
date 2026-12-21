@@ -136,7 +136,7 @@ class BookingApiIntegrationTest {
     }
 
     @Test
-    @DisplayName("a confirmed booking cannot be cancelled (409) and stays CONFIRMED")
+    @DisplayName("a confirmed booking with no payment to refund cannot be cancelled (409) and stays CONFIRMED")
     void confirmedBooking_cancel_returns409() throws Exception {
         long id = createBooking(token);
         bookingService.confirm(id);

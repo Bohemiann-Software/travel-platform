@@ -9,6 +9,8 @@ import com.travelplatform.service.gateway.model.BuyerInfo;
 import com.travelplatform.service.gateway.model.CheckoutRequest;
 import com.travelplatform.service.gateway.model.CheckoutResult;
 import com.travelplatform.service.gateway.model.CheckoutSession;
+import com.travelplatform.service.gateway.model.RefundRequest;
+import com.travelplatform.service.gateway.model.RefundResult;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -27,7 +29,10 @@ public class IyzicoPaymentGateway implements PaymentGateway {
 
     private static final String INITIALIZE_PATH = "/payment/iyzipos/checkoutform/initialize/auth/ecom";
     private static final String RETRIEVE_PATH = "/payment/iyzipos/checkoutform/auth/ecom/detail";
+    private static final String REFUND_PATH = "/payment/refund";
     private static final String LOCALE = "tr";
+    /** iyzico asks for the caller's IP on a refund. Ours is a server, so a fixed documentation address is sent. */
+    private static final String REFUND_IP = "85.34.78.112";
 
     private final RestClient restClient;
     private final PaymentProperties properties;
@@ -200,5 +205,29 @@ public class IyzicoPaymentGateway implements PaymentGateway {
 
     private static String describeError(JsonNode response) {
         return text(response, "errorCode") + " " + text(response, "errorMessage");
+    }
+
+    @Override
+    public RefundResult refund(RefundRequest request) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("locale", LOCALE);
+        body.put("conversationId", request.conversationId());
+        body.put("paymentTransactionId", request.paymentTransactionId());
+        body.put("price", request.amount().toPlainString());
+        body.put("currency", request.currency());
+        body.put("ip", REFUND_IP);
+        JsonNode response = post(REFUND_PATH, body);
+
+        if (!"success".equalsIgnoreCase(text(response, "status"))) {
+            return new RefundResult(false, null, text(response, "errorCode"), text(response, "errorMessage"));
+        }
+        // The refund answer carries no signature, so it is only believed when it is about what we asked for.
+        if (!request.conversationId().equals(text(response, "conversationId"))
+                || !request.paymentTransactionId().equals(text(response, "paymentTransactionId"))) {
+            throw new PaymentGatewayException("iyzico refund answer is about another booking or item");
+        }
+        String hostReference = text(response, "hostReference");
+        return new RefundResult(true, hostReference != null ? hostReference : request.paymentTransactionId(),
+                null, null);
     }
 }
