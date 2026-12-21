@@ -10,6 +10,7 @@ export interface DateInputProps {
   onChange: (value: string) => void
   min?: string
   max?: string
+  placeholder?: string
   required?: boolean
   disabled?: boolean
   invalid?: boolean
@@ -29,7 +30,7 @@ function validateInput(input: HTMLInputElement, min?: string, max?: string) {
 }
 
 export function DateInput({
-  id, className, value, onChange, min, max, required, disabled, invalid = false, 'aria-label': ariaLabel,
+  id, className, value, onChange, min, max, placeholder = 'YYYY-MM-DD', required, disabled, invalid = false, 'aria-label': ariaLabel,
 }: DateInputProps) {
   const picker = useRef<DatePicker>(null)
 
@@ -61,7 +62,7 @@ export function DateInput({
       locale={enGB}
       dateFormat="yyyy-MM-dd"
       dateFormatCalendar="MMMM yyyy"
-      placeholderText="YYYY-MM-DD"
+      placeholderText={placeholder}
       strictParsing
       required={required}
       disabled={disabled}

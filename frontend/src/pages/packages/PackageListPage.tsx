@@ -376,16 +376,18 @@ export function PackageListPage() {
           />
         </div>
         <div className="packages-bar__cell packages-bar__cell--pair">
-          <span className="packages-bar__label">Departs</span>
+          <span className="packages-bar__label">Departs between</span>
           <div>
             <DateInput
               aria-label="Departs from"
+              placeholder="Earliest"
               min={today}
               value={filters.departFrom}
               onChange={changeDepartFrom}
             />
             <DateInput
               aria-label="Departs until"
+              placeholder="Latest"
               min={departToMin}
               value={filters.departTo}
               onChange={changeDepartTo}
@@ -399,7 +401,7 @@ export function PackageListPage() {
               type="number"
               min={0}
               inputMode="numeric"
-              placeholder="From"
+              placeholder="Min"
               aria-label="Fewest nights"
               value={filters.minNights}
               onChange={(event) => changeFilter({ minNights: event.target.value })}
@@ -408,7 +410,7 @@ export function PackageListPage() {
               type="number"
               min={0}
               inputMode="numeric"
-              placeholder="To"
+              placeholder="Max"
               aria-label="Most nights"
               value={filters.maxNights}
               onChange={(event) => changeFilter({ maxNights: event.target.value })}
