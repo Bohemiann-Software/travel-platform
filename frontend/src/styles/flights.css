@@ -730,3 +730,9 @@
     z-index: 1;
   }
 }
+
+/* a back button people can see, instead of a small text link */
+.back-btn::before {
+  content: '←';
+  margin-right: 6px;
+}

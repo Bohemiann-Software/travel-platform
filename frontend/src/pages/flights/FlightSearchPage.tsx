@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Button,
@@ -43,6 +43,27 @@ import {
 
 const MAX_COMPARED = 3
 
+const COMPARED_KEY = 'travel-platform.compared-flights'
+
+/** The flights picked for comparison in this very search; another search starts with none. */
+function readCompared(searchKey: string): FlightOffer[] {
+  try {
+    const raw = window.sessionStorage.getItem(COMPARED_KEY)
+    const saved = raw ? (JSON.parse(raw) as { key: string; offers: FlightOffer[] }) : null
+    return saved && saved.key === searchKey && Array.isArray(saved.offers) ? saved.offers : []
+  } catch {
+    return []
+  }
+}
+
+function writeCompared(searchKey: string, offers: FlightOffer[]): void {
+  try {
+    window.sessionStorage.setItem(COMPARED_KEY, JSON.stringify({ key: searchKey, offers }))
+  } catch {
+    // no storage: the picks are lost when the page is left
+  }
+}
+
 const CABIN_OPTIONS = (Object.keys(CABIN_LABELS) as CabinClass[]).map((value) => ({
   value,
   label: CABIN_LABELS[value],
@@ -73,7 +94,10 @@ export function FlightSearchPage() {
   const navigate = useNavigate()
   const query = useMemo(() => parseSearchParams(searchParams), [searchParams])
   const [draft, setDraft] = useState(query)
-  const [compared, setCompared] = useState<FlightOffer[]>([])
+  // the flights picked for comparison wait in the browser, so "Back to flight results" finds them still picked
+  const searchKey = searchParams.toString()
+  const [compared, setCompared] = useState<FlightOffer[]>(() => readCompared(searchKey))
+  useEffect(() => writeCompared(searchKey, compared), [searchKey, compared])
   // "flight and hotel": the flight is followed by the choice of a stay
   const withHotel = searchParams.get('plan') === 'both'
 

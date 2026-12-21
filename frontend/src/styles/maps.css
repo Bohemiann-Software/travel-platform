@@ -2158,3 +2158,173 @@
   background: var(--color-surface);
   color: var(--color-text);
 }
+
+/* ---- one booking: readable labels on the plum card, and the actions stacked under the total ---- */
+.booking-detail .booking-facts dt {
+  color: #e3d3ec;
+  font-weight: var(--font-weight-medium);
+}
+
+.booking-actions {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.booking-actions:empty {
+  display: none;
+}
+
+.booking-actions .btn--secondary {
+  background: transparent;
+  color: var(--color-text-inverse);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.booking-actions .btn--secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---- planner: clearer colours per kind, calmer day tabs, a form that matches the site ---- */
+.planner-days {
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid rgba(42, 15, 46, 0.1);
+  box-shadow: 0 6px 18px rgba(42, 15, 46, 0.08);
+}
+
+.planner-days__day {
+  min-width: 112px;
+  padding: 8px 18px;
+  border: 1px solid rgba(42, 15, 46, 0.14);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-primary, #2a0f2e);
+  font: inherit;
+  font-size: 0.85rem;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.planner-days__day strong {
+  font-size: 0.95rem;
+}
+
+.planner-days__day:hover {
+  transform: none;
+  background: #fff4d6;
+  border-color: #f2c500;
+}
+
+.planner-days__day:focus-visible {
+  outline: 3px solid #ffdd23;
+  outline-offset: 2px;
+}
+
+.planner-days__day--active,
+.planner-days__day--active:hover {
+  background: var(--color-primary, #2a0f2e);
+  border-color: var(--color-primary, #2a0f2e);
+  color: #ffdd23;
+  box-shadow: none;
+}
+
+.planner-days__dot {
+  top: 10px;
+  right: 14px;
+}
+
+/* the three kinds of block each get their own tint */
+.planner-block--flight {
+  --block: #d6342c;
+  --block-bg: #ffe3e0;
+}
+
+.planner-block--stay {
+  --block: #a67c00;
+  --block-bg: #fff3bf;
+}
+
+.planner-block--activity {
+  --block: #6e1a72;
+  --block-bg: #f1e4f7;
+}
+
+.planner-add-btn--flight {
+  background: #ffe3e0;
+  box-shadow: inset 0 0 0 2px #d6342c;
+}
+
+.planner-add-btn--stay {
+  background: #fff3bf;
+  box-shadow: inset 0 0 0 2px #f2c500;
+}
+
+.planner-form {
+  gap: var(--space-3);
+  margin-top: var(--space-5, 1.5rem);
+  padding: var(--space-4);
+  border: 1px solid rgba(110, 26, 114, 0.22);
+  border-top: 6px solid #6e1a72;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(42, 15, 46, 0.08);
+}
+
+.planner-form h3 {
+  color: var(--color-primary, #2a0f2e);
+  font-size: 1.1rem;
+}
+
+.planner-form__row {
+  align-items: center;
+}
+
+.planner-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid rgba(42, 15, 46, 0.25);
+  border-radius: 999px;
+  background: #fffaf0;
+  color: var(--color-primary, #2a0f2e);
+  font: inherit;
+}
+
+.planner-form input:focus-visible {
+  outline: 3px solid #ffdd23;
+  outline-offset: 1px;
+  border-color: #6e1a72;
+}
+
+.planner-form .btn--secondary {
+  white-space: nowrap;
+}
+
+.planner-form > .btn {
+  justify-self: start;
+  min-width: 160px;
+}
+
+@media (max-width: 640px) {
+  .planner-form__row,
+  .planner-form__row:nth-of-type(3) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.planner-form__row:nth-of-type(2) {
+  grid-template-columns: 1fr 1fr auto;
+}
+
+.planner-form__row:nth-of-type(3) {
+  grid-template-columns: 1fr auto;
+}
+
+@media (max-width: 640px) {
+  .planner-form__row:nth-of-type(2),
+  .planner-form__row:nth-of-type(3) {
+    grid-template-columns: 1fr;
+  }
+}
