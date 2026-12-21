@@ -7,6 +7,7 @@
 export { AppLayout } from './layout/AppLayout'
 export { AdminLayout } from './layout/AdminLayout'
 export { AuthShell } from './layout/AuthShell'
+export { BackendStatus } from './layout/BackendStatus'
 export { SearchLayout } from './layout/SearchLayout'
 export { Container } from './layout/Container'
 export { Grid } from './layout/Grid'

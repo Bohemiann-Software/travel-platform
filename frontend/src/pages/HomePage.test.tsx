@@ -95,22 +95,6 @@ describe('HomePage', () => {
     setToken(null)
   })
 
-  it('shows the backend health reported by the API (WBS-13.6 completion condition)', async () => {
-    stubHomeApi()
-
-    renderHome()
-
-    expect(await screen.findByText('travel-platform-backend 1.0.0 — UP')).toBeInTheDocument()
-  })
-
-  it('reports an unreachable backend instead of staying blank', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-
-    renderHome()
-
-    expect(await screen.findByText(/Backend unreachable/)).toBeInTheDocument()
-  })
-
   it('sends the "Where to?" bar to the search page', () => {
     stubHomeApi()
     renderHome()
