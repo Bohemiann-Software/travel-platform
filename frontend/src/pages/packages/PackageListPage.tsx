@@ -295,16 +295,26 @@ export function PackageListPage() {
   // every package is loaded once and the filters work on that list, so the suggestions and the count stay in step
   const packages = useAsync(() => searchPackages(), [])
 
-  const destinations = (packages.data ?? []).map((item) => item.destination)
-  const countries = countryOptions(destinations, '')
+  const { items: fromOrigin, none: noneFromOrigin } = useMemo(
+    () => packagesFrom(packages.data ?? [], filters.from),
+    [packages.data, filters.from],
+  )
+
+  const destinations = useMemo(
+    () => fromOrigin.map((item) => item.destination),
+    [fromOrigin],
+  )
+  const countries = useMemo(
+    () => countryOptions(destinations, ''),
+    [destinations],
+  )
 
   const { shown, noneFrom } = useMemo(
-    () => {
-      const { items, none } = packagesFrom(packages.data ?? [], filters.from)
-      return { shown: sortPackages(filterPackages(items, filters), sort),
-        noneFrom: none && filterPackages(packages.data ?? [], filters).length > 0 }
-    },
-    [packages.data, filters, sort],
+    () => ({
+      shown: sortPackages(filterPackages(fromOrigin, filters), sort),
+      noneFrom: noneFromOrigin && filterPackages(packages.data ?? [], filters).length > 0,
+    }),
+    [fromOrigin, noneFromOrigin, packages.data, filters, sort],
   )
 
   return (
