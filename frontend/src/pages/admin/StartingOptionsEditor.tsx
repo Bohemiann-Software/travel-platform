@@ -177,20 +177,29 @@ export function StartingFlightEditor({ option, index, onChange }: {
       </FormField>
       <Button variant="secondary" onClick={() => void search()} loading={loading}>Search starting flights</Button>
       <p className="field__hint">The selected schedule is saved, but the provider offer is not booked or price-locked.</p>
-      {option.flight ? <p role="status">Selected: {option.flight.origin} → {option.flight.destination} · {option.flight.flightNumber} · {option.flight.departureAt}
-        {option.flight.source?.toLowerCase() === 'mock' ? ' · Sample flight' : ''}
-      </p> : null}
+      {option.flight ? (
+        <div className="starting-flight__selected">
+          <p role="status">Selected: {option.flight.origin} → {option.flight.destination} · {option.flight.flightNumber} · {option.flight.departureAt}
+            {option.flight.source?.toLowerCase() === 'mock' ? ' · Sample flight' : ''}
+          </p>
+          <Button variant="secondary" size="sm" onClick={() => onChange({ ...option, flight: null })}>
+            Remove selected flight
+          </Button>
+        </div>
+      ) : null}
       {error ? <p role="alert" className="field__error">{error}</p> : null}
       {results?.fallbackData || results?.dataSource?.toLowerCase() === 'mock' ? (
         <p role="status">These are sample flights, not live provider offers.</p>
       ) : null}
       {results ? (
-        <ul aria-label={`Starting flight results ${index + 1}`}>
+        <ul className="package-itinerary__choices starting-flight__results" aria-label={`Starting flight results ${index + 1}`}>
           {results.content.map((offer) => (
             <li key={`${offer.source}-${offer.offerId}`}>
-              {offer.airlineName} · {offer.slices[0]?.originCode} → {offer.slices[0]?.destinationCode}
-              {' · '}{offer.slices[0]?.departingAtLocal} · {offer.pricePerPassenger} {offer.currency}{' '}
-              <Button variant="ghost" size="sm" onClick={() => select(offer)}>Select starting flight</Button>
+              <span>
+                {offer.airlineName} · {offer.slices[0]?.originCode} → {offer.slices[0]?.destinationCode}
+                {' · '}{offer.slices[0]?.departingAtLocal} · {offer.pricePerPassenger} {offer.currency}
+              </span>
+              <Button variant="secondary" size="sm" onClick={() => select(offer)}>Select starting flight</Button>
             </li>
           ))}
           {!results.content.length ? <li>No flights found for this route and date.</li> : null}

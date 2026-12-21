@@ -131,7 +131,7 @@ describe('AdminPackageForm', () => {
   })
 
   it('creates a package with multiple flights, hotels and activities', async () => {
-    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input))
       if (url.pathname === '/api/v1/admin/hotels') {
         return Promise.resolve(jsonResponse(storedHotels()))
@@ -145,14 +145,9 @@ describe('AdminPackageForm', () => {
           fallbackData: false,
         }))
       }
-      if (url.pathname === '/api/v1/admin/activities' && url.searchParams.has('page')) {
-        return Promise.resolve(jsonResponse({
-          items: [{ id: 9, name: 'Colosseum tour', city: 'Rome', description: null, durationMinutes: 120, price: 0, currency: 'EUR', active: true }],
-          totalPages: 1,
-        }))
-      }
-      if (url.pathname === '/api/v1/admin/activities') {
-        return Promise.resolve(jsonResponse({ id: 10, name: 'Food walk', city: 'Rome', description: null, durationMinutes: 90, price: 0, currency: 'EUR', active: true }, 201))
+      if (url.pathname === '/api/v1/admin/activities' && init?.method === 'POST') {
+        const activity = JSON.parse(String(init.body))
+        return Promise.resolve(jsonResponse({ ...activity, id: activity.name === 'Colosseum tour' ? 9 : 10, active: true }, 201))
       }
       if (url.pathname === '/api/v1/flights/airports') {
         return Promise.resolve(jsonResponse([]))
@@ -188,7 +183,9 @@ describe('AdminPackageForm', () => {
     await user.click(screen.getByRole('button', { name: 'Search hotels' }))
     await user.click(within((await screen.findByText(/Hotel del Corso/)).closest('li')!).getByRole('button', { name: 'Select hotel' }))
     await user.click(screen.getByRole('button', { name: 'Add activity' }))
-    await user.selectOptions(await screen.findByRole('combobox', { name: /Activity 1/ }), '9')
+    expect(screen.getByRole('textbox', { name: /Activity name 1/ })).toBeRequired()
+    expect(screen.queryByRole('button', { name: 'Choose existing activity' })).not.toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: /Activity name 1/ }), 'Colosseum tour')
     await user.type(screen.getByRole('spinbutton', { name: /Day number 1/ }), '2')
     await user.click(screen.getByRole('button', { name: 'Add flight' }))
     await user.type(screen.getByRole('combobox', { name: 'Origin airport 1' }), 'IST')
@@ -214,7 +211,6 @@ describe('AdminPackageForm', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Select flight' }))
     await user.click(screen.getByRole('button', { name: 'Add activity' }))
-    await user.selectOptions(screen.getByRole('combobox', { name: /Activity 2/ }), 'new')
     await user.type(screen.getByRole('textbox', { name: /Activity name 2/ }), 'Food walk')
     await user.type(screen.getByRole('spinbutton', { name: /Day number 2/ }), '3')
 
@@ -333,6 +329,14 @@ describe('AdminPackageForm', () => {
     fireEvent.change(screen.getByLabelText('Flight departure date 1'), { target: { value: '2030-01-18' } })
     await user.click(screen.getByRole('button', { name: 'Search flights' }))
     await user.click(await screen.findByRole('button', { name: 'Select flight' }))
+
+    const firstStartingFlight = within(screen.getByRole('heading', { name: 'Starting flight 1' }).closest('.booking-rail')!)
+    await user.click(firstStartingFlight.getByRole('button', { name: 'Remove selected flight' }))
+    expect(screen.getByText(/Selected: SVO → FCO/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save package' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a flight, price, capacity and valid departure date')
+    expect(onSaved).not.toHaveBeenCalled()
+    await user.click(firstStartingFlight.getByRole('button', { name: 'Select starting flight' }))
 
     await user.click(screen.getByRole('button', { name: 'Save package' }))
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
@@ -555,7 +559,8 @@ describe('AdminPackageForm', () => {
     const savedOrder = packageItem({
       flights: [{ origin: 'IST', destination: 'FCO', airline: 'ITA Airways', displayOrder: 2 }],
       hotels: [{ hotelId: 7, nights: 3, displayOrder: 0 }],
-      activities: [{ activityId: 9, dayNumber: 2, displayOrder: 1 }],
+      activities: [{ activityId: 9, name: 'Colosseum tour', city: 'Rome', durationMinutes: 90,
+        price: 20, currency: 'EUR', dayNumber: 2, displayOrder: 1 }],
     })
     const fetchMock = vi.fn().mockImplementation(
       (input: RequestInfo | URL, options?: RequestInit) => {
@@ -586,6 +591,10 @@ describe('AdminPackageForm', () => {
     expect(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ })).toHaveValue(20)
 
     const itinerary = screen.getByRole('region', { name: 'Package itinerary' })
+    const activityName = within(itinerary).getByRole('textbox', { name: /Activity name 1/ })
+    expect(activityName).toHaveValue('Colosseum tour')
+    await user.clear(activityName)
+    await user.type(activityName, 'Colosseum tour')
     expect(within(itinerary).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
       .toEqual(['1. Hotel 1', '2. Activity 1', '3. Flight 1'])
     await user.click(within(itinerary).getByRole('button', { name: 'Move flight 1 up' }))
@@ -620,6 +629,41 @@ describe('AdminPackageForm', () => {
       hotels: [{ hotelId: 7, nights: 3, displayOrder: 0 }],
       activities: [{ activityId: 9, dayNumber: 2, displayOrder: 2 }],
     })
+    expect(fetchMock.mock.calls.some(([input]) => new URL(String(input)).pathname === '/api/v1/admin/activities')).toBe(false)
+  })
+
+  it('creates a separate activity when editing saved activity details', async () => {
+    const saved = packageItem({
+      flights: [], hotels: [],
+      activities: [{ activityId: 9, name: 'Old tour', city: 'Rome', durationMinutes: 90,
+        price: 20, currency: 'EUR', dayNumber: 2 }],
+    })
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input)).pathname
+      if (path === '/api/v1/packages/12') return Promise.resolve(jsonResponse(saved))
+      if (path === '/api/v1/admin/activities' && init?.method === 'POST') {
+        return Promise.resolve(jsonResponse({ id: 10 }, 201))
+      }
+      throw new Error(`Unexpected request: ${path}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    const { onSaved } = renderForm(12)
+    const name = await screen.findByRole('textbox', { name: /Activity name 1/ })
+    expect(name).toHaveValue('Old tour')
+    expect(screen.getByLabelText(/Activity city 1/)).toHaveValue('Rome')
+    expect(screen.getByLabelText(/Duration in minutes 1/)).toHaveValue(90)
+    expect(screen.queryByRole('button', { name: 'Choose existing activity' })).not.toBeInTheDocument()
+    await user.clear(name)
+    await user.type(name, 'New tour')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
+    const created = fetchMock.mock.calls.find(([input]) => new URL(String(input)).pathname === '/api/v1/admin/activities')
+    expect(JSON.parse(String(created?.[1]?.body))).toMatchObject({
+      name: 'New tour', city: 'Rome', durationMinutes: 90, price: 20, currency: 'EUR',
+    })
+    const update = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
+    expect(JSON.parse(String(update?.[1]?.body)).activities).toMatchObject([{ activityId: 10, dayNumber: 2 }])
   })
 
   it('keeps the place and the optional time of a stop and sends them back', async () => {
