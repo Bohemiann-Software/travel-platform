@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { getHotelOffers } from '../../api/hotels'
 import type { Booking } from '../../api/bookings'
 import { StopsMap, type Stop } from '../../components/map/StopsMap'
@@ -67,16 +66,6 @@ export function BookedPlaces({ booking }: { booking: Booking }) {
     return (
       <>
         <PlacesMap places={[place]} title="Where the hotel is" />
-        {booking.snapshotDetails?.source && booking.snapshotDetails.externalId ? (
-          <p>
-            <Link
-              className="btn btn--secondary"
-              to={`/hotels/${encodeURIComponent(booking.snapshotDetails.source)}/${encodeURIComponent(booking.snapshotDetails.externalId)}?checkIn=${booking.serviceStartDate}&checkOut=${booking.serviceEndDate}&adults=${Math.max(1, booking.travelerCount)}`}
-            >
-              Open the hotel page
-            </Link>
-          </p>
-        ) : null}
         {!exact ? <p className="field__hint">The exact place of this hotel is not known, so the map shows the city centre.</p> : null}
       </>
     )
