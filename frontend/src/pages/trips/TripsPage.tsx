@@ -1,3 +1,4 @@
+import { todayInIstanbul } from '../home/trip-week'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -164,6 +165,7 @@ export function TripsPage() {
                 <DateInput
                   id="trip-start-date"
                   value={draft.startDate}
+                  min={todayInIstanbul()}
                   onChange={(value) =>
                     setDraft((current) => ({ ...current, startDate: value }))
                   }

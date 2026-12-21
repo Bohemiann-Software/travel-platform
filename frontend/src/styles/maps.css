@@ -804,6 +804,14 @@
   background: linear-gradient(135deg, #ffdd23 0%, #ffa24a 55%, #ff7a74 100%);
 }
 
+/* the one button of this form: on its own row, wide and in the middle */
+.planner-setup > .btn {
+  display: flex;
+  width: min(100%, 360px);
+  margin: var(--space-5) auto var(--space-2);
+  justify-content: center;
+}
+
 .place-box {
   position: relative;
 }

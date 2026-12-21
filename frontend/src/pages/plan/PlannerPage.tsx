@@ -11,6 +11,7 @@ import { airportOfCity, airportPlace, cityPlace } from '../flights/airport-coord
 import { SliceLine } from '../flights/FlightRow'
 import { money } from '../flights/flight-format'
 import { formatDate } from '../bookings/booking-view'
+import { todayInIstanbul } from '../home/trip-week'
 import {
   blocksOn,
   daysOf,
@@ -87,10 +88,12 @@ function SetupForm({ onDone }: { onDone: (value: OwnPackage) => void }) {
   const [endDate, setEndDate] = useState('')
   const [travelers, setTravelers] = useState(1)
   const [error, setError] = useState<string | null>(null)
+  const today = todayInIstanbul()
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!city.trim() || !startDate || !endDate) return setError('Fill in the city and both dates.')
+    if (startDate < today) return setError('The first day cannot be in the past.')
     if (endDate < startDate) return setError('The last day cannot be before the first day.')
     if (daysOf(startDate, endDate).length > 30) return setError('A package can be 30 days long at most.')
     onDone({ city: city.trim(), origin: origin.trim(), startDate, endDate, travelers, activities: [] })
@@ -106,10 +109,10 @@ function SetupForm({ onDone }: { onDone: (value: OwnPackage) => void }) {
           <AirportInput id="own-origin" value={origin} placeholder="IST" onChange={setOrigin} />
         </FormField>
         <FormField id="own-start" label="First day" required>
-          <DateInput id="own-start" value={startDate} onChange={setStartDate} />
+          <DateInput id="own-start" value={startDate} min={today} onChange={setStartDate} />
         </FormField>
         <FormField id="own-end" label="Last day" required>
-          <DateInput id="own-end" value={endDate} onChange={setEndDate} />
+          <DateInput id="own-end" value={endDate} min={today} onChange={setEndDate} />
         </FormField>
         <FormField id="own-travelers" label="Travellers">
           <Input
