@@ -178,7 +178,6 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '4')
     await user.type(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ }), '612')
     await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Four days in Rome')
-    await user.click(screen.getByRole('button', { name: 'Add departure' }))
     fireEvent.change(screen.getByLabelText(/Departure date 1/), {
       target: { value: '2030-01-15' },
     })
@@ -304,9 +303,6 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('textbox', { name: /Package name/ }), 'Two origins')
     await user.type(screen.getByRole('textbox', { name: /Destination/ }), 'Rome')
     await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '4')
-    await user.click(screen.getByRole('button', { name: 'Add departure' }))
-    fireEvent.change(screen.getByLabelText(/Departure date 1/), { target: { value: '2030-01-15' } })
-
     for (const [index, country, origin, price, capacity] of [
       [1, 'US', 'JFK', '900', '3'], [2, 'RU', 'SVO', '500', '5'],
     ] as const) {
@@ -314,14 +310,29 @@ describe('AdminPackageForm', () => {
       await user.selectOptions(screen.getByLabelText(new RegExp(`Starting country ${index}`)), country)
       await screen.findByRole('option', { name: new RegExp(origin) })
       await user.selectOptions(screen.getByLabelText(new RegExp(`Starting airport ${index}`)), origin)
-      await user.selectOptions(screen.getByLabelText(new RegExp(`Starting departure date ${index}`)), '2030-01-15')
+      if (index === 1) {
+        fireEvent.change(screen.getByLabelText(/Departure date 1/), { target: { value: '2030-01-15' } })
+      }
+      expect(screen.getByLabelText(new RegExp(`Starting departure date ${index}`))).toHaveValue('2030-01-15')
       await user.type(screen.getByLabelText(new RegExp(`Price per person ${index}`)), price)
       await user.type(screen.getByLabelText(new RegExp(`Maximum travelers ${index}`)), capacity)
+      await user.click(screen.getByRole('button', { name: 'Add flight' }))
+      await user.selectOptions(screen.getByLabelText(/Flight type/), screen.getByRole('option', { name: new RegExp(`Starting point:.*${origin}`) }))
+      await user.click(screen.getByRole('button', { name: 'Continue' }))
       const row = within(screen.getByRole('heading', { name: `Starting flight ${index}` }).closest('.booking-rail')!)
       await user.type(row.getByLabelText(/Arrival airport/), 'FCO')
       await user.click(row.getByRole('button', { name: 'Search starting flights' }))
       await user.click(await row.findByRole('button', { name: 'Select starting flight' }))
     }
+
+    await user.click(screen.getByRole('button', { name: 'Add flight' }))
+    await user.selectOptions(screen.getByLabelText(/Flight type/), 'itinerary')
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await user.type(screen.getByRole('combobox', { name: 'Origin airport 1' }), 'FCO')
+    await user.type(screen.getByRole('combobox', { name: 'Destination airport 1' }), 'IST')
+    fireEvent.change(screen.getByLabelText('Flight departure date 1'), { target: { value: '2030-01-18' } })
+    await user.click(screen.getByRole('button', { name: 'Search flights' }))
+    await user.click(await screen.findByRole('button', { name: 'Select flight' }))
 
     await user.click(screen.getByRole('button', { name: 'Save package' }))
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
@@ -334,8 +345,16 @@ describe('AdminPackageForm', () => {
         { departureDate: '2030-01-15', capacity: 3, pricePerPerson: 900, flight: { origin: 'JFK', destination: 'FCO' } },
         { departureDate: '2030-01-15', capacity: 5, pricePerPerson: 500, flight: { origin: 'SVO', destination: 'FCO' } },
       ],
+      flights: [{ origin: 'FCO', destination: 'IST' }],
     })
-  }, 10000)
+    expect(screen.queryByRole('heading', { name: 'Starting flights' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add departure' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/Departure date 1/), { target: { value: '2030-01-16' } })
+    expect(screen.getByLabelText(/Starting departure date 1/)).toHaveValue('2030-01-16')
+    expect(screen.getByLabelText(/Starting departure date 2/)).toHaveValue('2030-01-16')
+    expect(screen.queryByText(/Selected: JFK → FCO/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Selected: SVO → FCO/)).not.toBeInTheDocument()
+  }, 15000)
 
   it('keeps multiple dates for an existing starting airport and places capacities at the end', async () => {
     const option = (date: string, key: string) => ({
@@ -348,15 +367,18 @@ describe('AdminPackageForm', () => {
       departures: [{ departureDate: '2030-01-15', capacity: 3 }, { departureDate: '2030-01-20', capacity: 3 }],
       startingOptions: [option('2030-01-15', 'first'), option('2030-01-20', 'second')],
     })
-    vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const path = new URL(String(input)).pathname
+      if (path === '/api/v1/packages/12' && init?.method === 'PUT') return Promise.resolve(jsonResponse(existing))
       if (path === '/api/v1/packages/12') return Promise.resolve(jsonResponse(existing))
       if (path === '/api/v1/flights/airports') return Promise.resolve(jsonResponse([
         { code: 'JFK', name: 'Kennedy', city: 'New York', countryCode: 'US', timeZone: 'America/New_York' },
       ]))
       throw new Error(`Unexpected request: ${path}`)
-    }))
-    renderForm(12)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    const { onSaved } = renderForm(12)
 
     await screen.findByLabelText(/Starting country 1/)
     expect(screen.queryByLabelText(/Starting country 2/)).not.toBeInTheDocument()
@@ -370,6 +392,13 @@ describe('AdminPackageForm', () => {
     const capacities = screen.getByRole('heading', { name: 'Starting point prices and capacity' })
     expect(startingPoints.compareDocumentPosition(itinerary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(itinerary.compareDocumentPosition(capacities) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
+    const update = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
+    expect(JSON.parse(String(update?.[1]?.body)).startingOptions).toMatchObject([
+      { key: 'first', departureDate: '2030-01-15', flight: { offerId: 'first' } },
+      { key: 'second', departureDate: '2030-01-20', flight: { offerId: 'second' } },
+    ])
   })
 
   it('requires city and valid stay dates to search, and calculates nights', async () => {
@@ -468,7 +497,6 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ }), '500')
     await user.upload(screen.getByLabelText('Upload package picture'), new File(['image'], 'cover.png', { type: 'image/png' }))
     expect(await screen.findByAltText('Package picture preview')).toHaveAttribute('src', expect.stringContaining('/uploads/package.jpg'))
-    await user.click(screen.getByRole('button', { name: 'Add departure' }))
     fireEvent.change(screen.getByLabelText(/Departure date 1/), {
       target: { value: '2030-01-15' },
     })
@@ -659,7 +687,6 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('textbox', { name: /Destination/ }), 'Rome')
     await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '4')
     await user.type(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ }), '612')
-    await user.click(screen.getByRole('button', { name: 'Add departure' }))
     fireEvent.change(screen.getByLabelText(/Departure date 1/), {
       target: { value: '2030-01-15' },
     })

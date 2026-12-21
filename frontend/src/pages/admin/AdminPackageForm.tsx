@@ -47,8 +47,9 @@ import { PackageDays } from '../packages/PackageDays'
 import { defaultStay } from '../hotels/hotel-search-params'
 import { assetUrl } from '../../lib/assets'
 import {
-  StartingCapacitiesEditor, StartingFlightsEditor, StartingPointsFields, type StartingOptionDraft,
+  StartingCapacitiesEditor, StartingFlightEditor, StartingPointsFields, type StartingOptionDraft,
 } from './StartingOptionsEditor'
+import { countryName } from '../../lib/origin-country'
 
 interface AdminPackageFormProps {
   packageId: number | null
@@ -167,7 +168,7 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
     featured: packageItem?.featured ?? false,
     discountPercent: packageItem?.discountPercent?.toString() ?? '',
     currency: packageItem?.currency ?? 'EUR',
-    departures: (packageItem?.departures ?? []).map((departure) => ({
+    departures: (packageItem?.departures ?? [{ departureDate: '', capacity: '' }]).map((departure) => ({
       departureDate: departure.departureDate,
       capacity: departure.capacity.toString(),
     })),
@@ -620,6 +621,10 @@ function PackageEditor({
   onSaved: () => void
 }) {
   const [draft, setDraft] = useState(() => packageToDraft(initialPackage))
+  const [startingFlightIds, setStartingFlightIds] = useState(() =>
+    draft.startingOptions.filter((option) => option.flight).map((option) => option.id))
+  const [choosingFlight, setChoosingFlight] = useState(false)
+  const [flightChoice, setFlightChoice] = useState('')
   const [saving, setSaving] = useState(false)
   const [uploadingCover, setUploadingCover] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -1029,12 +1034,19 @@ function PackageEditor({
     value: string,
   ) => {
     if (field === 'departureDate') setHotelSearches({})
-    setDraft((current) => ({
-      ...current,
-      departures: current.departures.map((departure, row) =>
-        row === index ? { ...departure, [field]: value } : departure,
-      ),
-    }))
+    setDraft((current) => {
+      const previousDate = current.departures[index]?.departureDate
+      return {
+        ...current,
+        departures: current.departures.map((departure, row) =>
+          row === index ? { ...departure, [field]: value } : departure,
+        ),
+        startingOptions: field === 'departureDate'
+          ? current.startingOptions.map((option) => option.departureDate === previousDate
+            ? { ...option, departureDate: value, flight: null } : option)
+          : current.startingOptions,
+      }
+    })
   }
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -1195,8 +1207,9 @@ function PackageEditor({
                   required
                 />
               </FormField>
-              <div style={{ gridColumn: '1 / -1' }}>
+              <div style={{ flex: '1 1 100%', minWidth: 0 }}>
                 <StartingPointsFields options={draft.startingOptions}
+                  dates={draft.departures.map((departure) => departure.departureDate).filter(Boolean)}
                   onChange={(startingOptions) => setDraft((current) => ({ ...current, startingOptions }))} />
               </div>
               <FormField id="package-duration" label="Duration (days)" required>
@@ -1295,9 +1308,6 @@ function PackageEditor({
             </div>
           </section>
 
-          <StartingFlightsEditor options={draft.startingOptions}
-            onChange={(startingOptions) => setDraft((current) => ({ ...current, startingOptions }))} />
-
           <section aria-labelledby="package-itinerary">
             <div className="filter-panel__header">
               <h2 id="package-itinerary">Package itinerary</h2>
@@ -1308,7 +1318,14 @@ function PackageEditor({
                 <Button variant="secondary" size="sm" onClick={() => addItineraryItem('activity')}>
                   Add activity
                 </Button>
-                <Button variant="secondary" size="sm" onClick={() => addItineraryItem('flight')}>
+                <Button variant="secondary" size="sm" onClick={() => {
+                  if (draft.startingOptions.length) {
+                    setFlightChoice('')
+                    setChoosingFlight(true)
+                  } else {
+                    addItineraryItem('flight')
+                  }
+                }}>
                   Add flight
                 </Button>
               </div>
@@ -1317,7 +1334,47 @@ function PackageEditor({
               Add hotels, activities and flights in the order they should appear to travelers.
               Use the arrows to change the order.
             </p>
-            {draft.items.length === 0 ? (
+            {choosingFlight ? (
+              <div className="search-bar__fields">
+                <FormField id="flight-type" label="Flight type" required>
+                  <select className="select" id="flight-type" value={flightChoice} onChange={(event) => setFlightChoice(event.target.value)}>
+                    <option value="">Choose a flight</option>
+                    <option value="itinerary">Itinerary flight</option>
+                    {draft.startingOptions.filter((option) => !startingFlightIds.includes(option.id)).map((option) => (
+                      <option key={option.id} value={option.id}>
+                        Starting point: {option.origin ? `${countryName(option.countryCode)} · ${option.origin}` : 'Choose an airport above'}
+                        {' · '}{option.departureDate || 'Choose a departure date below'}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+                <Button variant="secondary" size="sm" disabled={!flightChoice} onClick={() => {
+                  if (flightChoice === 'itinerary') {
+                    addItineraryItem('flight')
+                  } else if (draft.startingOptions.some((option) => option.id === flightChoice)
+                    && !startingFlightIds.includes(flightChoice)) {
+                    setStartingFlightIds((ids) => [...ids, flightChoice])
+                  }
+                  setChoosingFlight(false)
+                  setFlightChoice('')
+                }}>Continue</Button>
+                <Button variant="ghost" size="sm" onClick={() => setChoosingFlight(false)}>Cancel</Button>
+              </div>
+            ) : null}
+            {draft.startingOptions.map((option, index) => startingFlightIds.includes(option.id) ? (
+              <div key={option.id}>
+                <StartingFlightEditor key={`${option.id}-${option.origin}-${option.departureDate}`}
+                  option={option} index={index} onChange={(next) => setDraft((current) => ({
+                    ...current, startingOptions: current.startingOptions.map((item) => item.id === option.id ? next : item),
+                  }))} />
+                <Button variant="ghost" size="sm" onClick={() => {
+                  setStartingFlightIds((ids) => ids.filter((id) => id !== option.id))
+                  setDraft((current) => ({ ...current, startingOptions: current.startingOptions.map((item) =>
+                    item.id === option.id ? { ...item, flight: null } : item) }))
+                }}>Remove starting flight {index + 1}</Button>
+              </div>
+            ) : null)}
+            {draft.items.length === 0 && !draft.startingOptions.some((option) => startingFlightIds.includes(option.id)) ? (
               <p className="field__hint">No itinerary items added yet.</p>
             ) : null}
             {draft.items.map((item, index) => {
@@ -1770,16 +1827,6 @@ function PackageEditor({
           <section aria-labelledby="package-departures">
             <div className="filter-panel__header">
               <h2 id="package-departures">Departure dates and capacity</h2>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setDraft((current) => ({
-                  ...current,
-                  departures: [...current.departures, { departureDate: '', capacity: '' }],
-                }))}
-              >
-                Add departure
-              </Button>
             </div>
             {draft.departures.map((departure, index) => (
               <div className="search-bar__fields" key={`departure-${index}`}>
@@ -1815,7 +1862,7 @@ function PackageEditor({
                     required
                   />
                 </FormField> : null}
-                <Button
+                {draft.departures.length > 1 ? <Button
                   variant="ghost"
                   size="sm"
                   aria-label={`Remove departure ${index + 1}`}
@@ -1827,7 +1874,7 @@ function PackageEditor({
                   }
                 >
                   Remove
-                </Button>
+                </Button> : null}
               </div>
             ))}
             <StartingCapacitiesEditor options={draft.startingOptions}
