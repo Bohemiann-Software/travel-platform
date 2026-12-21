@@ -296,6 +296,43 @@ describe('PackageListPage', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
+  it('recognises Denver, Moscow, and Cape Town in country chips and country filtering', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse([
+          packageItem({ id: 1, title: 'Bohemia Week', destination: 'Denver' }),
+          packageItem({ id: 2, title: 'Escape', destination: 'Moscow' }),
+          packageItem({ id: 3, title: 'New Start', destination: 'Cape Town' }),
+          packageItem({ id: 4, title: 'Aloha', destination: 'Paris' }),
+          packageItem({ id: 5, title: 'Tejo', destination: 'lisbon' }),
+        ]),
+      ),
+    )
+    renderPage()
+    await screen.findByText('Bohemia Week')
+
+    const chips = screen.getByRole('group', { name: 'Countries' })
+    expect(within(chips).getByRole('button', { name: 'United States' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'Russia' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'South Africa' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'France' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'Portugal' })).toBeInTheDocument()
+
+    await user.type(screen.getByRole('combobox', { name: 'Country' }), 'US')
+    expect(screen.getByText('Bohemia Week')).toBeInTheDocument()
+    expect(screen.queryByText('Aloha')).not.toBeInTheDocument()
+
+    await user.click(within(chips).getByRole('button', { name: 'Russia' }))
+    expect(screen.getByText('Escape')).toBeInTheDocument()
+    expect(screen.queryByText('Bohemia Week')).not.toBeInTheDocument()
+
+    await user.click(within(chips).getByRole('button', { name: 'South Africa' }))
+    expect(screen.getByText('New Start')).toBeInTheDocument()
+    expect(screen.queryByText('Escape')).not.toBeInTheDocument()
+  })
+
   it('offers a retry when loading packages fails', async () => {
     const fetchMock = vi
       .fn()

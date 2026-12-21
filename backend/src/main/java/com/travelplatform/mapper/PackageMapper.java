@@ -90,7 +90,7 @@ public class PackageMapper {
                                 ? travelPackage.getPricePerPerson() : null)
                 .currency(travelPackage.getCurrency())
                 .originCountryCode(firstFlight == null ? null
-                        : com.travelplatform.service.AirportCountries.countryOf(firstFlight.getOrigin()).orElse(null))
+                        : com.travelplatform.service.AirportCountries.countryOfOrigin(firstFlight.getOrigin()).orElse(null))
                 .flightOrigin(firstFlight == null ? null : firstFlight.getOrigin())
                 .flightDestination(firstFlight == null ? null : firstFlight.getDestination())
                 .airline(firstFlight == null ? null : firstFlight.getAirline())

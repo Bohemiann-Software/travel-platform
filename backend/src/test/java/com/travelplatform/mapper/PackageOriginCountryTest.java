@@ -35,4 +35,19 @@ class PackageOriginCountryTest {
 
         assertThat(new PackageMapper().toResponse(travelPackage).getOriginCountryCode()).isEqualTo("TR");
     }
+
+    @Test
+    void legacyCityNameOriginResolvesToCountryCode() {
+        assertThat(AirportCountries.countryOfOrigin("Istanbul")).contains("TR");
+        assertThat(AirportCountries.countryOfOrigin("Izmir")).contains("TR");
+
+        TravelPackage travelPackage = TravelPackage.builder()
+                .id(2L)
+                .title("Bohemia Week")
+                .destination("Denver")
+                .flights(List.of(new TravelPackage.PackageFlight(1L, "Istanbul", "Denver", "TK")))
+                .build();
+
+        assertThat(new PackageMapper().toResponse(travelPackage).getOriginCountryCode()).isEqualTo("TR");
+    }
 }
