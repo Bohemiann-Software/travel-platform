@@ -14,7 +14,7 @@ import {
   SummaryRail,
 } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
-import { bookingGroup, bookingSubtitle, bookingTitle, expiredReason, formatDate, isPayable } from './booking-view'
+import { bookingGroup, bookingSubtitle, bookingTitle, expiredReason, formatDate, isPayable, reviewPath } from './booking-view'
 import { BookedPlaces } from './BookedPlaces'
 import { CancelBookingDialog } from './CancelBookingDialog'
 
@@ -63,6 +63,13 @@ export function BookingDetailPage() {
 
   const city = booking.snapshotDetails?.city
   const room = bookingSubtitle(booking)
+  const review = reviewPath(booking, openedAt.toISOString().slice(0, 10))
+  const source = booking.snapshotDetails?.source
+  const externalId = booking.snapshotDetails?.externalId
+  const hotelHref =
+    booking.itemType === 'HOTEL' && source && externalId
+      ? `/hotels/${encodeURIComponent(source)}/${encodeURIComponent(externalId)}?checkIn=${booking.serviceStartDate}&checkOut=${booking.serviceEndDate}&adults=${Math.max(1, booking.travelerCount)}`
+      : null
   const [flightOrigin, flightDestination] = (booking.snapshotDetails?.route ?? '').split(' → ')
   const startingFlight = booking.itemType === 'PACKAGE' && flightOrigin && flightDestination
     ? { origin: flightOrigin, destination: flightDestination, airline: booking.snapshotDetails?.flightName,
@@ -145,22 +152,33 @@ export function BookingDetailPage() {
             title={booking.itemType === 'PACKAGE' ? 'Your package' : 'Your booking'}
             totalValue={<PriceTag amount={booking.totalAmount} currency={booking.currency} />}
             action={
-              isPayable(booking, openedAt) ? (
-                <>
-                  <Link className="btn btn--primary btn--block" to={`/checkout/${booking.id}`}>
-                    Continue to checkout
-                  </Link>
-                  <p style={{ marginTop: 'var(--space-2)' }}>
+              <div className="booking-actions">
+                {isPayable(booking, openedAt) ? (
+                  <>
+                    <Link className="btn btn--accent btn--block" to={`/checkout/${booking.id}`}>
+                      Continue to checkout
+                    </Link>
                     <Button variant="secondary" block onClick={() => setCancelOpen(true)}>
                       Cancel booking
                     </Button>
-                  </p>
-                </>
-              ) : booking.status === 'CONFIRMED' ? (
-                <Button variant="secondary" block onClick={() => setCancelOpen(true)}>
-                  Cancel booking
-                </Button>
-              ) : null
+                  </>
+                ) : null}
+                {review ? (
+                  <Link className="btn btn--accent btn--block" to={review}>
+                    Write a review
+                  </Link>
+                ) : null}
+                {hotelHref ? (
+                  <Link className="btn btn--secondary btn--block" to={hotelHref}>
+                    Open the hotel page
+                  </Link>
+                ) : null}
+                {booking.status === 'CONFIRMED' ? (
+                  <Button variant="secondary" block onClick={() => setCancelOpen(true)}>
+                    Cancel booking
+                  </Button>
+                ) : null}
+              </div>
             }
           >
             <StatusBadge domain="booking" value={booking.status} />

@@ -149,6 +149,39 @@ describe('BookingDetailPage', () => {
     expect(await screen.findByText('Booking not found with id: 7')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'My bookings' })).toHaveAttribute('href', '/bookings')
   })
+
+  it('offers a review and the hotel page in the booking card once the stay is over', async () => {
+    stubApi(() =>
+      jsonResponse(
+        booking({
+          status: 'COMPLETED',
+          hotelId: 3,
+          serviceStartDate: '2026-12-03',
+          serviceEndDate: '2026-12-05',
+          snapshotDetails: { hotelName: 'Casa do Mercado', city: 'Lisbon', source: 'MOCK', externalId: 'h-1' },
+        }),
+      ),
+    )
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: 'Write a review' })).toHaveAttribute('href', '/hotels/MOCK/h-1#reviews')
+    expect(screen.getByRole('link', { name: 'Open the hotel page' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/hotels/MOCK/h-1?checkIn=2026-12-03'),
+    )
+  })
+
+  it('does not offer a review before the stay has happened', async () => {
+    stubApi(() =>
+      jsonResponse(
+        booking({ hotelId: 3, snapshotDetails: { hotelName: 'Casa do Mercado', source: 'MOCK', externalId: 'h-1' } }),
+      ),
+    )
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: 'Open the hotel page' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Write a review' })).toBeNull()
+  })
 })
 
 /** The server's answer to "what would cancelling do?" for the dialog. */
