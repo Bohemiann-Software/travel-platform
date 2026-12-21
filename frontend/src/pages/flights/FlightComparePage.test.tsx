@@ -104,6 +104,37 @@ describe('FlightComparePage', () => {
     expect(screen.getByRole('button', { name: /Choose PC 991 · €150/ })).toBeInTheDocument()
   })
 
+  it('says what a change and a refund cost, and marks the cheapest and fastest flight', async () => {
+    const base = offer()
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(offer()))
+        .mockResolvedValueOnce(
+          jsonResponse({
+            ...cheaperSlowerOffer(),
+            conditions: { ...base.conditions!, checkedBags: 0, refundAllowed: true, refundPenalty: 40 },
+          }),
+        ),
+    )
+
+    renderPage()
+    await screen.findByText(/Option 2/)
+
+    const cells = (label: string) => {
+      const row = screen.getByRole('rowheader', { name: label }).closest('tr') as HTMLElement
+      return within(row).getAllByRole('cell')
+    }
+
+    expect(cells('Changes')[0]).toHaveTextContent('allowed · fee €50')
+    expect(cells('Refund')[0]).toHaveTextContent('not refundable')
+    expect(cells('Refund')[1]).toHaveTextContent('refundable · fee €40')
+    expect(cells('Refund')[1]).toHaveClass('is-better')
+    expect(screen.getByText('Cheapest')).toBeInTheDocument()
+    expect(screen.getByText('Fastest')).toBeInTheDocument()
+  })
+
   it('shows an error with a way back when an offer cannot be loaded', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 

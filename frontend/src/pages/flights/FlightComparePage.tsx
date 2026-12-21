@@ -6,6 +6,14 @@ import { getFlightOffer, type FlightOffer } from '../../api/flights'
 import { formatDuration, localDay, localTime, money, shortName, stopsLabel } from './flight-format'
 import { backToResultsHref, parseCompareIds, readPassengers } from './flight-search-params'
 
+/** "allowed", "allowed · free" or "allowed · fee €50": what a change or a refund costs, as far as the airline says. */
+function allowance(allowed: boolean | null | undefined, penalty: number | null | undefined, currency: string, yes: string, no: string) {
+  if (allowed == null) return 'not stated'
+  if (!allowed) return no
+  if (penalty == null) return yes
+  return penalty === 0 ? `${yes} · free` : `${yes} · fee ${money(penalty, currency)}`
+}
+
 /**
  * Side-by-side comparison of up to three offers (FR-09, design screen 07).
  * The offers and the passengers travel in the URL, so the comparison can be
@@ -64,6 +72,7 @@ export function FlightComparePage() {
   const duration = offers.map((offer) => offer.totalDurationMinutes)
   const stops = offers.map((offer) => offer.stops)
   const checked = offers.map((offer) => offer.conditions?.checkedBags ?? 0)
+  const refundable = offers.map((offer) => offer.conditions?.refundAllowed === true)
 
   const lowest = (values: number[]) => Math.min(...values)
   const allSame = (values: number[]) => values.every((value) => value === values[0])
@@ -115,8 +124,14 @@ export function FlightComparePage() {
     {
       label: 'Changes',
       render: (offer) =>
-        offer.conditions?.changeAllowed == null ? 'not stated' : offer.conditions.changeAllowed ? 'allowed' : 'not allowed',
+        allowance(offer.conditions?.changeAllowed, offer.conditions?.changePenalty, offer.currency, 'allowed', 'not allowed'),
       better: () => false,
+    },
+    {
+      label: 'Refund',
+      render: (offer) =>
+        allowance(offer.conditions?.refundAllowed, offer.conditions?.refundPenalty, offer.currency, 'refundable', 'not refundable'),
+      better: (index) => refundable.some((value) => !value) && refundable[index],
     },
     {
       label: 'Fare per passenger',
@@ -138,15 +153,24 @@ export function FlightComparePage() {
         ) : null}
       </p>
 
-      <div className="table-wrap">
-        <table className="table">
+      <div className="compare-wrap">
+        <table className="compare-table">
           <caption className="visually-hidden">Comparison of the chosen flights</caption>
           <thead>
             <tr>
-              <th scope="col">Detail</th>
+              <th scope="col">
+                <span className="visually-hidden">Detail</span>
+              </th>
               {offers.map((offer, index) => (
-                <th key={offer.offerId} scope="col">
-                  Option {index + 1} · {shortName(offer)}
+                <th key={offer.offerId} scope="col" className="compare-head">
+                  <span className="compare-head__badges">
+                    {!allSame(price) && price[index] === lowest(price) ? <Badge tone="success">Cheapest</Badge> : null}
+                    {!allSame(duration) && duration[index] === lowest(duration) ? <Badge tone="info">Fastest</Badge> : null}
+                  </span>
+                  <span className="compare-head__name">{offer.airlineName}</span>
+                  <span className="compare-head__meta">
+                    Option {index + 1} · {shortName(offer)}
+                  </span>
                 </th>
               ))}
             </tr>
@@ -156,35 +180,35 @@ export function FlightComparePage() {
               <tr key={row.label}>
                 <th scope="row">{row.label}</th>
                 {offers.map((offer, index) => (
-                  <td
-                    key={offer.offerId}
-                    data-label={row.label}
-                    className={row.better(index) ? 'is-better' : undefined}
-                  >
+                  <td key={offer.offerId} className={row.better(index) ? 'is-better' : undefined}>
                     {row.render(offer)}
                   </td>
                 ))}
               </tr>
             ))}
+            <tr className="compare-table__choose">
+              <th scope="row">
+                <span className="visually-hidden">Choose</span>
+              </th>
+              {offers.map((offer, index) => (
+                <td key={offer.offerId}>
+                  <Button
+                    variant={index === 0 ? 'accent' : 'secondary'}
+                    block
+                    onClick={() =>
+                      showToast(
+                        `Booking starts with the booking pages (WBS-6.2). ${shortName(offer)} is carried through.`,
+                        'info',
+                      )
+                    }
+                  >
+                    Choose {shortName(offer)} · {money(offer.pricePerPassenger, offer.currency)}
+                  </Button>
+                </td>
+              ))}
+            </tr>
           </tbody>
         </table>
-      </div>
-
-      <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)', flexWrap: 'wrap' }}>
-        {offers.map((offer, index) => (
-          <Button
-            key={offer.offerId}
-            variant={index === 0 ? 'accent' : 'secondary'}
-            onClick={() =>
-              showToast(
-                `Booking starts with the booking pages (WBS-6.2). ${shortName(offer)} is carried through.`,
-                'info',
-              )
-            }
-          >
-            Choose {shortName(offer)} · {money(offer.pricePerPassenger, offer.currency)}
-          </Button>
-        ))}
       </div>
     </>
   )
