@@ -2,6 +2,7 @@ package com.travelplatform.controller;
 
 import com.travelplatform.config.PaymentProperties;
 import com.travelplatform.dto.request.IyzicoWebhookRequest;
+import com.travelplatform.dto.request.StartPaymentsRequest;
 import com.travelplatform.dto.response.ApiResponse;
 import com.travelplatform.dto.response.PaymentResponse;
 import com.travelplatform.dto.response.PaymentStartResponse;
@@ -45,6 +46,15 @@ public class PaymentController {
             description = "Opens the gateway's checkout page for a booking waiting for payment; send the traveler to paymentPageUrl")
     public ResponseEntity<ApiResponse<PaymentStartResponse>> start(@PathVariable Long bookingId) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(paymentService.start(bookingId)));
+    }
+
+    @PostMapping("/payments")
+    @Operation(summary = "Pay several bookings at once",
+            description = "Opens one checkout page for bookings waiting for payment, for example a flight and a stay")
+    public ResponseEntity<ApiResponse<PaymentStartResponse>> startTogether(
+            @Valid @RequestBody StartPaymentsRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(paymentService.start(request.bookingIds())));
     }
 
     @GetMapping("/payments/{id}")

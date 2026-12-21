@@ -71,6 +71,24 @@ describe('MockPaymentPage', () => {
     expect(payButton()).toHaveTextContent(/Pay EUR\s*300\.00/)
   })
 
+  it('charges both parts of one checkout together', async () => {
+    const stay = { ...BOOKING, id: 8, bookingNumber: 'PRN-BED2', totalAmount: 147.48 }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ success: true, message: 'Success', data: [BOOKING, stay] }), {
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        ),
+      ),
+    )
+    renderPage('?bookingNumber=PRN-2HT6,PRN-BED2')
+
+    expect(await screen.findAllByText('To pay')).toHaveLength(2)
+    expect(payButton()).toHaveTextContent(/Pay EUR\s*447\.48/)
+  })
+
   it('shows a filled-in test card that cannot be changed and is never sent', () => {
     renderPage()
 

@@ -1,5 +1,7 @@
 package com.travelplatform.service.gateway;
 
+import java.util.List;
+import com.travelplatform.service.gateway.model.BasketItem;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.config.PaymentProperties;
@@ -60,8 +62,9 @@ class IyzicoPaymentGatewayTest {
     private CheckoutRequest request() {
         BuyerInfo buyer = new BuyerInfo("7", "Ada", "Lovelace", "74300864791", "ada@example.com",
                 "+905350000000", "Demo address 1", "Istanbul", "Turkey");
-        return new CheckoutRequest("PRN-ABC234", new BigDecimal("1500.00"), "TRY",
-                "https://example.test/api/v1/payments/iyzico/callback", "BOOKING-1", "Booking PRN-ABC234", buyer);
+        return new CheckoutRequest("PRN-ABC234", "TRY",
+                "https://example.test/api/v1/payments/iyzico/callback", "BOOKING-1",
+                List.of(new BasketItem("BOOKING-1", "Booking PRN-ABC234", new BigDecimal("1500.00"))), buyer);
     }
 
     /** Checks the iyzico headers against the exact bytes that were sent, and keeps the body. */
@@ -100,7 +103,7 @@ class IyzicoPaymentGatewayTest {
                 {"status":"success","paymentStatus":"%s","paymentId":"12345","currency":"TRY",
                  "basketId":"BOOKING-1","conversationId":"PRN-ABC234","paidPrice":10.50,"price":10.50,
                  "fraudStatus":%d,"token":"tok-1",
-                 "itemTransactions":[{"paymentTransactionId":"777"}],"signature":"%s"}
+                 "itemTransactions":[{"itemId":"BOOKING-1","paymentTransactionId":"777"}],"signature":"%s"}
                 """.formatted(paymentStatus, fraudStatus, signature);
     }
 
@@ -160,8 +163,9 @@ class IyzicoPaymentGatewayTest {
                 "+905350000000", "Çiçek Sokağı 1", "İstanbul", "Türkiye");
         respond(INITIALIZE_PATH, initializeResponse(validInitializeSignature()));
 
-        gateway.initialize(new CheckoutRequest("PRN-ABC234", new BigDecimal("1500.00"), "TRY",
-                "https://example.test/callback", "BOOKING-1", "Booking PRN-ABC234", buyer));
+        gateway.initialize(new CheckoutRequest("PRN-ABC234", "TRY",
+                "https://example.test/callback", "BOOKING-1",
+                List.of(new BasketItem("BOOKING-1", "Booking PRN-ABC234", new BigDecimal("1500.00"))), buyer));
 
         server.verify();
         assertThat(objectMapper.readTree(sentBody.get()).path("buyer").path("name").asText()).isEqualTo("Anıl");
@@ -206,7 +210,7 @@ class IyzicoPaymentGatewayTest {
         assertThat(result.paidPrice()).isEqualByComparingTo("10.50");
         assertThat(result.currency()).isEqualTo("TRY");
         assertThat(result.fraudStatus()).isEqualTo(1);
-        assertThat(result.paymentTransactionId()).isEqualTo("777");
+        assertThat(result.transactionIdsByItem()).containsEntry("BOOKING-1", "777");
         server.verify();
 
         JsonNode body = objectMapper.readTree(sentBody.get());

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { startPayment } from '../../api/payments'
+import { startPayments } from '../../api/payments'
 import { updateTrip, type TripResponse } from '../../api/trips'
 import { Badge, Button, DateInput, FormField, Input, useToast, type BadgeTone } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
@@ -11,7 +11,6 @@ import {
   confirmParts,
   hasBookedParts,
   loadBookings,
-  rememberPayChain,
   removePart,
   replaceParam,
   tripParts,
@@ -175,8 +174,7 @@ export function TripSummary({ trip, onChanged }: { trip: TripResponse; onChanged
     const ids = pending.map((part) => (part.booking as NonNullable<typeof part.booking>).id)
     setBusy(true)
     try {
-      rememberPayChain(trip.id, ids)
-      const { paymentPageUrl } = await startPayment(ids[0])
+      const { paymentPageUrl } = await startPayments(ids)
       window.location.assign(paymentPageUrl)
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'The payment could not be started.', 'error')

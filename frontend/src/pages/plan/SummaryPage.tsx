@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { cancelBooking, createBooking, listBookings, type Booking } from '../../api/bookings'
-import { startPayment } from '../../api/payments'
+import { startPayments } from '../../api/payments'
 import { useAuth } from '../../auth/auth-context'
 import { Button, EmptyState, PageHeader, useToast } from '../../components'
 import { StopsMap, type Stop } from '../../components/map/StopsMap'
@@ -11,7 +11,6 @@ import { money } from '../flights/flight-format'
 import { formatDate } from '../bookings/booking-view'
 import { readOwnPackage } from './own-package'
 import { getPackage, isLocked, newPackageId, partStatus, savePackage } from './saved-packages'
-import { rememberPayChain } from '../trips/trip-booking'
 import {
   clearPlan,
   flightBooking,
@@ -185,8 +184,7 @@ export function SummaryPage() {
         navigate(keptId ? `/my-packages/${keptId}` : '/bookings')
         return
       }
-      rememberPayChain(0, made.map((booking) => booking.id))
-      const { paymentPageUrl } = await startPayment(made[0].id)
+      const { paymentPageUrl } = await startPayments(made.map((booking) => booking.id))
       window.location.assign(paymentPageUrl)
     } catch (error) {
       showToast(
@@ -288,6 +286,9 @@ export function SummaryPage() {
           <Button block variant="secondary" disabled={busy !== null || !sameCurrency || taken === null} onClick={() => void go('later')}>
             {busy === 'later' ? 'Saving…' : 'Pay later'}
           </Button>
+          {flight && hotel ? (
+            <p className="summary-pay__note">The flight and the stay are paid together, in one payment.</p>
+          ) : null}
           <p className="summary-pay__note">
             Pay later keeps your booking in My bookings for 24 hours. If it is not paid by then, or the flight or
             stay is gone, it expires.

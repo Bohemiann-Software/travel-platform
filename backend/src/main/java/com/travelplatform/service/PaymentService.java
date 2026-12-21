@@ -18,6 +18,7 @@ import com.travelplatform.repository.UserRepository;
 import com.travelplatform.service.gateway.IyzicoSignature;
 import com.travelplatform.service.gateway.PaymentGateway;
 import com.travelplatform.service.gateway.PaymentGatewayException;
+import com.travelplatform.service.gateway.model.BasketItem;
 import com.travelplatform.service.gateway.model.CheckoutRequest;
 import com.travelplatform.service.gateway.model.CheckoutResult;
 import com.travelplatform.service.gateway.model.CheckoutSession;
@@ -27,6 +28,9 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -63,27 +67,67 @@ public class PaymentService {
     public record CallbackOutcome(String bookingNumber, String result) {
     }
 
-    /** The payment as it stands when its transaction ends. */
+    /** One payment row as it stands when its transaction ends. */
     private record Settled(Long bookingId, String bookingNumber, Long paymentId, PaymentStatus status) {
     }
 
+    public PaymentStartResponse start(Long bookingId) {
+        return start(List.of(bookingId));
+    }
+
     /**
-     * Opens a checkout page for a booking that is still waiting for payment and records a PENDING payment.
+     * Opens one checkout page for bookings that are still waiting for payment and records a PENDING payment
+     * for each, all with the same token. Nothing is opened unless every one of them can be paid.
      * Not @Transactional on purpose: no database transaction stays open while we wait for the gateway.
      * If the gateway fails nothing is saved, so a failed start leaves no trace.
-     * The amount and currency come from the stored booking, never from the request.
+     * The amounts and currency come from the stored bookings, never from the request.
      */
-    public PaymentStartResponse start(Long bookingId) {
+    public PaymentStartResponse start(List<Long> bookingIds) {
         Long userId = currentUserProvider.currentUserId();
+        Instant now = Instant.now(clock);
+        List<Booking> bookings = bookingIds.stream().distinct()
+                .map(id -> payableBooking(id, userId, now))
+                .toList();
+        Booking first = bookings.get(0);
+        if (bookings.stream().anyMatch(b -> !b.getCurrency().equals(first.getCurrency()))) {
+            throw new InvalidBookingStateException("Bookings in different currencies cannot be paid together");
+        }
+        bookings.forEach(this::requireStillAvailable);
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+
+        List<BasketItem> items = bookings.stream()
+                .map(b -> new BasketItem(String.valueOf(b.getId()), b.getBookingNumber(), b.getTotalAmount()))
+                .toList();
+        CheckoutSession session = paymentGateway.initialize(new CheckoutRequest(
+                first.getBookingNumber(), first.getCurrency(), properties.getCallbackUrl(),
+                String.valueOf(first.getId()), items, buyerInfoProvider.buyerFor(user)));
+
+        List<Payment> payments = transactionTemplate.execute(status -> bookings.stream()
+                .map(b -> paymentRepository.save(Payment.builder()
+                        .bookingId(b.getId())
+                        .gateway(paymentGateway.name())
+                        .token(session.token())
+                        .amount(b.getTotalAmount())
+                        .currency(b.getCurrency())
+                        .status(PaymentStatus.PENDING)
+                        .build()))
+                .toList());
+        return paymentMapper.toStartResponse(payments.get(0), session.paymentPageUrl());
+    }
+
+    private Booking payableBooking(Long bookingId, Long userId, Instant now) {
         // Someone else's booking looks exactly like a missing one: the caller learns nothing about it.
         Booking booking = bookingRepository.findByIdAndUserId(bookingId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + bookingId));
-
-        Instant now = Instant.now(clock);
         if (booking.getStatus() != BookingStatus.PENDING_PAYMENT || !booking.getExpiresAt().isAfter(now)) {
             throw new InvalidBookingStateException("Only bookings waiting for payment can be paid");
         }
+        return booking;
+    }
 
+    private void requireStillAvailable(Booking booking) {
         if (availabilityChecker != null && availabilityTransitioner != null) {
             Optional<String> gone = availabilityChecker.unavailableReason(booking);
             if (gone.isPresent()) {
@@ -92,44 +136,31 @@ public class PaymentService {
                         "This booking can no longer be paid: the flight is not available any more");
             }
         }
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
-
-        CheckoutSession session = paymentGateway.initialize(new CheckoutRequest(
-                booking.getBookingNumber(), booking.getTotalAmount(), booking.getCurrency(),
-                properties.getCallbackUrl(), String.valueOf(booking.getId()), booking.getBookingNumber(),
-                buyerInfoProvider.buyerFor(user)));
-
-        Payment payment = paymentRepository.save(Payment.builder()
-                .bookingId(booking.getId())
-                .gateway(paymentGateway.name())
-                .token(session.token())
-                .amount(booking.getTotalAmount())
-                .currency(booking.getCurrency())
-                .status(PaymentStatus.PENDING)
-                .build());
-        return paymentMapper.toStartResponse(payment, session.paymentPageUrl());
     }
 
     /**
      * The gateway sent the traveler's browser back with the checkout token. Safe to call any number of
      * times for the same token, also at the same moment.
-     * Step 1 settles the payment inside one transaction that holds a lock on the payment row, so a second
-     * call for the same token waits and then finds the answer already stored. Step 2 confirms the booking
-     * after that transaction has ended, in the booking's own transaction.
+     * Step 1 settles the checkout's payments inside one transaction that holds a lock on their rows, so a
+     * second call for the same token waits and then finds the answer already stored. Step 2 confirms each
+     * booking after that transaction has ended, in the booking's own transaction.
      */
     public CallbackOutcome handleCallback(String token) {
-        Settled settled = transactionTemplate.execute(status -> settle(token));
-        if (settled == null) {
+        List<Settled> settled = transactionTemplate.execute(status -> settle(token));
+        if (settled == null || settled.isEmpty()) {
             return new CallbackOutcome(null, "failed");
         }
-        String result = switch (settled.status()) {
-            case SUCCEEDED -> confirmBooking(settled);
-            case PENDING -> "pending";
-            default -> "failed";
-        };
-        return new CallbackOutcome(settled.bookingNumber(), result);
+        List<String> results = settled.stream()
+                .map(row -> switch (row.status()) {
+                    case SUCCEEDED -> confirmBooking(row);
+                    case PENDING -> "pending";
+                    default -> "failed";
+                })
+                .toList();
+        String result = results.contains("pending") ? "pending"
+                : results.contains("failed") ? "failed" : "success";
+        String numbers = settled.stream().map(Settled::bookingNumber).collect(Collectors.joining(","));
+        return new CallbackOutcome(numbers, result);
     }
 
     /** True when the webhook carries a valid iyzico V3 signature made with our secret key. */
@@ -167,61 +198,74 @@ public class PaymentService {
         return paymentMapper.toResponse(payment);
     }
 
-    /** Runs inside the transaction. Changes to the loaded payment are written when it commits. */
-    private Settled settle(String token) {
-        Payment payment = paymentRepository.findByToken(token).orElse(null);
-        if (payment == null) {
-            return null;
-        }
-        Booking booking = bookingRepository.findById(payment.getBookingId())
-                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + payment.getBookingId()));
+    /** Runs inside the transaction. Changes to the loaded payments are written when it commits. */
+    private List<Settled> settle(String token) {
+        List<Payment> payments = paymentRepository.findAllByToken(token);
+        List<Booking> bookings = payments.stream()
+                .map(p -> bookingRepository.findById(p.getBookingId())
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "Booking not found with id: " + p.getBookingId())))
+                .toList();
 
-        if (payment.getStatus() == PaymentStatus.PENDING) {
-            askGatewayAndRecord(payment, booking, token);
+        if (payments.stream().anyMatch(p -> p.getStatus() == PaymentStatus.PENDING)) {
+            askGatewayAndRecord(payments, bookings.get(0), token);
         }
-        return new Settled(booking.getId(), booking.getBookingNumber(), payment.getId(), payment.getStatus());
+        return IntStream.range(0, payments.size())
+                .mapToObj(i -> new Settled(bookings.get(i).getId(), bookings.get(i).getBookingNumber(),
+                        payments.get(i).getId(), payments.get(i).getStatus()))
+                .toList();
     }
 
-    private void askGatewayAndRecord(Payment payment, Booking booking, String token) {
+    /** One checkout has one answer, so its payments are settled together. */
+    private void askGatewayAndRecord(List<Payment> payments, Booking first, String token) {
         CheckoutResult result;
         try {
-            result = paymentGateway.retrieve(token, booking.getBookingNumber());
+            result = paymentGateway.retrieve(token, first.getBookingNumber());
         } catch (PaymentGatewayException e) {
-            // Could be a passing problem: the payment stays PENDING and the gateway can be asked again.
+            // Could be a passing problem: the payments stay PENDING and the gateway can be asked again.
             log.warn("Gateway answer for payment {} (booking {}) unavailable: {}",
-                    payment.getId(), booking.getBookingNumber(), e.getMessage());
+                    payments.get(0).getId(), first.getBookingNumber(), e.getMessage());
             return;
         }
 
         if (!result.success()) {
-            payment.setStatus(PaymentStatus.FAILED);
+            payments.forEach(p -> p.setStatus(PaymentStatus.FAILED));
             return;
         }
-        if (!matchesStoredPayment(result, payment, booking)) {
+        if (!matchesStoredPayments(result, payments, first)) {
             // Never confirm on an answer that is about something else than what we asked for.
             log.warn("Gateway answer for payment {} (booking {}) does not match the stored payment",
-                    payment.getId(), booking.getBookingNumber());
+                    payments.get(0).getId(), first.getBookingNumber());
             return;
         }
         Integer fraudStatus = result.fraudStatus();
         if (fraudStatus != null && fraudStatus == -1) {
-            payment.setStatus(PaymentStatus.FAILED);
-            payment.setFraudStatus(String.valueOf(fraudStatus));
+            payments.forEach(p -> {
+                p.setStatus(PaymentStatus.FAILED);
+                p.setFraudStatus(String.valueOf(fraudStatus));
+            });
         } else if (fraudStatus != null && fraudStatus == 1) {
-            payment.setStatus(PaymentStatus.SUCCEEDED);
-            payment.setGatewayPaymentId(result.paymentId());
-            payment.setPaymentTransactionId(result.paymentTransactionId());
-            payment.setFraudStatus(String.valueOf(fraudStatus));
-            payment.setPaidAt(Instant.now(clock));
+            Instant paidAt = Instant.now(clock);
+            payments.forEach(p -> {
+                p.setStatus(PaymentStatus.SUCCEEDED);
+                p.setGatewayPaymentId(result.paymentId());
+                p.setPaymentTransactionId(result.transactionIdsByItem().get(String.valueOf(p.getBookingId())));
+                p.setFraudStatus(String.valueOf(fraudStatus));
+                p.setPaidAt(paidAt);
+            });
         }
         // Under fraud review (0) or no fraud answer: stays PENDING until the gateway decides.
     }
 
-    private static boolean matchesStoredPayment(CheckoutResult result, Payment payment, Booking booking) {
-        return booking.getBookingNumber().equals(result.conversationId())
+    private static boolean matchesStoredPayments(CheckoutResult result, List<Payment> payments, Booking first) {
+        BigDecimal total = payments.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return first.getBookingNumber().equals(result.conversationId())
                 && result.paidPrice() != null
-                && payment.getAmount().compareTo(result.paidPrice()) == 0
-                && payment.getCurrency().equals(result.currency());
+                && total.compareTo(result.paidPrice()) == 0
+                && payments.stream().allMatch(p -> p.getCurrency().equals(result.currency()))
+                // without its own transaction id a part could never be refunded
+                && (payments.size() == 1 || payments.stream()
+                        .allMatch(p -> result.transactionIdsByItem().containsKey(String.valueOf(p.getBookingId()))));
     }
 
     /** The money is in. Confirm the booking if it is still waiting; if it cannot use the money, give it back. */

@@ -104,6 +104,28 @@ class PaymentControllerTest {
         assertThat(result.getResponse().getContentAsString()).doesNotContain("internal detail");
     }
 
+    // ---- POST /api/v1/payments ----
+
+    @Test
+    @DisplayName("POST /api/v1/payments opens one checkout for several bookings")
+    void startTogether_returns201() throws Exception {
+        when(paymentService.start(java.util.List.of(41L, 42L))).thenReturn(
+                new PaymentStartResponse(55L, PaymentStatus.PENDING, "https://pay.example.test/both"));
+
+        mockMvc.perform(post("/api/v1/payments")
+                        .contentType("application/json").content("{\"bookingIds\":[41,42]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.paymentPageUrl").value("https://pay.example.test/both"));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/payments without a booking is rejected")
+    void startTogether_empty_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/payments")
+                        .contentType("application/json").content("{\"bookingIds\":[]}"))
+                .andExpect(status().isBadRequest());
+    }
+
     // ---- GET /api/v1/payments/{id} ----
 
     @Test

@@ -1,5 +1,7 @@
 package com.travelplatform.service.gateway;
 
+import java.util.List;
+import com.travelplatform.service.gateway.model.BasketItem;
 import com.travelplatform.service.gateway.model.BuyerInfo;
 import com.travelplatform.service.gateway.model.CheckoutRequest;
 import com.travelplatform.service.gateway.model.CheckoutResult;
@@ -23,8 +25,9 @@ class MockPaymentGatewayTest {
     private CheckoutRequest request(String conversationId, String price) {
         BuyerInfo buyer = new BuyerInfo("7", "Ada", "Lovelace", "11111111111", "ada@example.com",
                 "+905350000000", "Test street 1", "Istanbul", "Turkey");
-        return new CheckoutRequest(conversationId, new BigDecimal(price), "TRY",
-                "http://localhost/callback", "BOOKING-1", "Booking PRN-ABC234", buyer);
+        return new CheckoutRequest(conversationId, "TRY",
+                "http://localhost/callback", "BOOKING-1",
+                List.of(new BasketItem("BOOKING-1", "Booking PRN-ABC234", new BigDecimal(price))), buyer);
     }
 
     @Test
@@ -65,7 +68,7 @@ class MockPaymentGatewayTest {
         assertThat(result.conversationId()).isEqualTo("PRN-ABC234");
         assertThat(result.fraudStatus()).isEqualTo(1);
         assertThat(result.paymentId()).isNotBlank();
-        assertThat(result.paymentTransactionId()).isNotBlank();
+        assertThat(result.transactionIdsByItem().values()).allSatisfy(id -> assertThat(id).isNotBlank()).hasSize(1);
     }
 
     @Test
