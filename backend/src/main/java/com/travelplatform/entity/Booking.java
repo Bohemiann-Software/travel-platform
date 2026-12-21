@@ -77,14 +77,6 @@ public class Booking extends BaseEntity {
     @Column(name = "currency", length = 3, nullable = false)
     private String currency;
 
-    /** Fare rule the provider gave for a flight: null when it did not say. Set by the server, never by the client. */
-    @Column(name = "refund_allowed")
-    private Boolean refundAllowed;
-
-    /** What the fare keeps when a flight is cancelled, in the booking currency; null when not given. */
-    @Column(name = "refund_penalty", precision = 12, scale = 2)
-    private BigDecimal refundPenalty;
-
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "snapshot_details")
     private Map<String, Object> snapshotDetails;

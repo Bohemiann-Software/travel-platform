@@ -16,7 +16,6 @@ import com.travelplatform.mapper.FlightMapper;
 import com.travelplatform.service.gateway.FlightProvider;
 import com.travelplatform.service.gateway.MockFlightProvider;
 import com.travelplatform.service.gateway.ProviderUnavailableException;
-import com.travelplatform.service.gateway.model.FlightConditions;
 import com.travelplatform.service.gateway.model.FlightOffer;
 import com.travelplatform.service.gateway.model.FlightSearchCriteria;
 import lombok.extern.slf4j.Slf4j;
@@ -145,22 +144,6 @@ public class FlightService {
                 .map(found -> mapper.toOfferResponse(found, adults + children + infants))
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "The flight offer was not found or is no longer available"));
-    }
-
-    /**
-     * The fare conditions of one offer, asked from the provider (the sample data answers when the provider is
-     * down). Empty when the offer is unknown or nobody can tell: a booking is still possible without them.
-     */
-    public Optional<FlightConditions> findConditions(String offerId) {
-        Optional<FlightOffer> offer;
-        try {
-            offer = provider.getOffer(offerId);
-        } catch (ProviderUnavailableException unavailable) {
-            log.warn("Flight provider unavailable for offer {}, trying the sample data: {}",
-                    offerId, unavailable.getMessage());
-            offer = fallbackProvider.getOffer(offerId);
-        }
-        return offer.map(FlightOffer::conditions);
     }
 
     // ------------------------------------------------------------ provider call

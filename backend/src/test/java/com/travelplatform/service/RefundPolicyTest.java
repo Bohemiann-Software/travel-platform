@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -131,15 +132,14 @@ class RefundPolicyTest {
     @Test
     @DisplayName("a fare that does not allow refunds cannot be cancelled, however far the flight is")
     void flight_refundNotAllowed_isNotCancellable() {
-        assertThat(cancellable(booking(BookingItemType.FLIGHT, LocalDate.of(2027, 2, 1)).refundAllowed(false))).isFalse();
+        assertThat(cancellable(booking(BookingItemType.FLIGHT, LocalDate.of(2027, 2, 1)).fareConditions(fare(false, null)))).isFalse();
     }
 
     @Test
     @DisplayName("a fare that allows refunds without a penalty is refunded in full")
     void flight_refundAllowedNoPenalty_isRefundedInFull() {
-        RefundDecision free = policy.assess(booking(BookingItemType.FLIGHT, FAR).refundAllowed(true)
-                .refundPenalty(BigDecimal.ZERO).build(), PAID);
-        RefundDecision unspecified = policy.assess(booking(BookingItemType.FLIGHT, FAR).refundAllowed(true).build(), PAID);
+        RefundDecision free = policy.assess(booking(BookingItemType.FLIGHT, FAR).fareConditions(fare(true, BigDecimal.ZERO)).build(), PAID);
+        RefundDecision unspecified = policy.assess(booking(BookingItemType.FLIGHT, FAR).fareConditions(fare(true, null)).build(), PAID);
 
         assertThat(free.cancellable()).isTrue();
         assertThat(free.refundAmount()).isEqualByComparingTo("1500.00");
@@ -149,8 +149,7 @@ class RefundPolicyTest {
     @Test
     @DisplayName("a fare penalty is kept: the refund is the payment minus the penalty")
     void flight_penalty_isDeducted() {
-        RefundDecision decision = policy.assess(booking(BookingItemType.FLIGHT, FAR).refundAllowed(true)
-                .refundPenalty(new BigDecimal("200.00")).build(), PAID);
+        RefundDecision decision = policy.assess(booking(BookingItemType.FLIGHT, FAR).fareConditions(fare(true, new BigDecimal("200.00"))).build(), PAID);
 
         assertThat(decision.cancellable()).isTrue();
         assertThat(decision.refundAmount()).isEqualByComparingTo("1300.00");
@@ -159,10 +158,8 @@ class RefundPolicyTest {
     @Test
     @DisplayName("a penalty as large as the payment, or larger, can be cancelled but refunds nothing")
     void flight_penaltyAtLeastThePayment_refundsNothing() {
-        RefundDecision equal = policy.assess(booking(BookingItemType.FLIGHT, FAR).refundAllowed(true)
-                .refundPenalty(new BigDecimal("1500.00")).build(), PAID);
-        RefundDecision larger = policy.assess(booking(BookingItemType.FLIGHT, FAR).refundAllowed(true)
-                .refundPenalty(new BigDecimal("2000.00")).build(), PAID);
+        RefundDecision equal = policy.assess(booking(BookingItemType.FLIGHT, FAR).fareConditions(fare(true, new BigDecimal("1500.00"))).build(), PAID);
+        RefundDecision larger = policy.assess(booking(BookingItemType.FLIGHT, FAR).fareConditions(fare(true, new BigDecimal("2000.00"))).build(), PAID);
 
         assertThat(equal.cancellable()).isTrue();
         assertThat(equal.refundAmount()).isEqualByComparingTo("0");
@@ -180,7 +177,26 @@ class RefundPolicyTest {
     @Test
     @DisplayName("an allowed fare is still cancelled up to one day before the flight, not on the day")
     void flight_refundAllowed_stillNeedsOneDay() {
-        assertThat(cancellable(booking(BookingItemType.FLIGHT, LocalDate.of(2026, 12, 21)).refundAllowed(true))).isTrue();
-        assertThat(cancellable(booking(BookingItemType.FLIGHT, LocalDate.of(2026, 12, 20)).refundAllowed(true))).isFalse();
+        assertThat(cancellable(booking(BookingItemType.FLIGHT, LocalDate.of(2026, 12, 21)).fareConditions(fare(true, null)))).isTrue();
+        assertThat(cancellable(booking(BookingItemType.FLIGHT, LocalDate.of(2026, 12, 20)).fareConditions(fare(true, null)))).isFalse();
+    }
+
+    @Test
+    @DisplayName("a penalty read back from JSON is deducted whatever number type it arrives as")
+    void flight_penaltyReadBackFromJson_isDeducted() {
+        for (Number penalty : List.of(200, 200.0, new BigDecimal("200.00"))) {
+            RefundDecision decision = policy.assess(booking(BookingItemType.FLIGHT, FAR)
+                    .fareConditions(fare(true, penalty)).build(), PAID);
+
+            assertThat(decision.refundAmount()).isEqualByComparingTo("1300.00");
+        }
+    }
+
+    /** The fare conditions as they are kept on the booking. */
+    private static Map<String, Object> fare(Boolean refundAllowed, Number refundPenalty) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("refundAllowed", refundAllowed);
+        map.put("refundPenalty", refundPenalty);
+        return map;
     }
 }

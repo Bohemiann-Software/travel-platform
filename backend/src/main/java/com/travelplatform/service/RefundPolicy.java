@@ -50,15 +50,18 @@ public class RefundPolicy {
     }
 
     private RefundDecision flight(Booking booking, BigDecimal paid) {
-        if (Boolean.FALSE.equals(booking.getRefundAllowed())) {
+        Map<String, Object> fare = booking.getFareConditions() == null ? Map.of() : booking.getFareConditions();
+        Object allowed = fare.get("refundAllowed");
+        if (Boolean.FALSE.equals(allowed)) {
             return RefundDecision.refused();
         }
         RefundDecision day = oneDayRule(booking, paid);
-        BigDecimal penalty = booking.getRefundPenalty();
-        if (!day.cancellable() || !Boolean.TRUE.equals(booking.getRefundAllowed()) || penalty == null) {
+        if (!day.cancellable() || !Boolean.TRUE.equals(allowed)
+                || !(fare.get("refundPenalty") instanceof Number penalty)) {
             return day;
         }
-        return new RefundDecision(true, paid.subtract(penalty).max(BigDecimal.ZERO));
+        // A number read back from JSON may be an Integer or a Double; the text keeps its exact value.
+        return new RefundDecision(true, paid.subtract(new BigDecimal(penalty.toString())).max(BigDecimal.ZERO));
     }
 
     /** Cancellable while today (in the service time zone) is before the day the service starts. */

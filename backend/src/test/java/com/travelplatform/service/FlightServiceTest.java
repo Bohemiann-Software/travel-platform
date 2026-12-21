@@ -341,40 +341,4 @@ class FlightServiceTest {
             return now;
         }
     }
-
-    // ---- fare conditions of one offer, for the booking ----
-
-    @Test
-    @DisplayName("findConditions returns the conditions of the offer the provider knows")
-    void findConditions_knownOffer_returnsItsConditions() {
-        FlightOffer offer = sample.get(0);
-        when(provider.getOffer(offer.offerId())).thenReturn(Optional.of(offer));
-
-        assertThat(service.findConditions(offer.offerId())).contains(offer.conditions());
-    }
-
-    @Test
-    @DisplayName("findConditions asks the sample data when the provider is down")
-    void findConditions_providerDown_usesTheSampleData() {
-        FlightOffer offer = sample.get(0);
-        when(provider.getOffer(offer.offerId())).thenThrow(new ProviderUnavailableException("down"));
-
-        assertThat(service.findConditions(offer.offerId())).contains(offer.conditions());
-    }
-
-    @Test
-    @DisplayName("findConditions is empty for an offer nobody knows")
-    void findConditions_unknownOffer_isEmpty() {
-        when(provider.getOffer("NOPE")).thenReturn(Optional.empty());
-
-        assertThat(service.findConditions("NOPE")).isEmpty();
-    }
-
-    @Test
-    @DisplayName("findConditions is empty when the provider cannot tell and the sample data does not know the offer")
-    void findConditions_providerDownAndUnknownInSamples_isEmpty() {
-        when(provider.getOffer("NOPE")).thenThrow(new ProviderUnavailableException("down"));
-
-        assertThat(service.findConditions("NOPE")).isEmpty();
-    }
 }

@@ -11,7 +11,6 @@ import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.BookingMapper;
 import com.travelplatform.repository.BookingRepository;
-import com.travelplatform.service.gateway.model.FlightConditions;
 import com.travelplatform.service.pricing.BookingPriceResolver;
 import com.travelplatform.service.pricing.Quote;
 import lombok.RequiredArgsConstructor;
@@ -46,7 +45,6 @@ public class BookingService {
     private final BookingPriceResolver bookingPriceResolver;
     private final PackageCapacityService packageCapacityService;
     private final HotelService hotelService;
-    private final FlightService flightService;
     private final FareConditionsLookup fareConditionsLookup;
 
     /**
@@ -62,7 +60,6 @@ public class BookingService {
         // The price comes from the server side, once, so a retry cannot end up with a different one.
         Quote quote = bookingPriceResolver.quote(request);
         Long hotelId = resolveHotelId(request);
-        FlightConditions fareRules = fareRulesFor(request);
         Map<String, Object> fareConditions = fareConditionsLookup.forBooking(request);
         for (int attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {
             String number = bookingNumberGenerator.next();
@@ -70,7 +67,7 @@ public class BookingService {
                 continue;
             }
             try {
-                return bookingMapper.toResponse(save(newBooking(request, hotelId, userId, number, quote, fareRules, fareConditions)));
+                return bookingMapper.toResponse(save(newBooking(request, hotelId, userId, number, quote, fareConditions)));
             } catch (DataIntegrityViolationException e) {
                 // Only a number taken in the meantime is worth a retry; any other constraint error is real.
                 if (!bookingRepository.existsByBookingNumber(number)) {
@@ -130,26 +127,8 @@ public class BookingService {
                 : bookingRepository.save(booking);
     }
 
-    /**
-     * What the provider says about refunds for a flight fare, asked once on the server so a refund never
-     * depends on what the browser claims. Null when it cannot be found: the booking is still made, and
-     * the refund then follows the one-day rule.
-     */
-    private FlightConditions fareRulesFor(CreateBookingRequest request) {
-        if (request.getItemType() != BookingItemType.FLIGHT) {
-            return null;
-        }
-        try {
-            return flightService.findConditions(request.getExternalOfferId()).orElse(null);
-        } catch (RuntimeException e) {
-            log.warn("Could not read the fare rules of offer {}: {}", request.getExternalOfferId(), e.getMessage());
-            return null;
-        }
-    }
-
     private Booking newBooking(CreateBookingRequest request, Long hotelId, Long userId, String bookingNumber,
-                               Quote quote, FlightConditions fareRules,
-                               Map<String, Object> fareConditions) {
+                               Quote quote, Map<String, Object> fareConditions) {
         Instant now = Instant.now(clock);
         return Booking.builder()
                 .bookingNumber(bookingNumber)
@@ -166,8 +145,6 @@ public class BookingService {
                 .totalAmount(quote.totalAmount())
                 .currency(quote.currency())
                 .snapshotDetails(request.getSnapshotDetails())
-                .refundAllowed(fareRules == null ? null : fareRules.refundAllowed())
-                .refundPenalty(fareRules == null ? null : fareRules.refundPenalty())
                 .fareConditions(fareConditions)
                 .expiresAt(now.plus(bookingProperties.getPaymentWindowMinutes(), ChronoUnit.MINUTES))
                 .build();

@@ -33,6 +33,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 
@@ -289,8 +291,10 @@ class RefundApiIntegrationTest {
     /** What the server stores from the provider when a flight is booked; set here the same way. */
     private void setFareRules(long bookingId, Boolean refundAllowed, BigDecimal penalty) {
         Booking booking = bookingRepository.findById(bookingId).orElseThrow();
-        booking.setRefundAllowed(refundAllowed);
-        booking.setRefundPenalty(penalty);
+        Map<String, Object> conditions = new HashMap<>();
+        conditions.put("refundAllowed", refundAllowed);
+        conditions.put("refundPenalty", penalty);
+        booking.setFareConditions(conditions);
         bookingRepository.saveAndFlush(booking);
     }
 
