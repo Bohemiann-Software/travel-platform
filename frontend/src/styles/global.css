@@ -2366,6 +2366,27 @@ img {
   border-radius: var(--radius-sm);
 }
 
+.starting-flight__selected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.starting-flight__selected p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.starting-flight__results li {
+  flex-wrap: wrap;
+}
+
+.starting-flight__results li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* booking rail */
 .booking-rail {
   background: var(--color-surface);

@@ -125,6 +125,8 @@ export function PackageDetailPage() {
     .sort((first, second) => first.departureDate.localeCompare(second.departureDate))
   const selectedOption = options.find((option) => option.key === searchParams.get('startingOption')
     && option.departureDate === searchParams.get('departure'))
+  const startingRoutes = [...new Set(options.map((option) =>
+    [option.flight.origin, option.flight.destination].filter(Boolean).join(' → ')).filter(Boolean))]
   const visiblePackage = withStartingFlight(packageItem, selectedOption?.flight ?? null)
   const itinerary = getPackageItinerary(visiblePackage)
   const stops = packageStops(itinerary)
@@ -305,6 +307,13 @@ export function PackageDetailPage() {
           <section aria-labelledby="package-included">
             <h2 id="package-included">What is included</h2>
             <ol className="package-itinerary">
+              {hasStartingOptions && !selectedOption ? (
+                <li>
+                  Starting flight · {startingRoutes.length
+                    ? `${startingRoutes.join(', ')} · Choose a departure to see your flight.`
+                    : `No upcoming starting flights are available${originCountry ? ' from your selected country' : ''}.`}
+                </li>
+              ) : null}
               {itinerary.map((entry) => {
                 if (entry.kind === 'flight') {
                   const { flight } = entry
@@ -317,7 +326,9 @@ export function PackageDetailPage() {
                     flight.flightId && !flight.flightNumber ? `ID ${flight.flightId}` : '',
                   ].filter(Boolean)
                   return details.length > 0 ? (
-                    <li key={`flight-${entry.displayOrder}`}>Flight {details.join(' · ')}</li>
+                    <li key={`flight-${entry.displayOrder}`}>
+                      {selectedOption && entry.displayOrder === -1 ? 'Starting flight' : 'Flight'} {details.join(' · ')}
+                    </li>
                   ) : null
                 }
                 if (entry.kind === 'hotel') {
@@ -346,7 +357,7 @@ export function PackageDetailPage() {
                 )
               })}
             </ol>
-            {itinerary.length === 0 ? (
+            {itinerary.length === 0 && !hasStartingOptions ? (
               <p className="field__hint">No included items are listed for this package.</p>
             ) : null}
           </section>

@@ -275,10 +275,12 @@ describe('PackageDetailPage', () => {
 
   it('only offers matching starting flights and books the chosen flight and price', async () => {
     const item = packageItem({
-      flights: [],
+      flights: [], flightOrigin: null, flightDestination: null, airline: null,
       startingOptions: [
         { key: 'us-key', countryCode: 'US', departureDate: '2030-01-15', capacity: 4, remainingCapacity: 3,
           pricePerPerson: 900, flight: { origin: 'JFK', destination: 'FCO', airline: 'US Air', flightNumber: 'US1' } },
+        { key: 'us-second', countryCode: 'US', departureDate: '2030-01-20', capacity: 4, remainingCapacity: 2,
+          pricePerPerson: 1200, flight: { origin: 'SFO', destination: 'FCO', airline: 'US Air', flightNumber: 'US2' } },
         { key: 'tr-key', countryCode: 'TR', departureDate: '2030-01-15', capacity: 8, remainingCapacity: 7,
           pricePerPerson: 400, flight: { origin: 'IST', destination: 'FCO', airline: 'TR Air', flightNumber: 'TR1' } },
       ],
@@ -297,9 +299,22 @@ describe('PackageDetailPage', () => {
     const user = userEvent.setup()
     renderPage('/packages/12', true, 'US')
 
+    await screen.findByRole('radio', { name: /2030-01-15 · JFK to FCO/ })
+    const included = within(screen.getByRole('region', { name: 'What is included' }))
+    let rows = included.getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('Starting flight · JFK → FCO, SFO → FCO · Choose a departure')
+    expect(rows[1]).toHaveTextContent('Hotel del Corso')
+    expect(rows[2]).toHaveTextContent('Food walk')
+    expect(within(rows[0]).queryByText(/IST → FCO/)).not.toBeInTheDocument()
     await user.click(await screen.findByRole('radio', { name: /2030-01-15 · JFK to FCO/ }))
     expect(screen.queryByRole('radio', { name: /IST to FCO/ })).not.toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'What is included' })).getByText(/JFK → FCO/)).toBeInTheDocument()
+    rows = included.getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('Starting flight JFK → FCO · US Air · US1')
+    expect(rows[1]).toHaveTextContent('Hotel del Corso')
+    expect(rows[2]).toHaveTextContent('Food walk')
+    await user.click(screen.getByRole('radio', { name: /2030-01-20 · SFO to FCO/ }))
+    expect(included.getAllByRole('listitem')[0]).toHaveTextContent('Starting flight SFO → FCO · US Air · US2')
+    await user.click(screen.getByRole('radio', { name: /2030-01-15 · JFK to FCO/ }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Book this package' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Book this package' }))
 
@@ -319,6 +334,9 @@ describe('PackageDetailPage', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(item)))
     renderPage('/packages/12?departure=2030-01-15&startingOption=tr-key', false, 'US')
     expect(await screen.findByText('No upcoming starting flights are available from your selected country.')).toBeInTheDocument()
+    const included = within(screen.getByRole('region', { name: 'What is included' }))
+    expect(included.getAllByRole('listitem')[0]).toHaveTextContent('Starting flight · No upcoming starting flights')
+    expect(included.queryByText(/Starting flight.*IST/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Book this package' })).toBeDisabled()
   })
 

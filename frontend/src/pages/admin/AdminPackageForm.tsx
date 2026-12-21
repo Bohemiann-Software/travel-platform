@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { adminApi, type Activity } from '../../api/admin'
+import { adminApi } from '../../api/admin'
 import { RouteMap } from '../../components/map/RouteMap'
 import { PictureUpload } from './PictureUpload'
 import {
@@ -77,8 +77,7 @@ interface HotelDraft {
 
 interface ActivityDraft {
   activityId: string
-  /** The activity is written here and added to the catalogue when the package is saved. */
-  isNew: boolean
+  original: { name: string; city: string; durationMinutes: string; price: string; currency: string } | null
   city: string
   durationMinutes: string
   price: string
@@ -152,8 +151,6 @@ interface FlightSearchState {
   error: string | null
   results: FlightSearchResult | null
 }
-
-const NEW_ACTIVITY = 'new'
 
 function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
   const startingPointIds = new Map<string, string>()
@@ -234,20 +231,28 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
               photoUrls: (entry.hotel.photoUrls ?? []).join('\n'),
             }
           }
+          const activity = entry.activity
+          const original = {
+            name: activity.name ?? '',
+            city: activity.city ?? '',
+            durationMinutes: activity.durationMinutes?.toString() ?? '',
+            price: activity.price?.toString() ?? '',
+            currency: activity.currency ?? packageItem.currency,
+          }
           return {
             kind: entry.kind,
-            activityId: entry.activity.activityId.toString(),
-            isNew: false,
-            city: '',
-            durationMinutes: '',
-            price: '',
+            activityId: activity.activityId.toString(),
+            original,
+            city: original.city,
+            durationMinutes: original.durationMinutes,
+            price: original.price,
             dayNumber: entry.activity.dayNumber.toString(),
             latitude: entry.activity.latitude?.toString() ?? '',
             longitude: entry.activity.longitude?.toString() ?? '',
             startTime: entry.activity.startTime?.slice(0, 5) ?? '',
             description: entry.activity.description ?? '',
             photoUrls: (entry.activity.photoUrls ?? []).join('\n'),
-            name: entry.activity.name ?? '',
+            name: original.name,
           }
         })
       : [],
@@ -448,9 +453,9 @@ function placeProblem(item: { latitude: string; longitude: string }): string | n
 function previewOf(draft: PackageDraft): PackageResponse {
   const request = buildPackageRequest(draft)
   const names = new Map<string, string>()
-  for (const item of draft.items) {
+  for (const [index, item] of draft.items.entries()) {
     if (item.kind === 'hotel') names.set(`h${item.hotelId}`, item.hotelName)
-    if (item.kind === 'activity') names.set(`a${item.isNew ? -(draft.items.indexOf(item) + 1) : item.activityId}`, item.name)
+    if (item.kind === 'activity') names.set(`a${activityNeedsCreation(item) ? -(index + 1) : item.activityId}`, item.name)
   }
   return {
     id: 0,
@@ -472,9 +477,14 @@ function previewOf(draft: PackageDraft): PackageResponse {
   }
 }
 
-/** The id of the activity of a row: the chosen one, the one just created, or (for the preview only) a stand-in. */
+function activityNeedsCreation(item: ActivityDraft): boolean {
+  return !item.original || (['name', 'city', 'durationMinutes', 'price'] as const)
+    .some((field) => item[field] !== item.original?.[field])
+}
+
+/** The id of the activity of a row: the saved one, the one just created, or a preview stand-in. */
 function activityIdOf(item: ActivityDraft, index: number, created: Map<number, number>): number {
-  if (!item.isNew) return Number(item.activityId)
+  if (!activityNeedsCreation(item)) return Number(item.activityId)
   return created.get(index) ?? -(index + 1)
 }
 
@@ -630,13 +640,6 @@ function PackageEditor({
   const [formError, setFormError] = useState<string | null>(null)
   const [hotelSearches, setHotelSearches] = useState<Record<number, HotelSearchState>>({})
   const [flightSearches, setFlightSearches] = useState<Record<number, FlightSearchState>>({})
-  // the catalogue is only fetched once the package has an activity to choose
-  const hasActivity = draft.items.some((item) => item.kind === 'activity')
-  const activityCatalog = useAsync(
-    () => adminApi.activities(0).catch(() => ({ items: [] as Activity[], totalPages: 0 })),
-    [],
-    { enabled: hasActivity },
-  )
   const { showToast } = useToast()
   const isEditing = packageId !== null
 
@@ -727,20 +730,6 @@ function PackageEditor({
     }))
   }
 
-  const chooseActivity = (index: number, value: string) => {
-    const known = (activityCatalog.data?.items ?? []).find((activity) => String(activity.id) === value)
-    setDraft((current) => ({
-      ...current,
-      items: current.items.map((item, row) =>
-        row === index && item.kind === 'activity'
-          ? value === NEW_ACTIVITY
-            ? { ...item, isNew: true, activityId: '', name: '' , city: item.city || current.destination }
-            : { ...item, isNew: false, activityId: value, name: known?.name ?? '', description: item.description || (known?.description ?? '') }
-          : item,
-      ),
-    }))
-  }
-
   const setActivityField = (index: number, field: keyof ActivityDraft, value: string) => {
     setDraft((current) => ({
       ...current,
@@ -797,8 +786,8 @@ function PackageEditor({
             : {
                 kind,
                 activityId: '',
-                isNew: false,
-                city: '',
+                original: null,
+                city: current.destination,
                 durationMinutes: '120',
                 price: '0',
                 dayNumber: '',
@@ -1142,14 +1131,14 @@ function PackageEditor({
       // an activity written in this form is added to the catalogue first, then the package uses its id
       const created = new Map<number, number>()
       for (const [index, item] of draft.items.entries()) {
-        if (item.kind === 'activity' && item.isNew) {
+        if (item.kind === 'activity' && activityNeedsCreation(item)) {
           const saved = await adminApi.createActivity({
             name: item.name.trim(),
             city: item.city.trim(),
             description: optionalText(item.description),
             durationMinutes: Number(item.durationMinutes),
             price: Number(item.price || 0),
-            currency: draft.currency,
+            currency: item.original?.currency ?? draft.currency,
           })
           created.set(index, saved.id)
         }
@@ -1669,73 +1658,47 @@ function PackageEditor({
                       </>
                     ) : (
                       <div className="package-itinerary__paired-fields">
-                        <FormField
-                          id={`activity-id-${itemNumber - 1}`}
-                          label={`Activity ${itemNumber}`}
-                          hint="Choose one that exists, or write a new one here."
-                          required
-                        >
-                          <select
-                            id={`activity-id-${itemNumber - 1}`}
-                            className="select"
-                            value={item.isNew ? NEW_ACTIVITY : item.activityId}
-                            onChange={(event) => chooseActivity(index, event.target.value)}
-                            required
-                          >
-                            <option value="">Choose an activity</option>
-                            <option value={NEW_ACTIVITY}>New activity…</option>
-                            {item.activityId && !(activityCatalog.data?.items ?? []).some((activity) => String(activity.id) === item.activityId) ? (
-                              <option value={item.activityId}>{item.name || `Activity #${item.activityId}`}</option>
-                            ) : null}
-                            {(activityCatalog.data?.items ?? []).filter((activity) => activity.active).map((activity) => (
-                              <option key={activity.id} value={activity.id}>
-                                {activity.name} · {activity.city}
-                              </option>
-                            ))}
-                          </select>
+                        <FormField id={`activity-name-${itemNumber - 1}`} label={`Activity name ${itemNumber}`} required={activityNeedsCreation(item)}>
+                          <Input
+                            id={`activity-name-${itemNumber - 1}`}
+                            maxLength={150}
+                            value={item.name}
+                            onChange={(event) => setActivityField(index, 'name', event.target.value)}
+                            required={activityNeedsCreation(item)}
+                          />
                         </FormField>
-                        {item.isNew ? (
-                          <>
-                            <FormField id={`activity-name-${itemNumber - 1}`} label={`Activity name ${itemNumber}`} required>
-                              <Input
-                                id={`activity-name-${itemNumber - 1}`}
-                                maxLength={150}
-                                value={item.name}
-                                onChange={(event) => setActivityField(index, 'name', event.target.value)}
-                                required
-                              />
-                            </FormField>
-                            <FormField id={`activity-city-${itemNumber - 1}`} label={`Activity city ${itemNumber}`} required>
-                              <Input
-                                id={`activity-city-${itemNumber - 1}`}
-                                value={item.city}
-                                onChange={(event) => setActivityField(index, 'city', event.target.value)}
-                                required
-                              />
-                            </FormField>
-                            <FormField id={`activity-duration-${itemNumber - 1}`} label={`Duration in minutes ${itemNumber}`} required>
-                              <Input
-                                id={`activity-duration-${itemNumber - 1}`}
-                                type="number"
-                                min="1"
-                                step="1"
-                                value={item.durationMinutes}
-                                onChange={(event) => setActivityField(index, 'durationMinutes', event.target.value)}
-                                required
-                              />
-                            </FormField>
-                            <FormField id={`activity-price-${itemNumber - 1}`} label={`Price of the activity ${itemNumber}`} hint={`In ${draft.currency}. Use 0 when it is in the package price.`}>
-                              <Input
-                                id={`activity-price-${itemNumber - 1}`}
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                value={item.price}
-                                onChange={(event) => setActivityField(index, 'price', event.target.value)}
-                              />
-                            </FormField>
-                          </>
-                        ) : null}
+                        <FormField id={`activity-city-${itemNumber - 1}`} label={`Activity city ${itemNumber}`} required={activityNeedsCreation(item)}>
+                          <Input
+                            id={`activity-city-${itemNumber - 1}`}
+                            value={item.city}
+                            onChange={(event) => setActivityField(index, 'city', event.target.value)}
+                            required={activityNeedsCreation(item)}
+                          />
+                        </FormField>
+                        <FormField id={`activity-duration-${itemNumber - 1}`} label={`Duration in minutes ${itemNumber}`} required={activityNeedsCreation(item)}>
+                          <Input
+                            id={`activity-duration-${itemNumber - 1}`}
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={item.durationMinutes}
+                            onChange={(event) => setActivityField(index, 'durationMinutes', event.target.value)}
+                            required={activityNeedsCreation(item)}
+                          />
+                        </FormField>
+                        <FormField id={`activity-price-${itemNumber - 1}`} label={`Price of the activity ${itemNumber}`} hint={`In ${item.original?.currency ?? draft.currency}. Use 0 when it is in the package price.`}>
+                          <Input
+                            id={`activity-price-${itemNumber - 1}`}
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={item.price}
+                            onChange={(event) => setActivityField(index, 'price', event.target.value)}
+                          />
+                        </FormField>
+                        {item.original ? <p className="field__hint">
+                          Changing these details creates a separate activity without changing other packages.
+                        </p> : null}
                         <FormField
                           id={`activity-day-${itemNumber - 1}`}
                           label={`Day number ${itemNumber}`}
