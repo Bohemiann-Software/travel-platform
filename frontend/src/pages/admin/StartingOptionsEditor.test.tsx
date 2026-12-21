@@ -3,14 +3,19 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
-  StartingCapacitiesEditor, StartingFlightsEditor, StartingPointsFields, type StartingOptionDraft,
+  StartingCapacitiesEditor, StartingFlightEditor, StartingPointsFields, type StartingOptionDraft,
 } from './StartingOptionsEditor'
 
 function Editor() {
   const [options, setOptions] = useState<StartingOptionDraft[]>([])
   return <>
-    <StartingPointsFields options={options} onChange={setOptions} />
-    <StartingFlightsEditor options={options} onChange={setOptions} />
+    <StartingPointsFields options={options} dates={['2030-01-15', '2030-01-20']} onChange={setOptions} />
+    <section aria-label="Flight editor">
+      {options.map((option, index) => (
+        <StartingFlightEditor key={`${option.id}-${option.origin}-${option.departureDate}`} option={option} index={index}
+          onChange={(next) => setOptions((current) => current.map((item) => item.id === option.id ? next : item))} />
+      ))}
+    </section>
     <StartingCapacitiesEditor options={options} dates={['2030-01-15', '2030-01-20']} currency="EUR" onChange={setOptions} />
   </>
 }
@@ -48,7 +53,7 @@ it('uses the selected country and airport as the flight origin and sets capacity
   await user.type(screen.getByLabelText(/Price per person 1/), '900')
   await user.type(screen.getByLabelText(/Maximum travelers 1/), '4')
 
-  const flights = screen.getByRole('region', { name: 'Starting flights' })
+  const flights = screen.getByRole('region', { name: 'Flight editor' })
   expect(within(flights).getByText(/From: United States · JFK/)).toBeInTheDocument()
   expect(within(flights).queryByLabelText(/Starting airport/)).not.toBeInTheDocument()
   await user.type(within(flights).getByLabelText(/Arrival airport 1/), 'IST')

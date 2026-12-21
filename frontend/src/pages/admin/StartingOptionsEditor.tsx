@@ -62,16 +62,16 @@ function PointFields({ point, index, options, onChange }: EditorProps & {
     option.pointId === point.pointId ? { ...option, origin, flight: null } : option))
 
   return (
-    <div className="search-bar__fields">
+    <div className="starting-point-fields">
       <FormField id={`point-country-${point.pointId}`} label={`Starting country ${index + 1}`} required>
-        <select id={`point-country-${point.pointId}`} value={point.countryCode} required
+        <select className="select" id={`point-country-${point.pointId}`} value={point.countryCode} required
           onChange={(event) => changeCountry(event.target.value)}>
           <option value="">Choose a country</option>
           {originCountries([]).map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
         </select>
       </FormField>
       <FormField id={`point-airport-${point.pointId}`} label={`Starting airport ${index + 1}`} required>
-        <select id={`point-airport-${point.pointId}`} value={point.origin} required
+        <select className="select" id={`point-airport-${point.pointId}`} value={point.origin} required
           disabled={!point.countryCode || loading} onChange={(event) => changeAirport(event.target.value)}>
           <option value="">{loading ? 'Loading airports…' : 'Choose an airport'}</option>
           {point.origin && !airports.some((airport) => airport.code === point.origin) ? (
@@ -82,19 +82,19 @@ function PointFields({ point, index, options, onChange }: EditorProps & {
           ))}
         </select>
       </FormField>
-      {error ? <p className="field__error" role="alert">{error}</p> : null}
-      {!loading && point.countryCode && !airports.length && !error ? (
-        <p className="field__hint">No airports are available for this country.</p>
-      ) : null}
       <Button variant="ghost" size="sm" onClick={() =>
         onChange(options.filter((option) => option.pointId !== point.pointId))}>
         Remove starting point {index + 1}
       </Button>
+      {error ? <p className="field__error starting-point-fields__message" role="alert">{error}</p> : null}
+      {!loading && point.countryCode && !airports.length && !error ? (
+        <p className="field__hint starting-point-fields__message">No airports are available for this country.</p>
+      ) : null}
     </div>
   )
 }
 
-export function StartingPointsFields({ options, onChange }: EditorProps) {
+export function StartingPointsFields({ options, dates, onChange }: EditorProps & { dates: string[] }) {
   const points = pointsOf(options)
   return (
     <section aria-labelledby="starting-points">
@@ -103,7 +103,7 @@ export function StartingPointsFields({ options, onChange }: EditorProps) {
         <Button variant="secondary" size="sm" onClick={() => {
           const pointId = crypto.randomUUID()
           onChange([...options, { id: crypto.randomUUID(), pointId, countryCode: '', origin: '',
-            departureDate: '', capacity: '', price: '', flight: null }])
+            departureDate: dates.length === 1 ? dates[0] : '', capacity: '', price: '', flight: null }])
         }}>Add starting point</Button>
       </div>
       {points.map((point, index) => (
@@ -114,7 +114,7 @@ export function StartingPointsFields({ options, onChange }: EditorProps) {
   )
 }
 
-function FlightEditor({ option, index, onChange }: {
+export function StartingFlightEditor({ option, index, onChange }: {
   option: StartingOptionDraft
   index: number
   onChange: (option: StartingOptionDraft) => void
@@ -200,20 +200,6 @@ function FlightEditor({ option, index, onChange }: {
   )
 }
 
-export function StartingFlightsEditor({ options, onChange }: EditorProps) {
-  if (!options.length) return null
-  return (
-    <section aria-labelledby="starting-flights">
-      <h2 id="starting-flights">Starting flights</h2>
-      <p className="field__hint">Choose one flight per starting point and departure date. Other itinerary flights are separate.</p>
-      {options.map((option, index) => (
-        <FlightEditor key={`${option.id}-${option.origin}-${option.departureDate}`} option={option} index={index}
-          onChange={(next) => onChange(options.map((item) => item.id === option.id ? next : item))} />
-      ))}
-    </section>
-  )
-}
-
 export function StartingCapacitiesEditor({ options, dates, currency, onChange }: EditorProps & {
   dates: string[]
   currency: string
@@ -251,12 +237,12 @@ export function StartingCapacitiesEditor({ options, dates, currency, onChange }:
           ) : null}
         </div>
       ))}
-      {pointsOf(options).map((point, index) => (
+      {dates.length > 1 ? pointsOf(options).map((point, index) => (
         <Button key={point.pointId} variant="secondary" size="sm" onClick={() => onChange([...options, {
           id: crypto.randomUUID(), pointId: point.pointId, countryCode: point.countryCode, origin: point.origin,
           departureDate: '', capacity: '', price: '', flight: null,
         }])}>Add date for starting point {index + 1}</Button>
-      ))}
+      )) : null}
       <p className="field__hint">
         Packages with future legacy bookings cannot switch to starting points.
         A starting flight with future bookings cannot be changed or removed.

@@ -2253,6 +2253,38 @@ img {
   padding-left: var(--space-2);
 }
 
+.starting-point-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.starting-point-fields > .field {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.starting-point-fields select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.starting-point-fields__message {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 639px) {
+  .starting-point-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .starting-point-fields > .btn {
+    justify-self: start;
+  }
+}
+
 .package-itinerary__add,
 .package-itinerary__actions {
   display: flex;
