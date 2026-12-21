@@ -29,6 +29,7 @@ public class BookingResponse {
     private BigDecimal totalAmount;
     private String currency;
     private Map<String, Object> snapshotDetails;
+    private Map<String, Object> fareConditions;
     private Instant expiresAt;
     private Instant cancelledAt;
     private String statusReason;

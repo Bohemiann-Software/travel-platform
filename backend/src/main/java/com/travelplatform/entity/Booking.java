@@ -78,6 +78,11 @@ public class Booking extends BaseEntity {
     @Column(name = "snapshot_details")
     private Map<String, Object> snapshotDetails;
 
+    /** What the flight fare allows (refund, change, bags) when it was booked. Null for hotels, packages and unknown fares. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "fare_conditions")
+    private Map<String, Object> fareConditions;
+
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
