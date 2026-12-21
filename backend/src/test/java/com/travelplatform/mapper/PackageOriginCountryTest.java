@@ -14,6 +14,7 @@ class PackageOriginCountryTest {
     void knownAirportGivesTheCountryAndIsCaseInsensitive() {
         assertThat(AirportCountries.countryOf("IST")).contains("TR");
         assertThat(AirportCountries.countryOf(" ist ")).contains("TR");
+        assertThat(AirportCountries.countryOf("SVO")).contains("RU");
     }
 
     @Test

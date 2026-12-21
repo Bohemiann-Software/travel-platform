@@ -57,7 +57,7 @@ export function countryName(code: string): string {
  */
 const START_COUNTRIES = [
   'AE', 'AT', 'BE', 'BG', 'CA', 'CH', 'CZ', 'DE', 'DK', 'EG', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IN',
-  'IS', 'IT', 'JP', 'KR', 'NL', 'NO', 'PL', 'PT', 'QA', 'RO', 'RS', 'SE', 'SG', 'TH', 'TR', 'US',
+  'IS', 'IT', 'JP', 'KR', 'NL', 'NO', 'PL', 'PT', 'QA', 'RO', 'RS', 'RU', 'SE', 'SG', 'TH', 'TR', 'US',
 ]
 
 /** Every country to choose from, by name: the ones above and any country a package starts in. */
