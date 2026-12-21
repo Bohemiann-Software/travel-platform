@@ -45,6 +45,7 @@ public class BookingService {
     private final BookingPriceResolver bookingPriceResolver;
     private final PackageCapacityService packageCapacityService;
     private final HotelService hotelService;
+    private final FareConditionsLookup fareConditionsLookup;
 
     /**
      * Not @Transactional on purpose: if two requests pick the same booking number at the same moment, the
@@ -59,13 +60,14 @@ public class BookingService {
         // The price comes from the server side, once, so a retry cannot end up with a different one.
         Quote quote = bookingPriceResolver.quote(request);
         Long hotelId = resolveHotelId(request);
+        Map<String, Object> fareConditions = fareConditionsLookup.forBooking(request);
         for (int attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {
             String number = bookingNumberGenerator.next();
             if (bookingRepository.existsByBookingNumber(number)) {
                 continue;
             }
             try {
-                return bookingMapper.toResponse(save(newBooking(request, hotelId, userId, number, quote)));
+                return bookingMapper.toResponse(save(newBooking(request, hotelId, userId, number, quote, fareConditions)));
             } catch (DataIntegrityViolationException e) {
                 // Only a number taken in the meantime is worth a retry; any other constraint error is real.
                 if (!bookingRepository.existsByBookingNumber(number)) {
@@ -126,7 +128,7 @@ public class BookingService {
     }
 
     private Booking newBooking(CreateBookingRequest request, Long hotelId, Long userId, String bookingNumber,
-                               Quote quote) {
+                               Quote quote, Map<String, Object> fareConditions) {
         Instant now = Instant.now(clock);
         return Booking.builder()
                 .bookingNumber(bookingNumber)
@@ -143,6 +145,7 @@ public class BookingService {
                 .totalAmount(quote.totalAmount())
                 .currency(quote.currency())
                 .snapshotDetails(request.getSnapshotDetails())
+                .fareConditions(fareConditions)
                 .expiresAt(now.plus(bookingProperties.getPaymentWindowMinutes(), ChronoUnit.MINUTES))
                 .build();
     }
