@@ -26,14 +26,14 @@ function formatDate(iso: string): string {
   const date = new Date(iso)
   return Number.isNaN(date.getTime())
     ? iso
-    : date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+    : date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
 function formatDeadline(value?: string | null): string | null {
   if (!value) return null
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return null
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 }
 
 /**

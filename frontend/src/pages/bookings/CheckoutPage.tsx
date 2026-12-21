@@ -261,6 +261,13 @@ export function CheckoutPage() {
               <b>{itemName ?? booking.bookingNumber}</b>
               {booking.snapshotDetails?.city ? `, ${booking.snapshotDetails.city}` : ''}
             </p>
+            {packageBooking && booking.snapshotDetails?.route ? (
+              <p className="booking-rail__chosen">
+                Starting flight · {booking.snapshotDetails.route}
+                {booking.snapshotDetails.flightNumbers ? ` · ${booking.snapshotDetails.flightNumbers}` : ''}
+                {booking.snapshotDetails.flightDepartureAt ? ` · ${booking.snapshotDetails.flightDepartureAt.replace('T', ' ')}` : ''}
+              </p>
+            ) : null}
             {stay ? <p className="booking-rail__chosen">{stay}</p> : null}
             <p className="booking-rail__chosen">
               {formatDate(booking.serviceStartDate)} – {formatDate(booking.serviceEndDate)} ·{' '}

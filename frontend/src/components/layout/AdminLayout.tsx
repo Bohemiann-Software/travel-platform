@@ -2,17 +2,11 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/auth-context'
 import { SkipLink } from './SkipLink'
 
-/**
- * The sections of the admin rail, in the order of the design flow
- * (screens 18 to 23). "Offerings" is what the flow calls the catalogue of
- * hotels, flights and activities the agency keeps itself.
- */
 const ADMIN_LINKS = [
   { to: '/admin', label: 'Overview', end: true },
   { to: '/admin/bookings', label: 'Bookings' },
   { to: '/admin/users', label: 'Users' },
   { to: '/admin/packages', label: 'Packages' },
-  { to: '/admin/activities', label: 'Offerings' },
   { to: '/admin/reviews', label: 'Reviews' },
   { to: '/admin/slides', label: 'Slides' },
 ]
@@ -42,10 +36,10 @@ export function AdminLayout() {
       <div className="admin-rail">
         <Link className="admin-rail__brand" to="/">
           <span className="admin-rail__mark" aria-hidden="true">
-            T
+            S
           </span>
           <span>
-            TravelPlatform
+            Shahrud{' '}
             <span className="admin-rail__role">Agency admin</span>
           </span>
         </Link>

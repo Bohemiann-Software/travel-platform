@@ -239,7 +239,7 @@ function LandingFooter() {
   return (
     <footer className="landing-footer">
       <p>
-        <strong>Bohemia Travel</strong> · Student project, sample data
+        <strong>Shahrud</strong> · Student project, sample data
       </p>
       <nav aria-label="Footer">
         <Link to="/packages">Packages</Link>
@@ -289,7 +289,6 @@ export function LandingPage() {
         }))
   const [fromCountry] = useOriginCountry()
   const everything = packages.data ?? []
-  // the packages that start in the visitor's country come first; every one is kept when the choice has none
   const { items: all, none: noneFrom } = packagesFrom(everything, fromCountry)
   // the admin's pick comes first; without one the best rated package is shown
   const featured = all.find((item) => item.featured) ?? topRated(all)
@@ -305,7 +304,7 @@ export function LandingPage() {
         <LoginTile />
         {featured ? <FeaturedTile packageItem={featured} /> : null}
       </div>
-      <OriginCountryPicker packages={everything} none={noneFrom} />
+      <OriginCountryPicker packages={everything} none={noneFrom && !packages.loading && !packages.error} />
       <WhereTo packages={all} />
       {deals.length > 0 ? <PackageRow id="landing-deals" title="Packages on sale" items={deals} wide /> : null}
       {regular.length > 0 ? (

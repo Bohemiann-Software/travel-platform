@@ -74,6 +74,17 @@ export interface PackageFlight {
   displayOrder?: number
 }
 
+export interface PackageStartingOption {
+  key?: string
+  countryCode?: string | null
+  departureDate: string
+  capacity: number
+  pricePerPerson: number
+  originalPricePerPerson?: number | null
+  remainingCapacity?: number | null
+  flight: PackageFlight
+}
+
 export interface PackageResponse {
   id: number
   title: string
@@ -90,6 +101,7 @@ export interface PackageResponse {
   airline?: string | null
   flights?: PackageFlight[] | null
   departures?: PackageDeparture[] | null
+  startingOptions?: PackageStartingOption[] | null
   ourRating?: ReviewRating | null
   hotels?: PackageHotel[] | null
   activities?: PackageActivity[] | null
@@ -117,6 +129,7 @@ export interface PackageRequest {
   airline?: string | null
   flights?: PackageFlight[] | null
   departures: PackageDeparture[]
+  startingOptions?: PackageStartingOption[] | null
   hotels?: PackageHotel[] | null
   activities?: PackageActivity[] | null
   days?: PackageDay[] | null
@@ -152,6 +165,14 @@ export function getPackageFlights(
     ]
   }
   return []
+}
+
+export function withStartingFlight(packageItem: PackageResponse, flight: PackageFlight | null): PackageResponse {
+  if (!flight) return packageItem
+  return {
+    ...packageItem,
+    flights: [{ ...flight, displayOrder: -1 }, ...getPackageFlights(packageItem)],
+  }
 }
 
 export function getPackageItinerary(

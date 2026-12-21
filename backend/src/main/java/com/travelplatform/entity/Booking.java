@@ -51,6 +51,9 @@ public class Booking extends BaseEntity {
     @Column(name = "package_id")
     private Long packageId;
 
+    @Column(name = "starting_option_key", length = 36)
+    private String startingOptionKey;
+
     // TEXT: provider offer ids run to hundreds of characters and have no documented limit.
     @Column(name = "external_offer_id", columnDefinition = "TEXT")
     private String externalOfferId;
@@ -85,6 +88,11 @@ public class Booking extends BaseEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "snapshot_details")
     private Map<String, Object> snapshotDetails;
+
+    /** What the flight fare allows (refund, change, bags) when it was booked. Null for hotels, packages and unknown fares. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "fare_conditions")
+    private Map<String, Object> fareConditions;
 
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;

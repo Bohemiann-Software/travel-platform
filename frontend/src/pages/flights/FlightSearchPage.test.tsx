@@ -45,6 +45,7 @@ function renderPage(url = SEARCH_URL) {
 describe('FlightSearchPage', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    window.sessionStorage.clear()
   })
 
   afterEach(() => {
@@ -251,6 +252,29 @@ describe('FlightSearchPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Compare side by side' }))
     expect(await screen.findByText('compare page')).toBeInTheDocument()
+  })
+
+  it('keeps the flights picked for comparison when the page is opened again, and lets more be added', async () => {
+    const two = result({
+      content: [offer(), offer({ offerId: 'off_2', airlineName: 'Pegasus', airlineCode: 'PC' })],
+      totalElements: 2,
+    })
+    stubFetch(two)
+    const user = userEvent.setup()
+
+    const first = renderPage()
+    await screen.findByText('Pegasus')
+    await user.click(screen.getAllByRole('checkbox', { name: 'Compare' })[0])
+    expect(screen.getByText('1 flight to compare')).toBeInTheDocument()
+    first.unmount()
+
+    // back from the comparison: the same search, the pick is still there
+    stubFetch(two)
+    renderPage()
+    await screen.findByText('Pegasus')
+    expect(screen.getByText('1 flight to compare')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('checkbox', { name: 'Compare' })[1])
+    expect(screen.getByText('2 flights to compare')).toBeInTheDocument()
   })
 
   it('keeps the flight of a row and goes to the summary', async () => {

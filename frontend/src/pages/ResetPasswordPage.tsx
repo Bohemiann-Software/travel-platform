@@ -50,7 +50,7 @@ export function ResetPasswordPage() {
   return (
     <AuthShell
       title="Set a new password"
-      subtitle="Choose a new password for your Travel Platform account."
+      subtitle="Choose a new password for your Shahrud account."
       switchLink={{
         prompt: 'Back to',
         to: '/login',

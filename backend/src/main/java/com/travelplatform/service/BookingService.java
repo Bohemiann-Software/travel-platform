@@ -47,6 +47,7 @@ public class BookingService {
     private final PackageCapacityService packageCapacityService;
     private final HotelService hotelService;
     private final FlightService flightService;
+    private final FareConditionsLookup fareConditionsLookup;
 
     /**
      * Not @Transactional on purpose: if two requests pick the same booking number at the same moment, the
@@ -62,13 +63,14 @@ public class BookingService {
         Quote quote = bookingPriceResolver.quote(request);
         Long hotelId = resolveHotelId(request);
         FlightConditions fareRules = fareRulesFor(request);
+        Map<String, Object> fareConditions = fareConditionsLookup.forBooking(request);
         for (int attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {
             String number = bookingNumberGenerator.next();
             if (bookingRepository.existsByBookingNumber(number)) {
                 continue;
             }
             try {
-                return bookingMapper.toResponse(save(newBooking(request, hotelId, userId, number, quote, fareRules)));
+                return bookingMapper.toResponse(save(newBooking(request, hotelId, userId, number, quote, fareRules, fareConditions)));
             } catch (DataIntegrityViolationException e) {
                 // Only a number taken in the meantime is worth a retry; any other constraint error is real.
                 if (!bookingRepository.existsByBookingNumber(number)) {
@@ -146,7 +148,8 @@ public class BookingService {
     }
 
     private Booking newBooking(CreateBookingRequest request, Long hotelId, Long userId, String bookingNumber,
-                               Quote quote, FlightConditions fareRules) {
+                               Quote quote, FlightConditions fareRules,
+                               Map<String, Object> fareConditions) {
         Instant now = Instant.now(clock);
         return Booking.builder()
                 .bookingNumber(bookingNumber)
@@ -154,6 +157,7 @@ public class BookingService {
                 .itemType(request.getItemType())
                 .hotelId(hotelId)
                 .packageId(request.getPackageId())
+                .startingOptionKey(request.getStartingOptionKey())
                 .externalOfferId(request.getExternalOfferId())
                 .status(BookingStatus.PENDING_PAYMENT)
                 .travelerCount(request.getTravelerCount().shortValue())
@@ -164,6 +168,7 @@ public class BookingService {
                 .snapshotDetails(request.getSnapshotDetails())
                 .refundAllowed(fareRules == null ? null : fareRules.refundAllowed())
                 .refundPenalty(fareRules == null ? null : fareRules.refundPenalty())
+                .fareConditions(fareConditions)
                 .expiresAt(now.plus(bookingProperties.getPaymentWindowMinutes(), ChronoUnit.MINUTES))
                 .build();
     }
@@ -241,6 +246,9 @@ public class BookingService {
 
     /** Flight needs an external offer; hotel needs a hotel id or an external offer; package needs a package id. */
     private void validateItemFields(CreateBookingRequest request) {
+        if (request.getItemType() != BookingItemType.PACKAGE && request.getStartingOptionKey() != null) {
+            throw new BadRequestException("A starting option is only valid for a package booking");
+        }
         boolean hasHotel = request.getHotelId() != null;
         boolean hasPackage = request.getPackageId() != null;
         boolean hasOffer = request.getExternalOfferId() != null && !request.getExternalOfferId().isBlank();

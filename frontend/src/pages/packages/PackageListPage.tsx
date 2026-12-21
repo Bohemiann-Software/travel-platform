@@ -18,9 +18,10 @@ import {
   getPackageItinerary,
   searchPackages,
   type PackageResponse,
+  type PackageStartingOption,
 } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
-import { originCountries, readOriginCountry, writeOriginCountry } from '../../lib/origin-country'
+import { countryName, originCountries, packagesFrom, readOriginCountry, withAvailableStartingOptions, writeOriginCountry } from '../../lib/origin-country'
 import { assetUrl } from '../../lib/assets'
 
 function packageNights(packageItem: PackageResponse): number {
@@ -31,6 +32,9 @@ function packageNights(packageItem: PackageResponse): number {
 }
 
 function packageIncludes(packageItem: PackageResponse): string {
+  const starting = packageItem.startingOptions?.length
+    ? `Starting flights from ${[...new Set(packageItem.startingOptions.map((option) => option.flight.origin).filter(Boolean))].join(', ')}`
+    : null
   const includes = getPackageItinerary(packageItem).flatMap((entry) => {
     if (entry.kind === 'flight') {
       const { flight } = entry
@@ -51,7 +55,7 @@ function packageIncludes(packageItem: PackageResponse): string {
       }`,
     ]
   })
-  return includes.length > 0 ? includes.join(' · ') : 'Package details'
+  return [starting, ...includes].filter(Boolean).join(' · ') || 'Package details'
 }
 
 type SortKey = 'recommended' | 'price-asc' | 'price-desc' | 'rating' | 'departure' | 'nights-asc' | 'nights-desc' | 'seats' | 'destination'
@@ -169,16 +173,23 @@ function filterPackages(items: PackageResponse[], filters: PackageFilters): Pack
   const minRating = number(filters.minRating)
   const travellers = number(filters.travellers)
 
-  return items.filter((item) => {
-    if (filters.from && item.originCountryCode?.toUpperCase() !== filters.from.toUpperCase()) return false
-    if (!destinationMatches(item.destination, filters.country, filters.city)) return false
-    if (maxPrice !== null && item.pricePerPerson > maxPrice) return false
+  return items.flatMap((item) => {
+    if (!destinationMatches(item.destination, filters.country, filters.city)) return []
+    if (!item.startingOptions?.length && maxPrice !== null && item.pricePerPerson > maxPrice) return []
     const nights = packageNights(item)
-    if (minNights !== null && nights < minNights) return false
-    if (maxNights !== null && nights > maxNights) return false
-    if (minRating !== null && (item.ourRating?.average ?? 0) < minRating) return false
+    if (minNights !== null && nights < minNights) return []
+    if (maxNights !== null && nights > maxNights) return []
+    if (minRating !== null && (item.ourRating?.average ?? 0) < minRating) return []
     // a departure counts when it has not left, falls in the dates asked for and has room for the party
-    if (filters.departFrom || filters.departTo || travellers !== null) {
+    if (item.startingOptions?.length) {
+      const matches = item.startingOptions.filter((option: PackageStartingOption) =>
+        option.departureDate >= today &&
+        (maxPrice === null || option.pricePerPerson <= maxPrice) &&
+        (!filters.departFrom || option.departureDate >= filters.departFrom) &&
+        (!filters.departTo || option.departureDate <= filters.departTo) &&
+        (travellers === null || (option.remainingCapacity ?? option.capacity) >= travellers))
+      return matches.length ? [withAvailableStartingOptions(item, matches)] : []
+    } else if (filters.departFrom || filters.departTo || travellers !== null) {
       const fits = (item.departures ?? []).some(
         (departure) =>
           departure.departureDate >= today &&
@@ -186,9 +197,9 @@ function filterPackages(items: PackageResponse[], filters: PackageFilters): Pack
           (!filters.departTo || departure.departureDate <= filters.departTo) &&
           (travellers === null || (departure.remainingCapacity ?? departure.capacity) >= travellers),
       )
-      if (!fits) return false
+      if (!fits) return []
     }
-    return true
+    return [item]
   })
 }
 
@@ -272,8 +283,12 @@ export function PackageListPage() {
   const destinations = (packages.data ?? []).map((item) => item.destination)
   const countries = countryOptions(destinations, '')
 
-  const shown = useMemo(
-    () => sortPackages(filterPackages(packages.data ?? [], filters), sort),
+  const { shown, noneFrom } = useMemo(
+    () => {
+      const { items, none } = packagesFrom(packages.data ?? [], filters.from)
+      return { shown: sortPackages(filterPackages(items, filters), sort),
+        noneFrom: none && filterPackages(packages.data ?? [], filters).length > 0 }
+    },
     [packages.data, filters, sort],
   )
 
@@ -341,12 +356,12 @@ export function PackageListPage() {
             <DateInput
               aria-label="Departs from"
               value={filters.departFrom}
-              onChange={(event) => changeFilter({ departFrom: event.target.value })}
+              onChange={(value) => changeFilter({ departFrom: value })}
             />
             <DateInput
               aria-label="Departs until"
               value={filters.departTo}
-              onChange={(event) => changeFilter({ departTo: event.target.value })}
+              onChange={(value) => changeFilter({ departTo: value })}
             />
           </div>
         </div>
@@ -435,6 +450,11 @@ export function PackageListPage() {
         </div>
       </div>
 
+      {noneFrom && !packages.loading && !packages.error ? (
+        <p className="origin-note" role="status">
+          No packages starting from {countryName(filters.from)} match these filters.
+        </p>
+      ) : null}
       {packages.error ? (
         <ErrorMessage message={packages.error} onRetry={packages.reload} />
       ) : packages.loading ? (

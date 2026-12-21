@@ -1,6 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setToken } from '../../api/client'
 import { AuthProvider } from '../../auth/AuthProvider'
 import { ToastProvider } from '../../components'
 import { FlightComparePage } from './FlightComparePage'
@@ -32,6 +34,11 @@ function cheaperSlowerOffer() {
   })
 }
 
+function Where() {
+  const location = useLocation()
+  return <p data-testid="where">{`${location.pathname}${location.search}`}</p>
+}
+
 function renderPage(url = URL_TWO) {
   return render(
     <MemoryRouter initialEntries={[url]}>
@@ -40,6 +47,8 @@ function renderPage(url = URL_TWO) {
           <Routes>
             <Route path="/flights/compare" element={<FlightComparePage />} />
             <Route path="/flights" element={<p>results</p>} />
+            <Route path="/checkout/:bookingId" element={<Where />} />
+            <Route path="/login" element={<Where />} />
           </Routes>
         </ToastProvider>
       </AuthProvider>
@@ -50,6 +59,7 @@ function renderPage(url = URL_TWO) {
 describe('FlightComparePage', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    setToken(null)
   })
 
   it('asks for at least two flights', async () => {
@@ -104,6 +114,37 @@ describe('FlightComparePage', () => {
     expect(screen.getByRole('button', { name: /Choose PC 991 · €150/ })).toBeInTheDocument()
   })
 
+  it('says what a change and a refund cost, and marks the cheapest and fastest flight', async () => {
+    const base = offer()
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(offer()))
+        .mockResolvedValueOnce(
+          jsonResponse({
+            ...cheaperSlowerOffer(),
+            conditions: { ...base.conditions!, checkedBags: 0, refundAllowed: true, refundPenalty: 40 },
+          }),
+        ),
+    )
+
+    renderPage()
+    await screen.findByText(/Option 2/)
+
+    const cells = (label: string) => {
+      const row = screen.getByRole('rowheader', { name: label }).closest('tr') as HTMLElement
+      return within(row).getAllByRole('cell')
+    }
+
+    expect(cells('Changes')[0]).toHaveTextContent('allowed · fee €50')
+    expect(cells('Refund')[0]).toHaveTextContent('not refundable')
+    expect(cells('Refund')[1]).toHaveTextContent('refundable · fee €40')
+    expect(cells('Refund')[1]).toHaveClass('is-better')
+    expect(screen.getByText('Cheapest')).toBeInTheDocument()
+    expect(screen.getByText('Fastest')).toBeInTheDocument()
+  })
+
   it('shows an error with a way back when an offer cannot be loaded', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 
@@ -111,5 +152,45 @@ describe('FlightComparePage', () => {
 
     expect(await screen.findByRole('link', { name: 'Back to flight results' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('sends a guest to sign in and brings them back to the comparison', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValueOnce(jsonResponse(offer())).mockResolvedValueOnce(jsonResponse(cheaperSlowerOffer())),
+    )
+
+    renderPage()
+    await userEvent.setup().click(await screen.findByRole('button', { name: /Choose PC 991/ }))
+
+    expect(await screen.findByTestId('where')).toHaveTextContent('/login?next=%2Fflights%2Fcompare')
+  })
+
+  it('books the chosen flight and goes to the payment page', async () => {
+    setToken('token')
+    const calls: { path: string; method: string; body?: string }[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+        const path = new URL(String(input)).pathname
+        calls.push({ path, method: init?.method ?? 'GET', body: init?.body as string | undefined })
+        if (path.endsWith('/auth/me')) {
+          return Promise.resolve(
+            jsonResponse({ id: 1, email: 'a@b.c', firstName: 'Ada', lastName: 'T', roles: ['ROLE_USER'] }),
+          )
+        }
+        if (path.endsWith('/bookings')) return Promise.resolve(jsonResponse({ id: 42 }))
+        return Promise.resolve(jsonResponse(path.endsWith('off_2') ? cheaperSlowerOffer() : offer()))
+      }),
+    )
+
+    renderPage()
+    await userEvent.setup().click(await screen.findByRole('button', { name: /Choose PC 991/ }))
+
+    expect(await screen.findByTestId('where')).toHaveTextContent('/checkout/42')
+    const post = calls.find((call) => call.method === 'POST')
+    await waitFor(() => expect(post).toBeDefined())
+    const body = JSON.parse(post!.body as string)
+    expect(body).toMatchObject({ itemType: 'FLIGHT', externalOfferId: 'off_2', travelerCount: 1, currency: 'EUR' })
   })
 })

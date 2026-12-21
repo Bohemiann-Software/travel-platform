@@ -31,6 +31,7 @@ public class PackageResponse {
     private String airline;
     private List<Flight> flights;
     private List<Departure> departures;
+    private List<StartingOption> startingOptions;
     private RatingResponse ourRating;
     private List<Hotel> hotels;
     private List<Activity> activities;
@@ -117,6 +118,20 @@ public class PackageResponse {
         /** Seats still free; only filled in on the detail of one package. */
         @Setter
         @JsonInclude(JsonInclude.Include.NON_NULL)
+        private Integer remainingCapacity;
+    }
+
+    @Getter
+    @Builder
+    public static class StartingOption {
+        private String key;
+        private String countryCode;
+        private LocalDate departureDate;
+        private Integer capacity;
+        private BigDecimal pricePerPerson;
+        private BigDecimal originalPricePerPerson;
+        private Flight flight;
+        @Setter
         private Integer remainingCapacity;
     }
 }

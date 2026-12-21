@@ -7,6 +7,15 @@ import { api } from './client'
 import type { BookingItemType, BookingStatus } from './types'
 
 /** What the traveller saw when booking. Every field is optional: the backend stores it as free JSON. */
+export interface FareConditions {
+  checkedBags: number
+  carryOnBags: number
+  changeAllowed: boolean | null
+  changePenalty: number | null
+  refundAllowed: boolean | null
+  refundPenalty: number | null
+}
+
 export interface BookingSnapshot {
   hotelName?: string
   packageTitle?: string
@@ -30,6 +39,9 @@ export interface BookingSnapshot {
   flightName?: string
   route?: string
   flightNumbers?: string
+  flightDepartureAt?: string
+  flightArrivalAt?: string
+  originCountryCode?: string
 }
 
 export interface Booking {
@@ -46,6 +58,8 @@ export interface Booking {
   totalAmount: number
   currency: string
   snapshotDetails: BookingSnapshot | null
+  /** What a flight fare allows when it was booked (refund, change, bags). Null for other items. */
+  fareConditions?: FareConditions | null
   expiresAt: string
   cancelledAt: string | null
   /** Why it expired: PAYMENT_TIME_EXPIRED, FLIGHT_UNAVAILABLE or HOTEL_UNAVAILABLE. */
@@ -57,6 +71,7 @@ export interface CreateBookingRequest {
   itemType: BookingItemType
   hotelId?: number | null
   packageId?: number | null
+  startingOptionKey?: string | null
   externalOfferId?: string | null
   travelerCount: number
   serviceStartDate: string

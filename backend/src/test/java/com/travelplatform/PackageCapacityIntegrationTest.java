@@ -20,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -35,6 +36,7 @@ import java.util.concurrent.CountDownLatch;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -172,6 +174,125 @@ class PackageCapacityIntegrationTest {
                 .andExpect(jsonPath("$.data.currency").value("EUR"));
     }
 
+    @Test
+    void startingOptionsHaveIndependentPricesSeatsAndServerSnapshots() throws Exception {
+        String us = UUID.randomUUID().toString();
+        String tr = UUID.randomUUID().toString();
+        packageId = savePackageWithStartingOptions(us, tr);
+
+        bookOption(us, FIRST, 2)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.totalAmount").value(1800.00))
+                .andExpect(jsonPath("$.data.currency").value("EUR"))
+                .andExpect(jsonPath("$.data.snapshotDetails.route").value("JFK → IST"))
+                .andExpect(jsonPath("$.data.snapshotDetails.originCountryCode").value("US"));
+        bookOption(us, FIRST, 1).andExpect(status().isConflict());
+        bookOption(tr, FIRST, 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.totalAmount").value(400.00))
+                .andExpect(jsonPath("$.data.snapshotDetails.route").value("IST → FCO"));
+        bookOption(tr, SECOND, 1).andExpect(status().isBadRequest());
+        book(FIRST, 1).andExpect(status().isBadRequest());
+        bookOption(UUID.randomUUID().toString(), FIRST, 1).andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/v1/packages/" + packageId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.startingOptions[?(@.key == '%s')].remainingCapacity".formatted(us)).value(0))
+                .andExpect(jsonPath("$.data.startingOptions[?(@.key == '%s')].remainingCapacity".formatted(tr)).value(2));
+    }
+
+    @Test
+    void cancellingStartingOptionBookingReleasesOnlyItsSeats() throws Exception {
+        String us = UUID.randomUUID().toString();
+        String tr = UUID.randomUUID().toString();
+        packageId = savePackageWithStartingOptions(us, tr);
+        long id = idOf(bookOption(us, FIRST, 2));
+        bookOption(tr, FIRST, 1).andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/v1/bookings/" + id + "/cancel").header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk());
+        bookOption(us, FIRST, 2).andExpect(status().isCreated());
+        bookOption(tr, FIRST, 3).andExpect(status().isConflict());
+    }
+
+    @Test
+    void simultaneousBookingsCannotOversellAStartingOption() throws Exception {
+        String us = UUID.randomUUID().toString();
+        packageId = savePackageWithStartingOptions(us, UUID.randomUUID().toString());
+        String other = tokenForNewUser();
+        CountDownLatch start = new CountDownLatch(1);
+        CompletableFuture<Integer> first = bookOptionAfter(start, token, us);
+        CompletableFuture<Integer> second = bookOptionAfter(start, other, us);
+        start.countDown();
+        assertThat(List.of(first.get(), second.get())).containsExactlyInAnyOrder(201, 409);
+    }
+
+    @Test
+    @WithMockUser(username = "starting-admin@example.com", roles = "ADMIN")
+    void adminCanCreateAndEditStartingOptionsButCannotRemoveBookedOnes() throws Exception {
+        userRepository.save(User.builder().email("starting-admin@example.com").passwordHash("!")
+                .firstName("Admin").lastName("User").build());
+        String flight = """
+                {"source":"duffel","offerId":"offer-1","origin":"JFK","destination":"IST",
+                 "airline":"Airline","flightNumber":"US1","departureAt":"%sT08:00:00"}
+                """.formatted(FIRST);
+        String body = """
+                {"title":"Starting points","destination":"Istanbul","durationDays":5,
+                 "pricePerPerson":800,"currency":"EUR",
+                 "departures":[{"departureDate":"%s","capacity":99}],
+                 "startingOptions":[{"departureDate":"%s","capacity":2,"pricePerPerson":900,"flight":%s}]}
+                """.formatted(FIRST, FIRST, flight);
+        String response = mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.startingOptions[0].countryCode").value("US"))
+                .andExpect(jsonPath("$.data.pricePerPerson").value(900))
+                .andExpect(jsonPath("$.data.departures[0].capacity").value(2))
+                .andReturn().getResponse().getContentAsString();
+        packageId = ((Number) JsonPath.read(response, "$.data.id")).longValue();
+        savedPackages.add(packageId);
+        String key = JsonPath.read(response, "$.data.startingOptions[0].key");
+        String update = """
+                {"title":"Updated","destination":"Istanbul","durationDays":5,
+                 "pricePerPerson":950,"currency":"EUR",
+                 "departures":[{"departureDate":"%s","capacity":3}],
+                 "startingOptions":[{"key":"%s","departureDate":"%s","capacity":3,
+                  "pricePerPerson":950,"flight":%s}]}
+                """.formatted(FIRST, key, FIRST, flight);
+        mockMvc.perform(put("/api/v1/packages/" + packageId).contentType(MediaType.APPLICATION_JSON).content(update))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.startingOptions[0].key").value(key))
+                .andExpect(jsonPath("$.data.startingOptions[0].pricePerPerson").value(950));
+        bookOption(key, FIRST, 1).andExpect(status().isCreated());
+
+        String removeOptions = """
+                {"title":"Updated","destination":"Istanbul","durationDays":5,"pricePerPerson":950,
+                 "currency":"EUR","departures":[{"departureDate":"%s","capacity":3}],"startingOptions":[]}
+                """.formatted(FIRST);
+        mockMvc.perform(put("/api/v1/packages/" + packageId).contentType(MediaType.APPLICATION_JSON).content(removeOptions))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/v1/packages/" + packageId).contentType(MediaType.APPLICATION_JSON)
+                        .content(update.replace("offer-1", "other-flight")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminCannotAttachAnUnknownAirportOrWrongDate() throws Exception {
+        String body = """
+                {"title":"Starting points","destination":"Istanbul","durationDays":5,
+                 "pricePerPerson":900,"currency":"EUR",
+                 "departures":[{"departureDate":"%s","capacity":2}],
+                 "startingOptions":[{"departureDate":"%s","capacity":2,"pricePerPerson":900,
+                   "flight":{"source":"duffel","offerId":"offer-1","origin":"JFK",
+                     "destination":"IST","departureAt":"%sT08:00:00"}}]}
+                """.formatted(FIRST, FIRST, SECOND);
+        mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace(SECOND.toString(), FIRST.toString()).replace("JFK", "ZZZ")))
+                .andExpect(status().isBadRequest());
+    }
+
     @RepeatedTest(5)
     @DisplayName("two people asking for the last seat at once: only one gets it")
     void lastSeat_goesToOnePersonOnly() throws Exception {
@@ -191,6 +312,17 @@ class PackageCapacityIntegrationTest {
             try {
                 start.await();
                 return book(userToken, FIRST, 1).andReturn().getResponse().getStatus();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    private CompletableFuture<Integer> bookOptionAfter(CountDownLatch start, String userToken, String key) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                start.await();
+                return bookOption(userToken, key, FIRST, 2).andReturn().getResponse().getStatus();
             } catch (Exception e) {
                 throw new IllegalStateException(e);
             }
@@ -219,6 +351,24 @@ class PackageCapacityIntegrationTest {
                 .content(body));
     }
 
+    private ResultActions bookOption(String key, LocalDate departure, int travellers) throws Exception {
+        return bookOption(token, key, departure, travellers);
+    }
+
+    private ResultActions bookOption(String userToken, String key, LocalDate departure, int travellers) throws Exception {
+        String body = """
+                {
+                  "itemType": "PACKAGE", "packageId": %d, "startingOptionKey": "%s",
+                  "travelerCount": %d, "serviceStartDate": "%s", "serviceEndDate": "%s",
+                  "totalAmount": 1.00, "currency": "TRY",
+                  "snapshotDetails": {"route": "forged"}
+                }
+                """.formatted(packageId, key, travellers, departure, departure.plusDays(4));
+        return mockMvc.perform(post("/api/v1/bookings")
+                .header(HttpHeaders.AUTHORIZATION, bearer(userToken))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
     private long idOf(ResultActions created) throws Exception {
         String json = created.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return ((Number) JsonPath.read(json, "$.data.id")).longValue();
@@ -244,6 +394,24 @@ class PackageCapacityIntegrationTest {
                 .active(active)
                 .departures(departures)
                 .build()).getId();
+        savedPackages.add(id);
+        return id;
+    }
+
+    private long savePackageWithStartingOptions(String us, String tr) {
+        LinkedHashSet<TravelPackage.PackageDeparture> departures = new LinkedHashSet<>();
+        departures.add(new TravelPackage.PackageDeparture(FIRST, 5));
+        LinkedHashSet<TravelPackage.StartingOption> options = new LinkedHashSet<>();
+        options.add(new TravelPackage.StartingOption(us, FIRST, 2, new BigDecimal("900.00"),
+                "duffel", "us-offer", "JFK", "IST", "Airline", "US1",
+                FIRST + "T08:00:00", FIRST + "T18:00:00", 600, 0));
+        options.add(new TravelPackage.StartingOption(tr, FIRST, 3, new BigDecimal("400.00"),
+                "duffel", "tr-offer", "IST", "FCO", "Airline", "TR1",
+                FIRST + "T10:00:00", FIRST + "T12:00:00", 120, 0));
+        long id = packageRepository.save(TravelPackage.builder()
+                .title("Options " + UUID.randomUUID()).destination("Rome").durationDays((short) 5)
+                .pricePerPerson(new BigDecimal("400.00")).currency("EUR").active(true)
+                .departures(departures).startingOptions(options).build()).getId();
         savedPackages.add(id);
         return id;
     }

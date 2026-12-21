@@ -99,10 +99,10 @@ function EditTripForm({ trip, onDone }: { trip: TripResponse; onDone: () => void
         />
       </FormField>
       <FormField id="trip-edit-start" label="From" required>
-        <DateInput id="trip-edit-start" value={startDate} onChange={(event) => setStartDate(event.target.value)} required />
+        <DateInput id="trip-edit-start" value={startDate} onChange={setStartDate} required />
       </FormField>
       <FormField id="trip-edit-end" label="To" required>
-        <DateInput id="trip-edit-end" value={endDate} onChange={(event) => setEndDate(event.target.value)} required />
+        <DateInput id="trip-edit-end" value={endDate} onChange={setEndDate} required />
       </FormField>
       <div className="trip-edit__actions">
         <Button type="submit" size="sm" disabled={saving}>

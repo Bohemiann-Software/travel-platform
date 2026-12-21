@@ -3,7 +3,6 @@ import { AdminPackagesPage } from './AdminPackagesPage'
 
 export { AdminPackagesPage }
 
-export { AdminActivitiesPage } from './AdminActivitiesPage'
 export { AdminBookingsPage } from './AdminBookingsPage'
 export { AdminDashboardPage } from './AdminDashboardPage'
 export { AdminReviewsPage } from './AdminReviewsPage'

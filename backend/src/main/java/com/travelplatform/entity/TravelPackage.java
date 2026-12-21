@@ -111,10 +111,14 @@ public class TravelPackage {
 
     /** What one traveller pays: the price less the discount, when there is one. */
     public java.math.BigDecimal effectivePricePerPerson() {
+        return effectivePrice(pricePerPerson);
+    }
+
+    public BigDecimal effectivePrice(BigDecimal price) {
         if (discountPercent == null || discountPercent <= 0) {
-            return pricePerPerson;
+            return price;
         }
-        return pricePerPerson
+        return price
                 .multiply(java.math.BigDecimal.valueOf(100 - discountPercent))
                 .divide(java.math.BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
     }
@@ -130,6 +134,11 @@ public class TravelPackage {
             )
     )
     private Set<PackageDeparture> departures = new LinkedHashSet<>();
+
+    @Builder.Default
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "package_starting_options", joinColumns = @JoinColumn(name = "package_id"))
+    private Set<StartingOption> startingOptions = new LinkedHashSet<>();
 
     @Builder.Default
     @ElementCollection(fetch = FetchType.LAZY)
@@ -361,5 +370,42 @@ public class TravelPackage {
         @NotNull
         @Column(name = "capacity", nullable = false)
         private Integer capacity;
+    }
+
+    @Embeddable
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @EqualsAndHashCode
+    public static class StartingOption {
+        @Column(name = "option_key", nullable = false, length = 36)
+        private String key;
+        @Column(name = "departure_date", nullable = false)
+        private LocalDate departureDate;
+        @Column(name = "capacity", nullable = false)
+        private Integer capacity;
+        @Column(name = "price_per_person", nullable = false, precision = 10, scale = 2)
+        private BigDecimal pricePerPerson;
+        @Column(name = "offer_source", nullable = false, length = 30)
+        private String source;
+        @Column(name = "offer_id", nullable = false, length = 255)
+        private String offerId;
+        @Column(name = "origin", nullable = false, length = 3)
+        private String origin;
+        @Column(name = "destination", nullable = false, length = 3)
+        private String destination;
+        @Column(name = "airline", length = 120)
+        private String airline;
+        @Column(name = "flight_number", length = 255)
+        private String flightNumber;
+        @Column(name = "departure_at", nullable = false, length = 40)
+        private String departureAt;
+        @Column(name = "arrival_at", length = 40)
+        private String arrivalAt;
+        @Column(name = "duration_minutes")
+        private Integer durationMinutes;
+        @Column(name = "stops")
+        private Integer stops;
     }
 }

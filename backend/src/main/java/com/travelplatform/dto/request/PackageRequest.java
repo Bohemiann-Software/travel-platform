@@ -70,6 +70,9 @@ public class PackageRequest {
     private List<FlightRequest> flights;
 
     @Valid
+    private List<StartingOptionRequest> startingOptions;
+
+    @Valid
     private List<HotelRequest> hotels;
 
     @Valid
@@ -222,5 +225,25 @@ public class PackageRequest {
         @NotNull
         @Min(1)
         private Integer capacity;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class StartingOptionRequest {
+        @Pattern(regexp = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+        private String key;
+        @NotNull
+        private LocalDate departureDate;
+        @NotNull
+        @Min(1)
+        private Integer capacity;
+        @NotNull
+        @DecimalMin("0.01")
+        @Digits(integer = 8, fraction = 2)
+        private BigDecimal pricePerPerson;
+        @NotNull
+        @Valid
+        private FlightRequest flight;
     }
 }

@@ -37,6 +37,9 @@ public class CreateBookingRequest {
 
     private Long packageId;
 
+    @Size(max = 36)
+    private String startingOptionKey;
+
     // The column is TEXT; this cap only keeps a request from sending an unbounded value.
     @Size(max = 4000)
     private String externalOfferId;

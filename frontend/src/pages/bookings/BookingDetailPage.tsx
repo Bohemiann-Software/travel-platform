@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getBooking } from '../../api/bookings'
-import { getPackageById } from '../../api/packages'
+import { getPackageById, withStartingFlight } from '../../api/packages'
 import { PackageDays } from '../packages/PackageDays'
 import { ReviewSection } from '../reviews/ReviewSection'
 import {
@@ -63,6 +63,12 @@ export function BookingDetailPage() {
 
   const city = booking.snapshotDetails?.city
   const room = bookingSubtitle(booking)
+  const [flightOrigin, flightDestination] = (booking.snapshotDetails?.route ?? '').split(' → ')
+  const startingFlight = booking.itemType === 'PACKAGE' && flightOrigin && flightDestination
+    ? { origin: flightOrigin, destination: flightDestination, airline: booking.snapshotDetails?.flightName,
+      flightNumber: booking.snapshotDetails?.flightNumbers, departureAt: booking.snapshotDetails?.flightDepartureAt,
+      arrivalAt: booking.snapshotDetails?.flightArrivalAt }
+    : null
 
   return (
     <>
@@ -85,6 +91,15 @@ export function BookingDetailPage() {
               <dd>
                 {formatDate(booking.serviceStartDate)} – {formatDate(booking.serviceEndDate)}
               </dd>
+              {booking.itemType === 'PACKAGE' && booking.snapshotDetails?.route ? (
+                <>
+                  <dt>Starting flight</dt>
+                  <dd>{booking.snapshotDetails.route}
+                    {booking.snapshotDetails.flightNumbers ? ` · ${booking.snapshotDetails.flightNumbers}` : ''}
+                    {booking.snapshotDetails.flightDepartureAt ? ` · ${booking.snapshotDetails.flightDepartureAt.replace('T', ' ')}` : ''}
+                  </dd>
+                </>
+              ) : null}
               {room ? (
                 <>
                   <dt>Room</dt>
@@ -110,7 +125,7 @@ export function BookingDetailPage() {
             </dl>
           </section>
           {packageData.data ? (
-            <PackageDays pkg={packageData.data} startDate={booking.serviceStartDate} travelers={Math.max(1, booking.travelerCount)} />
+            <PackageDays pkg={withStartingFlight(packageData.data, startingFlight)} startDate={booking.serviceStartDate} travelers={Math.max(1, booking.travelerCount)} />
           ) : packageId !== null && packageData.loading ? (
             <Skeleton lines={4} height={18} />
           ) : null}

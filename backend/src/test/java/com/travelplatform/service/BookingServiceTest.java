@@ -65,6 +65,8 @@ class BookingServiceTest {
     private HotelService hotelService;
     @Mock
     private FlightService flightService;
+    @Mock
+    private FareConditionsLookup fareConditionsLookup;
 
     private BookingService bookingService;
 
@@ -74,7 +76,7 @@ class BookingServiceTest {
         bookingService = new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
                 Clock.fixed(NOW, ZoneOffset.UTC), bookingPriceResolver,
-                packageCapacityService, hotelService, flightService);
+                packageCapacityService, hotelService, flightService, fareConditionsLookup);
         // Unless a test says otherwise, the price is the one in the request.
         lenient().when(bookingPriceResolver.quote(any(CreateBookingRequest.class))).thenAnswer(inv -> {
             CreateBookingRequest request = inv.getArgument(0);
@@ -475,7 +477,7 @@ class BookingServiceTest {
         return new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
                 Clock.fixed(Instant.parse(instant), ZoneOffset.UTC), bookingPriceResolver, packageCapacityService,
-                hotelService, flightService);
+                hotelService, flightService, fareConditionsLookup);
     }
 
     @Test

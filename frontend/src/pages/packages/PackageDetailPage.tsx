@@ -17,6 +17,7 @@ import { ApiError } from '../../api/client'
 import {
   getPackageById,
   getPackageItinerary,
+  withStartingFlight,
   type PackageResponse,
 } from '../../api/packages'
 import { useAuth } from '../../auth/auth-context'
@@ -25,6 +26,7 @@ import { ReviewSection } from '../reviews/ReviewSection'
 import { StopsMap } from '../../components/map/StopsMap'
 import { packageStops, type PackageStop } from './package-stops'
 import { PackageDays } from './PackageDays'
+import { useOriginCountry } from '../../lib/origin-country'
 
 function todayInIstanbul(): string {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -64,6 +66,7 @@ export function PackageDetailPage() {
   const { showToast } = useToast()
   const navigate = useNavigate()
   const location = useLocation()
+  const [originCountry] = useOriginCountry()
   const [booking, setBooking] = useState(false)
   const id = Number(packageId)
   const validId = Number.isSafeInteger(id) && id > 0
@@ -112,33 +115,54 @@ export function PackageDetailPage() {
     )
   }
 
-  const itinerary = getPackageItinerary(packageItem)
+  const hasStartingOptions = Boolean(packageItem.startingOptions?.length)
+  const legacyMismatch = !hasStartingOptions && Boolean(originCountry)
+    && packageItem.originCountryCode?.toUpperCase() !== originCountry.toUpperCase()
+  const today = todayInIstanbul()
+  const options = (packageItem.startingOptions ?? [])
+    .filter((option) => option.departureDate > today
+      && (!originCountry || option.countryCode?.toUpperCase() === originCountry.toUpperCase()))
+    .sort((first, second) => first.departureDate.localeCompare(second.departureDate))
+  const selectedOption = options.find((option) => option.key === searchParams.get('startingOption')
+    && option.departureDate === searchParams.get('departure'))
+  const visiblePackage = withStartingFlight(packageItem, selectedOption?.flight ?? null)
+  const itinerary = getPackageItinerary(visiblePackage)
   const stops = packageStops(itinerary)
   const mapStops = stops.flatMap((stop) =>
     stop.place ? [{ id: stop.id, name: stop.name, number: stop.number, lat: stop.place.lat, lon: stop.place.lon }] : [],
   )
-  const today = todayInIstanbul()
-  const departures = (packageItem.departures ?? [])
-    .filter((departure) => departure.departureDate > today)
-    .sort((first, second) => first.departureDate.localeCompare(second.departureDate))
+  const departures = hasStartingOptions
+    ? options.map((option) => ({ ...option, optionKey: option.key, flight: option.flight }))
+    : (legacyMismatch ? [] : packageItem.departures ?? [])
+      .filter((departure) => departure.departureDate > today)
+      .sort((first, second) => first.departureDate.localeCompare(second.departureDate))
+      .map((departure) => ({ ...departure, optionKey: undefined, flight: undefined, pricePerPerson: undefined }))
   const selectedDepartureDate = searchParams.get('departure')
   const selectedDeparture = departures.find(
-    (departure) => departure.departureDate === selectedDepartureDate,
+    (departure) => departure.departureDate === selectedDepartureDate
+      && (!hasStartingOptions || departure.optionKey === selectedOption?.key),
   )
   const travelerCount = Number(travelerCountInput)
   const validTravelerCount = isPositiveInteger(travelerCount)
   const remainingCapacity = selectedDeparture?.remainingCapacity
+  const displayPrice = selectedOption?.pricePerPerson ?? (hasStartingOptions
+    ? options.reduce<number | null>((lowest, option) =>
+      lowest === null || option.pricePerPerson < lowest ? option.pricePerPerson : lowest, null)
+    : packageItem.pricePerPerson)
   const canBook =
     Boolean(selectedDeparture) &&
+    (!hasStartingOptions || Boolean(selectedOption)) &&
     remainingCapacity !== null &&
     remainingCapacity !== undefined &&
     remainingCapacity > 0 &&
     validTravelerCount &&
     travelerCount <= remainingCapacity
 
-  const updateDeparture = (departureDate: string) => {
+  const updateDeparture = (departureDate: string, optionKey?: string) => {
     const next = new URLSearchParams(searchParams)
     next.set('departure', departureDate)
+    if (optionKey) next.set('startingOption', optionKey)
+    else next.delete('startingOption')
     setSearchParams(next, { replace: true })
   }
 
@@ -162,10 +186,11 @@ export function PackageDetailPage() {
       const created = await createBooking({
         itemType: 'PACKAGE',
         packageId: packageItem.id,
+        ...(selectedOption?.key ? { startingOptionKey: selectedOption.key } : {}),
         travelerCount,
         serviceStartDate: selectedDeparture.departureDate,
         serviceEndDate: packageEndDate(selectedDeparture.departureDate, packageItem.durationDays),
-        totalAmount: packageItem.pricePerPerson * travelerCount,
+        totalAmount: (selectedOption?.pricePerPerson ?? packageItem.pricePerPerson) * travelerCount,
         currency: packageItem.currency,
         snapshotDetails: {
           packageTitle: packageItem.title,
@@ -227,21 +252,22 @@ export function PackageDetailPage() {
                         ? 'Sold out'
                         : `${departure.remainingCapacity} of ${departure.capacity} seats available`
                     const chosen = selectedDepartureDate === departure.departureDate
+                      && (!hasStartingOptions || Boolean(selectedOption && departure.optionKey === selectedOption.key))
                     const start = new Date(`${departure.departureDate}T12:00:00Z`)
                     const end = new Date(`${packageEndDate(departure.departureDate, packageItem.durationDays)}T12:00:00Z`)
                     const part = (date: Date, options: Intl.DateTimeFormatOptions) =>
                       new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(date)
                     return (
-                      <li key={departure.departureDate}>
+                      <li key={departure.optionKey ?? departure.departureDate}>
                         <label className={`dep-card${chosen ? ' dep-card--chosen' : ''}${unavailable || soldOut ? ' dep-card--off' : ''}`}>
                           <input
                             type="radio"
                             name={`package-departure-${packageItem.id}`}
                             value={departure.departureDate}
-                            aria-label={`${departure.departureDate} · ${spoken}`}
+                            aria-label={`${departure.departureDate}${departure.flight ? ` · ${departure.flight.origin} to ${departure.flight.destination}` : ''} · ${spoken}`}
                             checked={chosen}
                             disabled={unavailable || soldOut}
-                            onChange={() => updateDeparture(departure.departureDate)}
+                            onChange={() => updateDeparture(departure.departureDate, departure.optionKey)}
                           />
                           <span className="dep-card__day">{part(start, { day: 'numeric' })}</span>
                           <span className="dep-card__month">{part(start, { month: 'short', year: 'numeric' })}</span>
@@ -249,6 +275,12 @@ export function PackageDetailPage() {
                             {part(start, { weekday: 'short' })} to {part(end, { weekday: 'short', day: 'numeric', month: 'short' })}
                           </time>
                           <span className="dep-card__seats">{availability}</span>
+                          {departure.flight ? (
+                            <span className="dep-card__seats">
+                              {departure.flight.origin} → {departure.flight.destination} · {departure.flight.airline}
+                              {' · '}{departure.pricePerPerson} {packageItem.currency} per person
+                            </span>
+                          ) : null}
                         </label>
                       </li>
                     )
@@ -256,13 +288,15 @@ export function PackageDetailPage() {
                 </ul>
               </fieldset>
             ) : (
-              <p>No upcoming departures are available for this package.</p>
+              <p>{(hasStartingOptions && originCountry) || legacyMismatch
+                ? 'No upcoming starting flights are available from your selected country.'
+                : 'No upcoming departures are available for this package.'}</p>
             )}
           </section>
 
           {(packageItem.hotels?.length ?? 0) + (packageItem.activities?.length ?? 0) + (packageItem.days?.length ?? 0) > 0 ? (
             <PackageDays
-              pkg={packageItem}
+              pkg={visiblePackage}
               startDate={selectedDeparture?.departureDate ?? departures[0]?.departureDate ?? null}
               travelers={Math.max(1, Number(travelerCountInput) || 1)}
             />
@@ -344,21 +378,26 @@ export function PackageDetailPage() {
           <SummaryRail
             title="Your package"
             totalValue={
-              <PriceTag
-                amount={packageItem.pricePerPerson * (validTravelerCount ? travelerCount : 1)}
-                currency={packageItem.currency}
-                unit={
-                  validTravelerCount
-                    ? `for ${travelerCount} traveller${travelerCount === 1 ? '' : 's'}`
-                    : undefined
-                }
-              />
+              displayPrice === null ? <span>Choose an available starting flight</span> : (
+                <>
+                  {hasStartingOptions && !selectedOption ? <span>From </span> : null}
+                  <PriceTag
+                    amount={displayPrice * (validTravelerCount ? travelerCount : 1)}
+                    currency={packageItem.currency}
+                    unit={
+                      validTravelerCount
+                        ? `for ${travelerCount} traveller${travelerCount === 1 ? '' : 's'}`
+                        : undefined
+                    }
+                  />
+                </>
+              )
             }
             note={
               <>
-                {packageItem.discountPercent && packageItem.originalPricePerPerson ? (
+                {packageItem.discountPercent && (selectedOption?.originalPricePerPerson ?? (!hasStartingOptions ? packageItem.originalPricePerPerson : null)) ? (
                   <strong className="booking-rail__deal">
-                    {packageItem.discountPercent}% off: was {packageItem.currency} {packageItem.originalPricePerPerson.toFixed(2)} per person.
+                    {packageItem.discountPercent}% off: was {packageItem.currency} {(selectedOption?.originalPricePerPerson ?? packageItem.originalPricePerPerson)?.toFixed(2)} per person.
                   </strong>
                 ) : null}{' '}
                 The final price and remaining capacity are confirmed when your booking is created.

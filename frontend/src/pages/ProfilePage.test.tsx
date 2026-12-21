@@ -152,4 +152,14 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByTestId('location')).toHaveTextContent('/checkout/7')
   })
+
+  it('lets the traveller choose where they travel from', async () => {
+    stubUser()
+    renderProfile()
+    await screen.findByDisplayValue('Ada')
+    window.localStorage.removeItem('travel-platform.origin-country')
+    const select = screen.getByLabelText('I travel from')
+    await userEvent.setup().selectOptions(select, 'DE')
+    expect(window.localStorage.getItem('travel-platform.origin-country')).toBe('DE')
+  })
 })

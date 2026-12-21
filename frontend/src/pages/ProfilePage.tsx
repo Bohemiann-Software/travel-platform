@@ -3,6 +3,7 @@ import { isPaymentProfileComplete } from '../api/types'
 import { useAuth } from '../auth/auth-context'
 import { Badge, PageHeader, Skeleton } from '../components'
 import { ProfileForm } from './ProfileForm'
+import { OriginCountrySetting } from './packages/OriginCountryPicker'
 import { ProfileSections } from './ProfileSections'
 
 function safeInternalPath(value: string | null): string | null {
@@ -62,6 +63,7 @@ export function ProfilePage() {
             }
           }}
         />
+        <OriginCountrySetting />
       </ProfileSections>
     </>
   )

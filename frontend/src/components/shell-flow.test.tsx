@@ -70,6 +70,7 @@ describe('navigation of the design flow', () => {
     travellerShell('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
 
+    expect(within(nav).getByRole('link', { name: 'Shahrud' })).toHaveAttribute('href', '/')
     expect(within(nav).getByRole('link', { name: 'Search' })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'Packages' })).toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'My bookings' })).not.toBeInTheDocument()
@@ -130,9 +131,11 @@ describe('admin rail', () => {
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
 
     const rail = screen.getByRole('navigation', { name: 'Admin sections' })
-    for (const label of ['Overview', 'Bookings', 'Users', 'Packages', 'Offerings', 'Reviews']) {
+    for (const label of ['Overview', 'Bookings', 'Users', 'Packages', 'Reviews']) {
       expect(within(rail).getByRole('link', { name: label })).toBeInTheDocument()
     }
+    expect(within(rail).queryByRole('link', { name: 'Offerings' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Shahrud Agency admin' })).toHaveAttribute('href', '/')
     expect(within(rail).getByRole('link', { name: 'Overview' })).toHaveAttribute(
       'aria-current',
       'page',

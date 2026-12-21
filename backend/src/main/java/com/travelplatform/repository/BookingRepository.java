@@ -31,6 +31,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     boolean existsByBookingNumber(String bookingNumber);
 
+    boolean existsByPackageIdAndStartingOptionKeyAndServiceStartDateAfter(
+            Long packageId, String startingOptionKey, LocalDate date);
+
+    boolean existsByPackageIdAndStartingOptionKeyIsNullAndServiceStartDateAfter(Long packageId, LocalDate date);
+
+    boolean existsByPackageIdAndStartingOptionKeyIsNotNullAndServiceStartDateAfter(Long packageId, LocalDate date);
+
     /** Completed bookings of a user for one hotel, oldest first (used to decide who may review it). */
     List<Booking> findByUserIdAndItemTypeAndHotelIdAndStatusOrderByIdAsc(
             Long userId, BookingItemType itemType, Long hotelId, BookingStatus status);
@@ -52,6 +59,30 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     interface DepartureSeats {
         LocalDate getDepartureDate();
 
+        Long getSeats();
+    }
+
+    @Query("""
+            select coalesce(sum(b.travelerCount), 0)
+            from Booking b
+            where b.packageId = :packageId and b.startingOptionKey = :optionKey and b.status in :statuses
+            """)
+    Long countSeatsForStartingOption(@Param("packageId") Long packageId,
+                                     @Param("optionKey") String optionKey,
+                                     @Param("statuses") Collection<BookingStatus> statuses);
+
+    @Query("""
+            select b.packageId as packageId, b.startingOptionKey as optionKey, sum(b.travelerCount) as seats
+            from Booking b
+            where b.packageId in :packageIds and b.startingOptionKey is not null and b.status in :statuses
+            group by b.packageId, b.startingOptionKey
+            """)
+    List<StartingOptionSeats> countSeatsByStartingOption(@Param("packageIds") Collection<Long> packageIds,
+                                                         @Param("statuses") Collection<BookingStatus> statuses);
+
+    interface StartingOptionSeats {
+        Long getPackageId();
+        String getOptionKey();
         Long getSeats();
     }
 

@@ -22,6 +22,7 @@ public class BookingMapper {
                 .totalAmount(booking.getTotalAmount())
                 .currency(booking.getCurrency())
                 .snapshotDetails(booking.getSnapshotDetails())
+                .fareConditions(booking.getFareConditions())
                 .expiresAt(booking.getExpiresAt())
                 .cancelledAt(booking.getCancelledAt())
                 .statusReason(booking.getStatusReason())
