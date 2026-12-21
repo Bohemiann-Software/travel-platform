@@ -137,9 +137,13 @@ function SetupForm({ onDone }: { onDone: (value: OwnPackage) => void }) {
             onChange={(event) => setTravelers(Math.min(9, Math.max(1, Number(event.target.value) || 1)))}
           />
         </FormField>
+        <Button type="submit">Plan the days</Button>
       </div>
-      {error ? <p role="alert">{error}</p> : null}
-      <Button type="submit">Plan the days</Button>
+      {error ? (
+        <p role="alert" className="field__error">
+          {error}
+        </p>
+      ) : null}
     </form>
   )
 }
