@@ -40,3 +40,37 @@ export function OriginCountryPicker({ packages, none }: { packages: PackageRespo
     </div>
   )
 }
+
+/** The same choice as a setting on the profile page, with every country to pick from. */
+export function OriginCountrySetting() {
+  const [code, setCode] = useOriginCountry()
+  const options = originCountries([])
+  return (
+    <section className="origin-setting" aria-labelledby="origin-setting-title">
+      <h2 id="origin-setting-title" className="origin-setting__title">
+        Where do you travel from?
+      </h2>
+      <p className="origin-setting__text">
+        Packages that start in this country come first on your home page and in the package list. You can still search
+        any other country there.
+      </p>
+      <label className="origin-setting__label" htmlFor="origin-setting-country">
+        I travel from
+      </label>
+      <select
+        id="origin-setting-country"
+        className="origin-picker__select origin-setting__select"
+        value={code.toUpperCase()}
+        onChange={(event) => setCode(event.target.value)}
+      >
+        <option value="">Any country</option>
+        {options.map((option) => (
+          <option key={option.code} value={option.code}>
+            {option.name}
+          </option>
+        ))}
+      </select>
+      <p className="origin-setting__saved">Saved in this browser as soon as you choose.</p>
+    </section>
+  )
+}
