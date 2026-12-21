@@ -1666,8 +1666,15 @@
 
 .booking-rail .booking-rail__note,
 .booking-rail .field__hint,
-.booking-rail label {
+.booking-rail label,
+.booking-rail .detail-grid dt {
   color: rgba(255, 247, 236, 0.82);
+}
+
+/* a plain link is plum, which is the colour of the box itself */
+.booking-rail a:not(.btn) {
+  color: #ffdd23;
+  text-decoration: underline;
 }
 
 .booking-rail .btn--accent {
