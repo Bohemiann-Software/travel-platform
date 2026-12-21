@@ -1,7 +1,7 @@
 /* The search page: five ways to plan a trip. */
 .search-home__title {
-  margin: var(--space-4) 0 var(--space-1);
-  line-height: 0.95;
+  margin: 0 0 var(--space-1);
+  line-height: var(--line-height-tight);
 }
 
 .search-home__lead {
