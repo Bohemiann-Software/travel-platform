@@ -134,6 +134,7 @@ public class BookingService {
                 .itemType(request.getItemType())
                 .hotelId(hotelId)
                 .packageId(request.getPackageId())
+                .startingOptionKey(request.getStartingOptionKey())
                 .externalOfferId(request.getExternalOfferId())
                 .status(BookingStatus.PENDING_PAYMENT)
                 .travelerCount(request.getTravelerCount().shortValue())
@@ -219,6 +220,9 @@ public class BookingService {
 
     /** Flight needs an external offer; hotel needs a hotel id or an external offer; package needs a package id. */
     private void validateItemFields(CreateBookingRequest request) {
+        if (request.getItemType() != BookingItemType.PACKAGE && request.getStartingOptionKey() != null) {
+            throw new BadRequestException("A starting option is only valid for a package booking");
+        }
         boolean hasHotel = request.getHotelId() != null;
         boolean hasPackage = request.getPackageId() != null;
         boolean hasOffer = request.getExternalOfferId() != null && !request.getExternalOfferId().isBlank();

@@ -153,7 +153,7 @@ export function HotelSearchPage() {
               <DateInput
                 id="hotel-checkin"
                 value={draft.checkIn}
-                onChange={(event) => setDraft({ ...draft, checkIn: event.target.value })}
+                onChange={(value) => setDraft({ ...draft, checkIn: value })}
                 required
               />
             </FormField>
@@ -162,7 +162,7 @@ export function HotelSearchPage() {
                 id="hotel-checkout"
                 value={draft.checkOut}
                 min={draft.checkIn}
-                onChange={(event) => setDraft({ ...draft, checkOut: event.target.value })}
+                onChange={(value) => setDraft({ ...draft, checkOut: value })}
                 required
               />
             </FormField>

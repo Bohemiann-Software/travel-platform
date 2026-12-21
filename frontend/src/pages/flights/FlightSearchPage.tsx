@@ -206,7 +206,7 @@ export function FlightSearchPage() {
                 id="flight-departure"
                 value={draft.departureDate}
                 min={today}
-                onChange={(event) => setDraft({ ...draft, departureDate: event.target.value })}
+                onChange={(value) => setDraft({ ...draft, departureDate: value })}
                 required
               />
             </FormField>
@@ -215,8 +215,8 @@ export function FlightSearchPage() {
                 id="flight-return"
                 value={draft.returnDate ?? ''}
                 min={draft.departureDate}
-                onChange={(event) =>
-                  setDraft({ ...draft, returnDate: event.target.value || undefined })
+                onChange={(value) =>
+                  setDraft({ ...draft, returnDate: value || undefined })
                 }
               />
             </FormField>

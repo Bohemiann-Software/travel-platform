@@ -3,7 +3,7 @@ import { PictureUpload } from '../admin/PictureUpload'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/auth-context'
-import { Button, FormField, Input, PageHeader, useToast } from '../../components'
+import { Button, DateInput, FormField, Input, PageHeader, useToast } from '../../components'
 import { RouteMap } from '../../components/map/RouteMap'
 import { StopsMap, type Stop } from '../../components/map/StopsMap'
 import { AirportInput } from '../flights/AirportInput'
@@ -106,10 +106,10 @@ function SetupForm({ onDone }: { onDone: (value: OwnPackage) => void }) {
           <AirportInput id="own-origin" value={origin} placeholder="IST" onChange={setOrigin} />
         </FormField>
         <FormField id="own-start" label="First day" required>
-          <Input id="own-start" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+          <DateInput id="own-start" value={startDate} onChange={setStartDate} />
         </FormField>
         <FormField id="own-end" label="Last day" required>
-          <Input id="own-end" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+          <DateInput id="own-end" value={endDate} onChange={setEndDate} />
         </FormField>
         <FormField id="own-travelers" label="Travellers">
           <Input

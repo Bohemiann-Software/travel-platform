@@ -272,6 +272,7 @@ describe('AdminPackageForm', () => {
         },
       ],
       departures: [{ departureDate: '2030-01-15', capacity: 20 }],
+      startingOptions: [],
       hotels: [
         { hotelId: 7, nights: 3, displayOrder: 0, latitude: null, longitude: null, startTime: null },
         { hotelId: 8, nights: 1, displayOrder: 3, latitude: null, longitude: null, startTime: null },
@@ -279,6 +280,52 @@ describe('AdminPackageForm', () => {
       activities: [
         { activityId: 9, dayNumber: 2, displayOrder: 1, latitude: null, longitude: null, startTime: null },
         { activityId: 10, dayNumber: 3, displayOrder: 5, latitude: null, longitude: null, startTime: null },
+      ],
+    })
+  }, 10000)
+
+  it('saves separately priced starting flights for two countries on one departure', async () => {
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input))
+      if (url.pathname === '/api/v1/flights/airports') return Promise.resolve(jsonResponse([]))
+      if (url.pathname === '/api/v1/flights/search') return Promise.resolve(jsonResponse(flightSearchResult(
+        url.searchParams.get('origin') ?? '', url.searchParams.get('destination') ?? '',
+        url.searchParams.get('departureDate') ?? '',
+      )))
+      if (url.pathname === '/api/v1/packages' && init?.method === 'POST') return Promise.resolve(jsonResponse(packageItem(), 201))
+      throw new Error(`Unexpected request: ${url.pathname}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    const { onSaved } = renderForm()
+    await user.type(screen.getByRole('textbox', { name: /Package name/ }), 'Two origins')
+    await user.type(screen.getByRole('textbox', { name: /Destination/ }), 'Rome')
+    await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '4')
+    await user.click(screen.getByRole('button', { name: 'Add departure' }))
+    fireEvent.change(screen.getByLabelText(/Departure date 1/), { target: { value: '2030-01-15' } })
+
+    for (const [index, origin, price, capacity] of [[1, 'JFK', '900', '3'], [2, 'IST', '500', '5']] as const) {
+      await user.click(screen.getByRole('button', { name: 'Add starting point' }))
+      const row = within(screen.getByRole('heading', { name: `Starting point ${index}` }).closest('.booking-rail')!)
+      await user.selectOptions(row.getByLabelText(/Departure date/), '2030-01-15')
+      await user.type(row.getByLabelText(/Starting airport/), origin)
+      await user.type(row.getByLabelText(/Arrival airport/), 'FCO')
+      await user.type(row.getByLabelText(/Package price per person/), price)
+      await user.type(row.getByLabelText(/Maximum travellers/), capacity)
+      await user.click(row.getByRole('button', { name: 'Search starting flights' }))
+      await user.click(await row.findByRole('button', { name: 'Select starting flight' }))
+    }
+
+    await user.click(screen.getByRole('button', { name: 'Save package' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
+    const request = fetchMock.mock.calls.find(([input, init]) =>
+      new URL(String(input)).pathname === '/api/v1/packages' && init?.method === 'POST')
+    expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({
+      pricePerPerson: 500,
+      departures: [{ departureDate: '2030-01-15', capacity: 8 }],
+      startingOptions: [
+        { departureDate: '2030-01-15', capacity: 3, pricePerPerson: 900, flight: { origin: 'JFK', destination: 'FCO' } },
+        { departureDate: '2030-01-15', capacity: 5, pricePerPerson: 500, flight: { origin: 'IST', destination: 'FCO' } },
       ],
     })
   }, 10000)

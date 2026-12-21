@@ -34,7 +34,7 @@ export function OriginCountryPicker({ packages, none }: { packages: PackageRespo
       </select>
       {none ? (
         <p className="origin-picker__note" role="status">
-          No package starts in {countryName(code)} yet, so here are all of them.
+          No package starts in {countryName(code)} yet.
         </p>
       ) : null}
     </div>

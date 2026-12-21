@@ -164,8 +164,8 @@ export function TripsPage() {
                 <DateInput
                   id="trip-start-date"
                   value={draft.startDate}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, startDate: event.target.value }))
+                  onChange={(value) =>
+                    setDraft((current) => ({ ...current, startDate: value }))
                   }
                   required
                 />
@@ -174,8 +174,8 @@ export function TripsPage() {
                 <DateInput
                   id="trip-end-date"
                   value={draft.endDate}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, endDate: event.target.value }))
+                  onChange={(value) =>
+                    setDraft((current) => ({ ...current, endDate: value }))
                   }
                   required
                 />

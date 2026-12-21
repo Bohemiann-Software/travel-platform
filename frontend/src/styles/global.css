@@ -742,6 +742,17 @@ img {
   height: var(--touch-target);
 }
 
+.react-datepicker-wrapper,
+.react-datepicker__input-container {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.react-datepicker-popper {
+  z-index: 20;
+}
+
 .textarea {
   min-height: 96px;
   resize: vertical;

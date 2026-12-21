@@ -1938,7 +1938,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/RecommendationRank'
         - type: object
-          required: [title, destination, durationDays, pricePerPerson, currency]
+          required: [title, destination, durationDays, pricePerPerson, currency, departures]
           properties:
             title: { type: string }
             destination: { type: string }
@@ -2568,6 +2568,11 @@ components:
         Supply a unique order for every included item to preserve the itinerary shown to travelers.
         Legacy requests that omit all displayOrder values use the historical flights, hotels,
         activities order.
+        Starting options are additional, alternative first flights, not sequential itinerary legs.
+        Each departure date must have an option when options are used. Existing legacy bookings
+        cannot be automatically assigned to an option; options with future bookings cannot be removed or changed.
+        For packages with starting options, the server derives the base package price and each date's
+        aggregate capacity from those options. A selected offer is a saved schedule, not a provider booking.
       required: [title, destination, durationDays, pricePerPerson, currency]
       properties:
         title:
@@ -2612,11 +2617,21 @@ components:
           nullable: true
           deprecated: true
           description: Legacy single-flight field; use flights for new requests.
+        departures:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/PackageDeparture'
         flights:
           type: array
           description: Selected flight search offers stored as itinerary snapshots; displayOrder is shared with the hotels and activities arrays.
           items:
             $ref: '#/components/schemas/PackageFlightRequest'
+        startingOptions:
+          type: array
+          description: Each airport and departure date has its own selected flight, package price and capacity. The package discount applies to each price.
+          items:
+            $ref: '#/components/schemas/PackageStartingOptionRequest'
         hotels:
           type: array
           description: Hotel stays; displayOrder is shared with the flights and activities arrays.
@@ -2627,6 +2642,42 @@ components:
           description: Activities; displayOrder is shared with the flights and hotels arrays.
           items:
             $ref: '#/components/schemas/PackageActivityRequest'
+
+    PackageDeparture:
+      type: object
+      required: [departureDate, capacity]
+      properties:
+        departureDate:
+          type: string
+          format: date
+        capacity:
+          type: integer
+          minimum: 1
+        remainingCapacity:
+          type: integer
+          nullable: true
+          readOnly: true
+
+    PackageStartingOptionRequest:
+      type: object
+      required: [departureDate, capacity, pricePerPerson, flight]
+      properties:
+        key:
+          type: string
+          format: uuid
+          description: Omit for a new option; preserve the returned key when editing.
+        departureDate:
+          type: string
+          format: date
+        capacity:
+          type: integer
+          minimum: 1
+        pricePerPerson:
+          type: number
+          minimum: 0.01
+          description: Package price before its optional discount, in the package currency.
+        flight:
+          $ref: '#/components/schemas/PackageFlightRequest'
 
     PackageFlightRequest:
       type: object
@@ -2741,6 +2792,10 @@ components:
           type: string
           nullable: true
           deprecated: true
+        originCountryCode:
+          type: string
+          nullable: true
+          description: Country of the first itinerary flight for a legacy package.
         flightDestination:
           type: string
           nullable: true
@@ -2754,6 +2809,14 @@ components:
           description: Flight legs with displayOrder values shared across all included item types.
           items:
             $ref: '#/components/schemas/PackageFlightResponse'
+        departures:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageDeparture'
+        startingOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageStartingOptionResponse'
         ourRating:
           $ref: '#/components/schemas/RatingResponse'
         hotels:
@@ -2766,6 +2829,31 @@ components:
           description: Activities with displayOrder values shared across all included item types.
           items:
             $ref: '#/components/schemas/PackageActivityResponse'
+
+    PackageStartingOptionResponse:
+      type: object
+      properties:
+        key:
+          type: string
+          format: uuid
+        countryCode:
+          type: string
+          description: Country of the flight's actual departure airport.
+        departureDate:
+          type: string
+          format: date
+        capacity:
+          type: integer
+        remainingCapacity:
+          type: integer
+        pricePerPerson:
+          type: number
+          description: Package price after its optional discount.
+        originalPricePerPerson:
+          type: number
+          nullable: true
+        flight:
+          $ref: '#/components/schemas/PackageFlightResponse'
 
     PackageFlightResponse:
       type: object
@@ -2892,6 +2980,11 @@ components:
           type: integer
           format: int64
           nullable: true
+        startingOptionKey:
+          type: string
+          format: uuid
+          nullable: true
+          description: Required for packages with starting options. The server verifies its package and date and computes its price and capacity.
         externalOfferId:
           type: string
           maxLength: 255
