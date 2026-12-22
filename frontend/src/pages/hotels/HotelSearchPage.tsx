@@ -1,5 +1,5 @@
 import { todayInIstanbul } from '../home/trip-week'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Button,
@@ -61,9 +61,11 @@ export function HotelSearchPage() {
   const navigate = useNavigate()
   const query = useMemo(() => parseSearchParams(searchParams), [searchParams])
   const [draft, setDraft] = useState(query)
-  useEffect(() => {
+  const [prevQuery, setPrevQuery] = useState(query)
+  if (prevQuery !== query) {
+    setPrevQuery(query)
     setDraft(query)
-  }, [query])
+  }
   const [compared, setCompared] = useState<HotelSummary[]>([])
   const [onMap, setOnMap] = useState<string | null>(null)
   // "flight and hotel": the flight is in the trip already and this is the second step
