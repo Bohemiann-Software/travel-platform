@@ -15,15 +15,40 @@ import java.util.List;
  */
 public record HotelContent(String description,
                            List<HotelImage> images,
-                           List<Landmark> landmarks) {
+                           List<Landmark> landmarks,
+                           HotelProfile profile) {
 
     public HotelContent {
         images = images == null ? List.of() : List.copyOf(images);
         landmarks = landmarks == null ? List.of() : List.copyOf(landmarks);
     }
 
+    public HotelContent(String description,
+                        List<HotelImage> images,
+                        List<Landmark> landmarks) {
+        this(description, images, landmarks, null);
+    }
+
     public static HotelContent empty() {
-        return new HotelContent(null, List.of(), List.of());
+        return new HotelContent(null, List.of(), List.of(), null);
+    }
+
+    /**
+     * Static hotel profile fields returned by the content endpoint. Used to
+     * populate detail metadata when a single-hotel rates query omits the
+     * {@code hotels} block.
+     */
+    public record HotelProfile(String name,
+                               String city,
+                               String countryCode,
+                               String address,
+                               Short stars,
+                               Double providerRating,
+                               Integer providerReviewCount,
+                               String mainPhotoUrl,
+                               String thumbnailUrl,
+                               Double latitude,
+                               Double longitude) {
     }
 
     /**

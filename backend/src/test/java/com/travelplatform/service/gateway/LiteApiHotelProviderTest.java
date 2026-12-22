@@ -191,7 +191,7 @@ class LiteApiHotelProviderTest {
     }
 
     @Test
-    @DisplayName("the captured content response maps onto description, gallery and landmarks")
+    @DisplayName("the captured content response maps onto description, gallery, landmarks and hotel profile")
     void mapsTheCapturedContent() throws Exception {
         HotelContent mapped = provider.toContent(content());
 
@@ -200,6 +200,37 @@ class LiteApiHotelProviderTest {
         assertThat(mapped.images()).allSatisfy(image ->
                 assertThat(image.url()).startsWith("http"));
         assertThat(mapped.landmarks()).isNotEmpty();
+        assertThat(mapped.profile()).isNotNull();
+        assertThat(mapped.profile().name()).isEqualTo("Ramada by Wyndham Istanbul Old City");
+        assertThat(mapped.profile().city()).isEqualTo("Istanbul");
+        assertThat(mapped.profile().countryCode()).isEqualTo("TR");
+        assertThat(mapped.profile().address()).isEqualTo("Turgut Özal Millet Caddesi 82, Fındıkzade");
+        assertThat(mapped.profile().stars()).isEqualTo((short) 4);
+        assertThat(mapped.profile().providerRating()).isEqualTo(9.1);
+        assertThat(mapped.profile().providerReviewCount()).isEqualTo(3554);
+        assertThat(mapped.profile().latitude()).isEqualTo(41.011973);
+        assertThat(mapped.profile().longitude()).isEqualTo(28.940587);
+        assertThat(mapped.profile().mainPhotoUrl()).startsWith("http");
+        assertThat(mapped.profile().thumbnailUrl()).startsWith("http");
+    }
+
+    @Test
+    @DisplayName("duplicate image URLs are removed and the default image comes first")
+    void deduplicatesImagesAndPrioritizesDefaultImage() {
+        StaticContent raw = new StaticContent(
+                "lp1",
+                null,
+                List.of(
+                        new LiteApiModels.Image("https://img.example/2.jpg", "lobby", 1, false),
+                        new LiteApiModels.Image("https://img.example/1.jpg", "building", 2, true),
+                        new LiteApiModels.Image("https://img.example/2.jpg", "duplicate", 3, false)
+                ),
+                null);
+
+        HotelContent mapped = provider.toContent(raw);
+
+        assertThat(mapped.images()).extracting(HotelContent.HotelImage::url)
+                .containsExactly("https://img.example/1.jpg", "https://img.example/2.jpg");
     }
 
     @Test

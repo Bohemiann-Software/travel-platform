@@ -711,6 +711,83 @@ class HotelServiceTest {
     }
 
     @Test
+    @DisplayName("detail resolves hotel name and metadata from content when rates omit hotel metadata")
+    void detailResolvesMetadataFromContentWhenOfferNameIsExternalId() {
+        HotelOffer idOnlyOffer = new HotelOffer(
+                "LITEAPI",
+                "lp2b66a",
+                "lp2b66a",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                Set.of("WIFI"),
+                new com.travelplatform.service.gateway.model.RoomOffer(
+                        "offer-1",
+                        "Standard Room",
+                        BoardType.BREAKFAST,
+                        "Breakfast Included",
+                        2,
+                        new BigDecimal("240.00"),
+                        "EUR",
+                        true,
+                        null));
+        HotelContent richContent = new HotelContent(
+                "A comfortable stay.",
+                List.of(new HotelContent.HotelImage("https://img.example/1.jpg", "exterior")),
+                List.of(),
+                new HotelContent.HotelProfile(
+                        "Ramada by Wyndham Istanbul Old City",
+                        "Istanbul",
+                        "TR",
+                        "Turgut Ozal Millet Cd. 82",
+                        (short) 4,
+                        9.1,
+                        3554,
+                        "https://img.example/1.jpg",
+                        "https://img.example/thumb.jpg",
+                        41.011973,
+                        28.940587));
+        HotelProvider idOnlyProvider = new HotelProvider() {
+            @Override
+            public String source() {
+                return "LITEAPI";
+            }
+
+            @Override
+            public List<HotelOffer> searchByCity(HotelSearchQuery query) {
+                return List.of(idOnlyOffer);
+            }
+
+            @Override
+            public List<HotelOffer> findRoomOffers(String externalId, HotelSearchQuery query) {
+                return List.of(idOnlyOffer);
+            }
+
+            @Override
+            public Optional<HotelContent> contentFor(String externalId) {
+                return Optional.of(richContent);
+            }
+        };
+
+        HotelDetailResponse detail = serviceWith(idOnlyProvider)
+                .getDetail("LITEAPI", "lp2b66a", CHECK_IN, CHECK_OUT, 2, 1, "EUR");
+
+        assertThat(detail.getName()).isEqualTo("Ramada by Wyndham Istanbul Old City");
+        assertThat(detail.getCity()).isEqualTo("Istanbul");
+        assertThat(detail.getCountryCode()).isEqualTo("TR");
+        assertThat(detail.getAddress()).isEqualTo("Turgut Ozal Millet Cd. 82");
+        assertThat(detail.getStars()).isEqualTo((short) 4);
+        assertThat(detail.getProviderRating()).isEqualTo(9.1);
+        assertThat(detail.getLatitude()).isEqualTo(41.011973);
+        assertThat(detail.getLongitude()).isEqualTo(28.940587);
+    }
+
+    @Test
     @DisplayName("a provider that cannot supply content still gets a detail page")
     void contentFailureDoesNotFailTheDetailPage() {
         ContentProvider unavailable = new ContentProvider(seeded, null);

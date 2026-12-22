@@ -246,7 +246,7 @@ public class HotelService {
 
         return hotelMapper.toDetailResponse(
                 first,
-                stored.map(Hotel::getId).orElse(null),
+                stored.orElse(null),
                 ratingFor(stored.orElse(null)),
                 amenitiesFor(List.of(first)).getOrDefault(first.externalId(), Set.of()),
                 roomResponses,

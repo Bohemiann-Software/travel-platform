@@ -74,9 +74,9 @@ public class HotelProperties {
     @Min(1)
     private int facilityBatchSize = 50;
 
-    /** Photographs kept from the provider gallery; it returns dozens per hotel. */
+    /** Photographs kept from the provider gallery; capped to a curated set. */
     @Min(1)
-    private int maxImages = 24;
+    private int maxImages = 8;
 
     /** Nearby landmarks kept, nearest first. */
     @Min(1)

@@ -7,6 +7,7 @@ import {
   ErrorMessage,
   PageHeader,
   PriceTag,
+  Select,
   Skeleton,
   useToast,
 } from '../../components'
@@ -21,6 +22,7 @@ import { Recommendations } from '../recommendations/Recommendations'
 import { StopsMap, type Stop } from '../../components/map/StopsMap'
 import { airportOfCity } from '../flights/airport-coordinates'
 import { defaultStay, nightsBetween } from './hotel-search-params'
+import { HotelGallery } from './HotelGallery'
 
 function formatDate(iso: string): string {
   const date = new Date(iso)
@@ -239,34 +241,7 @@ export function HotelDetailPage() {
         </div>
       ) : null}
 
-      <div className="gallery">
-        {gallery.length === 0 ? (
-          <div className="gallery__item gallery__item--main">
-            <span>No photo from the provider</span>
-          </div>
-        ) : (
-          gallery.slice(0, 3).map((image, index) => (
-            <div
-              key={image.url}
-              className={`gallery__item${index === 0 ? ' gallery__item--main' : ''}`}
-            >
-              <img
-                src={image.url}
-                alt={
-                  image.caption
-                    ? `${hotel.name}: ${image.caption}`
-                    : `${hotel.name}, photo ${index + 1}`
-                }
-                loading={index === 0 ? undefined : 'lazy'}
-              />
-              {/* the flow puts the count on the last tile, so the rest are reachable */}
-              {index === 2 && gallery.length > 3 ? (
-                <span className="gallery__count">All {gallery.length} photos</span>
-              ) : null}
-            </div>
-          ))
-        )}
-      </div>
+      <HotelGallery hotelName={hotel.name} images={gallery} />
 
       {stops.length > 0 ? (
         <section aria-labelledby="where" className="hotel-where">
@@ -331,62 +306,69 @@ export function HotelDetailPage() {
             {hotel.rooms.length === 0 ? (
               <EmptyState title="No room option is available for these dates" />
             ) : (
-              <div className="table-wrap">
-                <table className="table">
-                  <caption className="visually-hidden">Room options at {hotel.name}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Room</th>
-                      <th scope="col">Sleeps</th>
-                      <th scope="col">Conditions</th>
-                      <th scope="col">Per night</th>
-                      <th scope="col">
-                        {nights} night{nights === 1 ? '' : 's'}
-                      </th>
-                      <th scope="col">Choose</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {hotel.rooms.map((room, index) => {
-                      const deadline = formatDeadline(room.freeCancellationUntil)
-                      const isChosen = room === chosen
-                      return (
-                        <tr key={`${room.offerId}-${index}`} className={isChosen ? 'is-chosen' : undefined}>
-                          <td data-label="Room">
-                            {room.roomName}
-                            <span className="stay-row__per">
-                              {BOARD_TYPE_LABELS[room.boardType]}
-                            </span>
-                          </td>
-                          <td data-label="Sleeps">{room.maxOccupancy ?? '—'}</td>
-                          <td data-label="Conditions">
+              <div
+                className="room-options"
+                role="radiogroup"
+                aria-label={`Room options at ${hotel.name}`}
+              >
+                {hotel.rooms.map((room, index) => {
+                  const deadline = formatDeadline(room.freeCancellationUntil)
+                  const isChosen = room === chosen
+                  return (
+                    <label
+                      key={`${room.offerId}-${index}`}
+                      className={`room-option${isChosen ? ' room-option--chosen' : ''}`}
+                    >
+                      <div className="room-option__info">
+                        <div className="room-option__head">
+                          <strong className="room-option__name">{room.roomName}</strong>
+                          <span className="room-option__board">
+                            {BOARD_TYPE_LABELS[room.boardType]}
+                          </span>
+                        </div>
+                        <ul className="room-option__meta">
+                          {room.maxOccupancy ? <li>Sleeps {room.maxOccupancy}</li> : null}
+                          <li
+                            className={
+                              room.refundable
+                                ? 'room-option__policy--refundable'
+                                : 'room-option__policy--nonrefundable'
+                            }
+                          >
                             {room.refundable
                               ? `Free cancellation${deadline ? ` until ${deadline}` : ''}`
                               : 'Non-refundable'}
-                          </td>
-                          <td data-label="Per night">
-                            <PriceTag amount={room.nightlyAmount} currency={room.currency} />
-                          </td>
-                          <td data-label={`${nights} nights`}>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div className="room-option__aside">
+                        <div className="room-option__pricing">
+                          <div className="room-option__total">
                             <PriceTag amount={room.totalAmount} currency={room.currency} />
-                          </td>
-                          <td data-label="Choose">
-                            <label className="choice">
-                              <input
-                                type="radio"
-                                name="room"
-                                value={index}
-                                checked={isChosen}
-                                onChange={() => setChosenIndex(index)}
-                              />
-                              <span>{isChosen ? 'Chosen' : 'Choose'}</span>
-                            </label>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
+                            <span className="room-option__nights">
+                              for {nights} night{nights === 1 ? '' : 's'}
+                            </span>
+                          </div>
+                          <div className="room-option__nightly">
+                            <PriceTag amount={room.nightlyAmount} currency={room.currency} /> / night
+                          </div>
+                        </div>
+
+                        <span className="room-option__pick">
+                          <input
+                            type="radio"
+                            name="room"
+                            value={index}
+                            checked={isChosen}
+                            onChange={() => setChosenIndex(index)}
+                          />
+                          <span>{isChosen ? 'Chosen' : 'Choose'}</span>
+                        </span>
+                      </div>
+                    </label>
+                  )
+                })}
               </div>
             )}
           </section>
@@ -411,6 +393,22 @@ export function HotelDetailPage() {
 
             {chosen ? (
               <>
+                {hotel.rooms.length > 1 ? (
+                  <div className="booking-rail__picker">
+                    <label htmlFor="rail-room-select" className="booking-rail__picker-label">
+                      Room option
+                    </label>
+                    <Select
+                      id="rail-room-select"
+                      value={String(chosenIndex)}
+                      onChange={(event) => setChosenIndex(Number(event.target.value))}
+                      options={hotel.rooms.map((room, index) => ({
+                        value: String(index),
+                        label: `${room.roomName} — ${room.currency} ${room.totalAmount.toFixed(2)}`,
+                      }))}
+                    />
+                  </div>
+                ) : null}
                 <p className="booking-rail__chosen" style={{ marginTop: 'var(--space-3)' }}>
                   <b>{chosen.roomName}</b>
                   <br />
@@ -422,7 +420,7 @@ export function HotelDetailPage() {
                 </p>
                 <p className="booking-rail__note">
                   {chosen.refundable
-                    ? 'Free cancellation applies to this room; the exact deadline is in the table.'
+                    ? 'Free cancellation applies to this room; the exact deadline is shown above.'
                     : 'This room is non-refundable.'}{' '}
                   Provider offers are short-lived, so the price is confirmed again when the booking
                   starts.

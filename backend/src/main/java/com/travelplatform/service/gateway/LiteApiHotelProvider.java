@@ -146,6 +146,7 @@ public class LiteApiHotelProvider implements HotelProvider {
         return content.description() == null
                 && content.images().isEmpty()
                 && content.landmarks().isEmpty()
+                && content.profile() == null
                 ? Optional.empty()
                 : Optional.of(content);
     }

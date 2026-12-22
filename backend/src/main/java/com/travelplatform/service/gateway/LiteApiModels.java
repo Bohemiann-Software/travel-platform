@@ -72,13 +72,34 @@ final class LiteApiModels {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record StaticContent(String id,
+                         String name,
+                         String city,
+                         String country,
+                         String address,
+                         String starRating,
+                         Location location,
+                         String rating,
+                         String reviewCount,
+                         @JsonProperty("main_photo") String mainPhoto,
+                         String thumbnail,
                          String hotelDescription,
                          List<Image> hotelImages,
                          List<Poi> poi) {
+        StaticContent(String id, String hotelDescription, List<Image> hotelImages, List<Poi> poi) {
+            this(id, null, null, null, null, null, null, null, null, null, null,
+                    hotelDescription, hotelImages, poi);
+        }
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Image(String url, String caption, Integer order) {
+    record Location(Double latitude, Double longitude) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Image(String url, String caption, Integer order, Boolean defaultImage) {
+        Image(String url, String caption, Integer order) {
+            this(url, caption, order, null);
+        }
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

@@ -146,14 +146,21 @@ class LiteApiMapper {
     }
 
     HotelContent toContent(StaticContent data) {
-        List<HotelContent.HotelImage> images = Optional.ofNullable(data.hotelImages())
+        Map<String, HotelContent.HotelImage> uniqueImages = new LinkedHashMap<>();
+        Optional.ofNullable(data.hotelImages())
                 .orElse(List.of())
                 .stream()
                 .filter(image -> image != null && image.url() != null && !image.url().isBlank())
-                .sorted(Comparator.comparing(
-                        image -> image.order() == null ? Integer.MAX_VALUE : image.order()))
+                .sorted(Comparator
+                        .comparing((Image image) -> !Boolean.TRUE.equals(image.defaultImage()))
+                        .thenComparing(image -> image.order() == null ? Integer.MAX_VALUE : image.order()))
+                .forEach(image -> {
+                    String url = image.url().trim();
+                    uniqueImages.putIfAbsent(url, new HotelContent.HotelImage(url, captionOf(image)));
+                });
+
+        List<HotelContent.HotelImage> images = uniqueImages.values().stream()
                 .limit(Math.max(1, properties.getMaxImages()))
-                .map(image -> new HotelContent.HotelImage(image.url(), captionOf(image)))
                 .toList();
 
         List<HotelContent.Landmark> landmarks = Optional.ofNullable(data.poi())
@@ -165,7 +172,38 @@ class LiteApiMapper {
                 .map(poi -> new HotelContent.Landmark(poi.name(), poi.category(), poi.distanceKm()))
                 .toList();
 
-        return new HotelContent(plainText(data.hotelDescription()), images, landmarks);
+        return new HotelContent(plainText(data.hotelDescription()), images, landmarks, toProfile(data));
+    }
+
+    private static HotelContent.HotelProfile toProfile(StaticContent data) {
+        String name = trimToNull(data.name());
+        String city = trimToNull(data.city());
+        String countryCode = upper(trimToNull(data.country()));
+        String address = trimToNull(data.address());
+        Short stars = parseStars(data.starRating());
+        Double rating = parseDouble(data.rating());
+        Integer reviewCount = parseInt(data.reviewCount());
+        String mainPhoto = trimToNull(data.mainPhoto());
+        String thumbnail = trimToNull(data.thumbnail());
+        Double latitude = data.location() == null ? null : data.location().latitude();
+        Double longitude = data.location() == null ? null : data.location().longitude();
+
+        if (name == null && city == null && countryCode == null && address == null
+                && stars == null && rating == null && reviewCount == null
+                && mainPhoto == null && thumbnail == null
+                && latitude == null && longitude == null) {
+            return null;
+        }
+        return new HotelContent.HotelProfile(
+                name, city, countryCode, address, stars,
+                rating, reviewCount, mainPhoto, thumbnail, latitude, longitude);
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 
     /**

@@ -107,41 +107,48 @@ describe('HotelDetailPage', () => {
     expect(screen.queryByRole('button', { name: /my location/i })).not.toBeInTheDocument()
   })
 
-  it('shows the rooms table of the design flow, cheapest first', async () => {
+  it('shows selectable room options, cheapest first', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
 
     renderPage()
 
-    const table = within(await screen.findByRole('table'))
-    for (const header of ['Room', 'Sleeps', 'Conditions', 'Per night', '3 nights', 'Choose']) {
-      expect(table.getByRole('columnheader', { name: header })).toBeInTheDocument()
-    }
-
-    const rows = table.getAllByRole('row').slice(1)
-    expect(within(rows[0]).getByText('Standard Double Room')).toBeInTheDocument()
-    expect(within(rows[0]).getByText(/Free cancellation until/)).toBeInTheDocument()
-    expect(within(rows[1]).getByText('Family Room')).toBeInTheDocument()
-    expect(within(rows[1]).getByText('Non-refundable')).toBeInTheDocument()
-    expect(within(rows[1]).getByText('4')).toBeInTheDocument()
+    const group = within(await screen.findByRole('radiogroup', { name: /Room options at Bosphorus Palace Hotel/ }))
+    const radios = group.getAllByRole('radio')
+    expect(radios).toHaveLength(2)
+    expect(radios[0]).toBeChecked()
+    expect(group.getByText('Standard Double Room')).toBeInTheDocument()
+    expect(group.getByText(/Free cancellation until/)).toBeInTheDocument()
+    expect(group.getByText('Sleeps 2')).toBeInTheDocument()
+    expect(group.getByText('Family Room')).toBeInTheDocument()
+    expect(group.getByText('Non-refundable')).toBeInTheDocument()
+    expect(group.getByText('Sleeps 4')).toBeInTheDocument()
   })
 
-  it('adds the stay up in the booking rail and follows the chosen room', async () => {
+  it('adds the stay up in the booking rail and stays in sync between cards and rail select', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
     const user = userEvent.setup()
 
     renderPage()
-    await screen.findByRole('table')
+    await screen.findByRole('radiogroup')
 
     // the cheapest room is chosen to begin with
     const rail = screen.getByRole('complementary')
     expect(within(rail).getByText('Standard Double Room')).toBeInTheDocument()
-    expect(within(rail).getByText(/EUR\s*300\.00/)).toBeInTheDocument()
+    expect(within(rail).getByText(/^EUR\s*300\.00$/)).toBeInTheDocument()
 
+    // selecting a room card updates the booking rail and select dropdown
     await user.click(screen.getAllByRole('radio')[1])
 
     expect(within(rail).getByText('Family Room')).toBeInTheDocument()
-    expect(within(rail).getByText(/EUR\s*450\.00/)).toBeInTheDocument()
+    expect(within(rail).getByText(/^EUR\s*450\.00$/)).toBeInTheDocument()
     expect(within(rail).getByText(/non-refundable/i)).toBeInTheDocument()
+
+    // selecting from the booking rail dropdown updates the room cards too
+    const railSelect = within(rail).getByLabelText('Room option')
+    expect(railSelect).toHaveValue('1')
+    await user.selectOptions(railSelect, '0')
+    expect(screen.getAllByRole('radio')[0]).toBeChecked()
+    expect(within(rail).getByText('Standard Double Room')).toBeInTheDocument()
   })
 
   it('asks the backend for the stay that is in the url', async () => {
@@ -149,7 +156,7 @@ describe('HotelDetailPage', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     renderPage('/hotels/LITEAPI/lp2b66a?checkIn=2026-12-20&checkOut=2026-12-23&adults=3&currency=USD')
-    await screen.findByRole('table')
+    await screen.findByRole('radiogroup')
 
     const url = new URL(fetchMock.mock.calls[0][0] as string)
     expect(url.pathname).toContain('/hotels/offers/LITEAPI/lp2b66a')
@@ -242,8 +249,25 @@ describe('HotelDetailPage descriptive content', () => {
     // the caption becomes the alt text, so the gallery still means something unseen
     expect(await screen.findByAltText(/building/)).toBeInTheDocument()
     expect(screen.getByAltText(/lobby/)).toBeInTheDocument()
-    // three tiles are shown and the rest are counted, as the flow draws it
-    expect(screen.getByText('All 4 photos')).toBeInTheDocument()
+    // three tiles are shown and the rest are reachable through the clickable lightbox
+    const allPhotosButton = screen.getByRole('button', { name: /View all 4 photos/ })
+    expect(allPhotosButton).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(allPhotosButton)
+
+    const dialog = screen.getByRole('dialog', { name: /Bosphorus Palace Hotel photo gallery/ })
+    expect(within(dialog).getByText('3 / 4')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Next photo' }))
+    expect(within(dialog).getByText('4 / 4')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Photo 1' }))
+    expect(within(dialog).getByText('1 / 4')).toBeInTheDocument()
+    expect(within(dialog).getByText('building')).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
     expect(screen.getByText('A small hotel beside the tram stop.')).toBeInTheDocument()
     expect(screen.getByText('Breakfast is included.')).toBeInTheDocument()
@@ -273,7 +297,7 @@ describe('HotelDetailPage descriptive content', () => {
     renderPage()
 
     expect(await screen.findByAltText(/Bosphorus Palace Hotel, photo 1/)).toBeInTheDocument()
-    expect(screen.queryByText(/All \d+ photos/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/View all \d+ photos/)).not.toBeInTheDocument()
     // a section with nothing in it is not shown at all, rather than shown empty
     expect(screen.queryByRole('region', { name: 'About this stay' })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'What is nearby' })).not.toBeInTheDocument()
