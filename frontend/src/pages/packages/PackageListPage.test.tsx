@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { addDays, localToday } from '../../lib/dates'
 import { PackageListPage } from './PackageListPage'
 import type { PackageResponse } from '../../api/packages'
 
@@ -152,7 +153,7 @@ describe('PackageListPage', () => {
     )
     renderPage()
     await screen.findByText('Dear trip')
-    await user.type(screen.getByLabelText('Max price'), '500')
+    await user.type(screen.getByLabelText('Max price (EUR)'), '500')
     expect(screen.queryByText('Dear trip')).not.toBeInTheDocument()
     expect(screen.getByText('Cheap trip')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear all' }))
@@ -221,7 +222,7 @@ describe('PackageListPage', () => {
     const row = within(await screen.findByRole('listitem'))
     expect(row.getByText('Two starting points')).toBeInTheDocument()
     expect(row.getByText(/USD\s*900\.00/)).toBeInTheDocument()
-    await user.type(screen.getByLabelText('Max price'), '500')
+    await user.type(screen.getByLabelText('Max price (EUR)'), '500')
     expect(screen.queryByText('Two starting points')).not.toBeInTheDocument()
   })
 
@@ -241,7 +242,7 @@ describe('PackageListPage', () => {
     expect(screen.queryByText('From Istanbul trip')).not.toBeInTheDocument()
     expect(screen.queryByText('From Paris trip')).not.toBeInTheDocument()
 
-    await user.type(screen.getByLabelText('Max price'), '500')
+    await user.type(screen.getByLabelText('Max price (EUR)'), '500')
     expect(screen.queryByText('From Istanbul trip')).not.toBeInTheDocument()
     expect(screen.queryByText('From Paris trip')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Starting from')).toHaveValue('DE')
@@ -254,9 +255,82 @@ describe('PackageListPage', () => {
     renderPage()
 
     await screen.findByText(/No packages starting from Germany match these filters/)
-    await user.type(screen.getByLabelText('Max price'), '1')
+    await user.type(screen.getByLabelText('Max price (EUR)'), '1')
     expect(screen.getByText('No packages match this search')).toBeInTheDocument()
     expect(screen.queryByText(/Showing packages from other locations/)).not.toBeInTheDocument()
+  })
+
+  it('scopes country chips and destination suggestions to the chosen start country', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse([
+          packageItem({ id: 1, title: 'Paris getaway', destination: 'Paris', originCountryCode: 'TR' }),
+          packageItem({ id: 2, title: 'Lisbon getaway', destination: 'Lisbon', originCountryCode: 'GB' }),
+        ]),
+      ),
+    )
+    renderPage()
+    await screen.findByText('Paris getaway')
+
+    const chips = screen.getByRole('group', { name: 'Countries' })
+    expect(within(chips).getByRole('button', { name: 'France' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'Portugal' })).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Starting from'), 'TR')
+    expect(within(chips).getByRole('button', { name: 'France' })).toBeInTheDocument()
+    expect(within(chips).queryByRole('button', { name: 'Portugal' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('combobox', { name: 'Country' }))
+    const countryList = screen.getByRole('listbox')
+    expect(within(countryList).getByRole('option', { name: 'France' })).toBeInTheDocument()
+    expect(within(countryList).queryByRole('option', { name: 'Portugal' })).not.toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Starting from'), 'DE')
+    expect(within(chips).getByRole('button', { name: 'All' })).toBeInTheDocument()
+    expect(within(chips).queryByRole('button', { name: 'France' })).not.toBeInTheDocument()
+    expect(within(chips).queryByRole('button', { name: 'Portugal' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('combobox', { name: 'Country' }))
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('recognises Denver, Moscow, and Cape Town in country chips and country filtering', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse([
+          packageItem({ id: 1, title: 'Bohemia Week', destination: 'Denver' }),
+          packageItem({ id: 2, title: 'Escape', destination: 'Moscow' }),
+          packageItem({ id: 3, title: 'New Start', destination: 'Cape Town' }),
+          packageItem({ id: 4, title: 'Aloha', destination: 'Paris' }),
+          packageItem({ id: 5, title: 'Tejo', destination: 'lisbon' }),
+        ]),
+      ),
+    )
+    renderPage()
+    await screen.findByText('Bohemia Week')
+
+    const chips = screen.getByRole('group', { name: 'Countries' })
+    expect(within(chips).getByRole('button', { name: 'United States' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'Russia' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'South Africa' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'France' })).toBeInTheDocument()
+    expect(within(chips).getByRole('button', { name: 'Portugal' })).toBeInTheDocument()
+
+    await user.type(screen.getByRole('combobox', { name: 'Country' }), 'US')
+    expect(screen.getByText('Bohemia Week')).toBeInTheDocument()
+    expect(screen.queryByText('Aloha')).not.toBeInTheDocument()
+
+    await user.click(within(chips).getByRole('button', { name: 'Russia' }))
+    expect(screen.getByText('Escape')).toBeInTheDocument()
+    expect(screen.queryByText('Bohemia Week')).not.toBeInTheDocument()
+
+    await user.click(within(chips).getByRole('button', { name: 'South Africa' }))
+    expect(screen.getByText('New Start')).toBeInTheDocument()
+    expect(screen.queryByText('Escape')).not.toBeInTheDocument()
   })
 
   it('offers a retry when loading packages fails', async () => {
@@ -273,5 +347,56 @@ describe('PackageListPage', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('listitem')).toBeInTheDocument()
+  })
+
+  it('prevents selecting past departure dates and requires end date to be after start date', async () => {
+    const today = localToday()
+    const yesterday = addDays(today, -1)
+    const start = addDays(today, 5)
+    const end = addDays(today, 8)
+    const laterStart = addDays(today, 10)
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse([
+          packageItem({
+            id: 1,
+            title: 'Upcoming trip',
+            departures: [{ departureDate: addDays(today, 6), capacity: 10 }],
+          }),
+        ]),
+      ),
+    )
+
+    renderPage()
+    await screen.findByText('Upcoming trip')
+
+    const departFrom = screen.getByLabelText('Departs from') as HTMLInputElement
+    const departTo = screen.getByLabelText('Departs until') as HTMLInputElement
+
+    // Yesterday is rejected as invalid and not applied
+    fireEvent.change(departFrom, { target: { value: yesterday } })
+    fireEvent.input(departFrom, { target: { value: yesterday } })
+    expect(departFrom).toBeInvalid()
+
+    // Selecting a valid start date (>= today) works and sets Departs until minimum to start + 1 day
+    fireEvent.change(departFrom, { target: { value: start } })
+    expect(departFrom).toHaveValue(start)
+    expect(departFrom).toBeValid()
+
+    // Same-day end date is invalid
+    fireEvent.input(departTo, { target: { value: start } })
+    expect(departTo).toBeInvalid()
+
+    // Strictly later end date is accepted
+    fireEvent.change(departTo, { target: { value: end } })
+    expect(departTo).toHaveValue(end)
+    expect(departTo).toBeValid()
+
+    // Moving start date on or after the chosen end date clears the end date
+    fireEvent.change(departFrom, { target: { value: laterStart } })
+    expect(departFrom).toHaveValue(laterStart)
+    expect(departTo).toHaveValue('')
   })
 })

@@ -736,3 +736,18 @@
   content: '←';
   margin-right: 6px;
 }
+
+/* no map before the first search: the popular routes fill the row */
+.flight-start {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.flight-start__routes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .flight-start__routes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

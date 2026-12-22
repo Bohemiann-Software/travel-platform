@@ -51,8 +51,7 @@ function PhotoStrip({ photos, label }: { photos: string[]; label: string }) {
 
 /**
  * The package day by day: the days on top, what the admin wrote about the chosen day, then what happens in it in
- * order (check-in, things to do with their time, descriptions and photos), and the map of the day below. The
- * stay and the flight have a button to their own pages.
+ * order (check-in, things to do with their time, descriptions and photos), and the map of the day below.
  */
 export function PackageDays({
   pkg,
@@ -67,7 +66,7 @@ export function PackageDays({
   travelers: number
   /** The admin form puts the fields for the text of the chosen day under the days. */
   renderDayEditor?: (day: number) => ReactNode
-  /** In the admin preview the buttons to the pages of the stay and the flight stay off. */
+  /** In the admin preview the links to hotel pages stay off. */
   preview?: boolean
 }) {
   const days = packageDays(pkg)
@@ -149,9 +148,6 @@ export function PackageDays({
       <ol className="pkg-events">
         {view.events.map((event, index) => {
           const href = !preview && event.hotel ? hotelHref(event) : null
-          const flightPage = !preview && event.flight?.offerId
-            ? `/flights/${encodeURIComponent(event.flight.offerId)}?adults=${travelers}`
-            : null
           return (
             <li key={event.id} className={`pkg-event pkg-event--${event.kind}`}>
               <div className="pkg-event__text">
@@ -177,43 +173,41 @@ export function PackageDays({
                       Hotel details
                     </Link>
                   ) : null}
-                  {event.kind === 'flight' && flightPage ? (
-                    <Link to={flightPage} className="btn btn--secondary btn--sm">
-                      Flight details
-                    </Link>
-                  ) : null}
                   {event.kind === 'flight' && event.flight ? (
                     <button
                       type="button"
-                      className="btn btn--ghost btn--sm"
+                      className="btn btn--secondary btn--sm"
                       aria-expanded={openFlight === event.id}
                       onClick={() => setOpenFlight((current) => (current === event.id ? null : event.id))}
                     >
-                      {openFlight === event.id ? 'Hide times' : 'Show times'}
+                      {openFlight === event.id ? 'Hide flight details' : 'Flight details'}
                     </button>
                   ) : null}
                 </div>
                 {openFlight === event.id && event.flight ? (
-                  <dl className="pkg-event__facts">
-                    <dt>Leaves</dt>
-                    <dd>{event.flight.departureAt?.replace('T', ' ') ?? 'to be confirmed'}</dd>
-                    <dt>Arrives</dt>
-                    <dd>{event.flight.arrivalAt?.replace('T', ' ') ?? 'to be confirmed'}</dd>
-                    {event.flight.durationMinutes ? (
-                      <>
-                        <dt>Takes</dt>
-                        <dd>
-                          {Math.floor(event.flight.durationMinutes / 60)} h {event.flight.durationMinutes % 60} min
-                        </dd>
-                      </>
-                    ) : null}
-                    {typeof event.flight.stops === 'number' ? (
-                      <>
-                        <dt>Stops</dt>
-                        <dd>{event.flight.stops === 0 ? 'Direct' : event.flight.stops}</dd>
-                      </>
-                    ) : null}
-                  </dl>
+                  <>
+                    <p className="field__hint">Saved flight schedule; availability and provider price are not guaranteed.</p>
+                    <dl className="pkg-event__facts">
+                      <dt>Leaves</dt>
+                      <dd>{event.flight.departureAt?.replace('T', ' ') ?? 'to be confirmed'}</dd>
+                      <dt>Arrives</dt>
+                      <dd>{event.flight.arrivalAt?.replace('T', ' ') ?? 'to be confirmed'}</dd>
+                      {event.flight.durationMinutes ? (
+                        <>
+                          <dt>Takes</dt>
+                          <dd>
+                            {Math.floor(event.flight.durationMinutes / 60)} h {event.flight.durationMinutes % 60} min
+                          </dd>
+                        </>
+                      ) : null}
+                      {typeof event.flight.stops === 'number' ? (
+                        <>
+                          <dt>Stops</dt>
+                          <dd>{event.flight.stops === 0 ? 'Direct' : event.flight.stops}</dd>
+                        </>
+                      ) : null}
+                    </dl>
+                  </>
                 ) : null}
               </div>
               <PhotoStrip photos={event.photos} label={event.title} />

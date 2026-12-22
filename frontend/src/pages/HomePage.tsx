@@ -3,11 +3,9 @@ import { Link } from 'react-router-dom'
 import { listBookings } from '../api/bookings'
 import { getPackageById, searchPackages, type PackageResponse } from '../api/packages'
 import { countryName, packagesFrom, useOriginCountry } from '../lib/origin-country'
-import { getApiBaseUrl } from '../api/client'
-import { getHealth } from '../api/health'
 import { getRecommendations } from '../api/recommendations'
 import { useAsync } from '../hooks/useAsync'
-import { Badge, EmptyState, ErrorMessage, Skeleton, Spinner } from '../components'
+import { EmptyState, ErrorMessage, Skeleton } from '../components'
 import { PackageRow } from './landing/LandingPage'
 import {
   addDays,
@@ -243,13 +241,9 @@ function byRating(first: PackageResponse, second: PackageResponse) {
 /**
  * Home page of a signed-in traveller, built to the design sketch: a "Where to?" bar that leads to the search, the
  * holiday the traveller has booked laid out day by day with the plan of the chosen day, and the packages below.
- *
- * The page also reports the backend health, which is the completion condition of WBS-13.6: the Vite app calls the
- * health endpoint.
  */
 export function HomePage() {
   const packages = useAsync(() => searchPackages(), [])
-  const health = useAsync(getHealth, [])
   const [fromCountry] = useOriginCountry()
   const everything = packages.data ?? []
   const { items: all, none: noneFrom } = packagesFrom(everything, fromCountry)
@@ -290,20 +284,6 @@ export function HomePage() {
       {rest.length > 0 ? (
         <PackageRow id="home-all" title="All packages" items={rest} total={all.length} totalSuffix="" />
       ) : null}
-
-      <section className="home-health" aria-labelledby="backend-status">
-        <h2 id="backend-status">Backend status</h2>
-        <p>
-          API: <code>{getApiBaseUrl()}</code>
-        </p>
-        {health.loading ? <Spinner label="Checking the backend" /> : null}
-        {health.error ? <Badge tone="danger">Backend unreachable — {health.error}</Badge> : null}
-        {health.data ? (
-          <Badge tone="success">
-            {health.data.service} {health.data.version} — {health.data.status}
-          </Badge>
-        ) : null}
-      </section>
     </div>
   )
 }

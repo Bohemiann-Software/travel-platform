@@ -57,4 +57,28 @@ describe('PackageDays', () => {
     const item = screen.getByText('Tram 28').closest('li') as HTMLElement
     expect(within(item).getByText('12:30')).toBeInTheDocument()
   })
+
+  it('shows the saved flight schedule without opening a provider offer', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter>
+        <PackageDays pkg={{ ...pkg, flights: [{
+          offerId: 'expired-offer', origin: 'JFK', destination: 'LIS', airline: 'Airline',
+          departureAt: '2027-01-21T08:30:00', arrivalAt: '2027-01-21T20:00:00',
+          durationMinutes: 390, stops: 0,
+        }] }} startDate="2027-01-21" travelers={2} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByRole('link', { name: 'Flight details' })).not.toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'Flight details' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    await user.click(button)
+    expect(screen.getByText('2027-01-21 08:30:00')).toBeInTheDocument()
+    expect(screen.getByText('2027-01-21 20:00:00')).toBeInTheDocument()
+    expect(screen.getByText('6 h 30 min')).toBeInTheDocument()
+    expect(screen.getByText('Direct')).toBeInTheDocument()
+    expect(screen.getByText(/availability and provider price are not guaranteed/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Hide flight details' }))
+    expect(screen.queryByText('2027-01-21 08:30:00')).not.toBeInTheDocument()
+  })
 })
