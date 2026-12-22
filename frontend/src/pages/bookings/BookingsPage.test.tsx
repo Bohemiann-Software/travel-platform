@@ -227,6 +227,39 @@ describe('BookingsPage', () => {
     await waitFor(() => expect(screen.getByText('Confirmed')).toBeInTheDocument())
   })
 
+  it('deletes a finished booking after confirmation and reads the list again', async () => {
+    const fetchMock = stubApi([[PAST, CONFIRMED], [CONFIRMED]], () => jsonResponse(null, 200, 'Booking removed'))
+    const user = userEvent.setup()
+    renderPage()
+
+    expect((await row('PRN-0002')).queryByRole('button', { name: 'Delete' })).toBeNull()
+    await user.click((await row('PRN-0003')).getByRole('button', { name: 'Delete' }))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.click(dialog.getByRole('button', { name: 'Delete booking' }))
+
+    await waitFor(() => expect(references()).toEqual(['PRN-0002']))
+    const calls = fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE')
+    expect(calls).toHaveLength(1)
+    expect(new URL(String(calls[0][0])).pathname).toBe('/api/v1/bookings/3')
+  })
+
+  it('lets the traveller move a booking up and down and remembers the order', async () => {
+    stubApi([[PAYABLE, CONFIRMED, PAST]])
+    const user = userEvent.setup()
+    const first = renderPage()
+    await screen.findByText('PRN-0001')
+    expect(references()).toEqual(['PRN-0001', 'PRN-0002', 'PRN-0003'])
+
+    await user.click((await row('PRN-0003')).getByRole('button', { name: 'Move up' }))
+    expect(references()).toEqual(['PRN-0001', 'PRN-0003', 'PRN-0002'])
+    expect((await row('PRN-0001')).getByRole('button', { name: 'Move up' })).toBeDisabled()
+
+    first.unmount()
+    renderPage()
+    await screen.findByText('PRN-0001')
+    expect(references()).toEqual(['PRN-0001', 'PRN-0003', 'PRN-0002'])
+  })
+
   it('points a traveller without bookings to the hotel search', async () => {
     stubApi([[]])
     renderPage()

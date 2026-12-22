@@ -5,6 +5,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { getFlightOffer, type FlightOffer } from '../../api/flights'
 import { formatDuration, localDay, localTime, money, shortName, stopsLabel } from './flight-format'
 import { backToResultsHref, parseCompareIds, readPassengers } from './flight-search-params'
+import { PayChoiceDialog } from './PayChoiceDialog'
 import { useChooseFlight } from './use-choose-flight'
 
 /** "allowed", "allowed · free" or "allowed · fee €50": what a change or a refund costs, as far as the airline says. */
@@ -26,7 +27,7 @@ export function FlightComparePage() {
   const ids = useMemo(() => parseCompareIds(searchParams), [searchParams])
   const passengers = readPassengers(searchParams)
   const backHref = backToResultsHref(searchParams)
-  const { choose, choosing } = useChooseFlight(passengers)
+  const { choose, choosing, booked } = useChooseFlight(passengers)
 
   const result = useAsync(
     () => Promise.all(ids.map((id) => getFlightOffer(id, passengers))),
@@ -210,6 +211,7 @@ export function FlightComparePage() {
           </tbody>
         </table>
       </div>
+      <PayChoiceDialog booking={booked} />
     </>
   )
 }

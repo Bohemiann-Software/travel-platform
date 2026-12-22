@@ -1,5 +1,5 @@
 import { todayInIstanbul } from '../home/trip-week'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Button,
@@ -61,9 +61,11 @@ export function HotelSearchPage() {
   const navigate = useNavigate()
   const query = useMemo(() => parseSearchParams(searchParams), [searchParams])
   const [draft, setDraft] = useState(query)
-  useEffect(() => {
+  const [prevQuery, setPrevQuery] = useState(query)
+  if (prevQuery !== query) {
+    setPrevQuery(query)
     setDraft(query)
-  }, [query])
+  }
   const [compared, setCompared] = useState<HotelSummary[]>([])
   const [onMap, setOnMap] = useState<string | null>(null)
   // "flight and hotel": the flight is in the trip already and this is the second step
@@ -155,17 +157,6 @@ export function HotelSearchPage() {
                   })
                 }}
                 required
-              />
-            </FormField>
-            <FormField id="hotel-country" label="Country code">
-              <Input
-                id="hotel-country"
-                value={draft.countryCode ?? ''}
-                placeholder="TR"
-                maxLength={2}
-                onChange={(event) =>
-                  setDraft({ ...draft, countryCode: event.target.value.toUpperCase() })
-                }
               />
             </FormField>
             <FormField id="hotel-checkin" label="Check-in" required>
