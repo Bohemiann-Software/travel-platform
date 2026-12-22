@@ -805,11 +805,10 @@
 }
 
 /* the one button of this form: on its own row, wide and in the middle */
-.planner-setup > .btn {
-  display: flex;
-  width: min(100%, 360px);
-  margin: var(--space-5) auto var(--space-2);
-  justify-content: center;
+.planner-setup .search-bar__fields > .btn[type='submit'] {
+  flex: 0 0 min(100%, 360px);
+  /* the side margins fill the rest of the line, so the button stays alone on it and centred */
+  margin: var(--space-4) max(0px, calc(50% - 180px)) var(--space-1);
 }
 
 .place-box {
