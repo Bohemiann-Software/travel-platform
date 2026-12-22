@@ -1,5 +1,6 @@
 package com.travelplatform.service.gateway;
 
+import com.travelplatform.service.gateway.model.BasketItem;
 import com.travelplatform.service.gateway.model.CheckoutRequest;
 import com.travelplatform.service.gateway.model.CheckoutResult;
 import com.travelplatform.service.gateway.model.CheckoutSession;
@@ -9,6 +10,7 @@ import com.travelplatform.service.gateway.model.RefundResult;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * A gateway that never leaves the JVM: every checkout it opens is reported as a successful payment of
@@ -33,9 +35,15 @@ public class MockPaymentGateway implements PaymentGateway {
     public CheckoutSession initialize(CheckoutRequest request) {
         String token = "mock-" + UUID.randomUUID();
         openCheckouts.put(token, request);
-        // the page stands in for the gateway's, so it is told which booking it shows
+        // the page stands in for the gateway's, so it is told which bookings it shows (items are named by number)
         return new CheckoutSession(token,
-                paymentPageUrl + "/" + token + "?bookingNumber=" + request.conversationId());
+                paymentPageUrl + "/" + token + "?bookingNumber=" + shownBookings(request));
+    }
+
+    /** One booking is named by the conversation id; several are named by their items, which carry the numbers. */
+    private static String shownBookings(CheckoutRequest request) {
+        return request.items().size() == 1 ? request.conversationId()
+                : request.items().stream().map(BasketItem::name).collect(Collectors.joining(","));
     }
 
     @Override
@@ -45,7 +53,9 @@ public class MockPaymentGateway implements PaymentGateway {
             throw new PaymentGatewayException("Mock gateway has no checkout for this token");
         }
         return new CheckoutResult(true, "mock-payment-" + UUID.randomUUID(), request.conversationId(),
-                request.price(), request.currency(), 1, "mock-item-" + UUID.randomUUID(), null, null);
+                request.price(), request.currency(), 1,
+                request.items().stream().collect(Collectors.toMap(BasketItem::id, item -> "mock-item-" + UUID.randomUUID())),
+                null, null);
     }
 
     @Override

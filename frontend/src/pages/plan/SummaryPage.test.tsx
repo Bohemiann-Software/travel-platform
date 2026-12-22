@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../components'
 import { jsonResponse, offer } from '../flights/test-data'
-import { chooseFlight, readPlan } from './plan-store'
+import { chooseFlight, chooseHotel, readPlan } from './plan-store'
 import { SummaryPage } from './SummaryPage'
 
 vi.mock('../../auth/auth-context', () => ({ useAuth: () => ({ isAuthenticated: true }) }))
@@ -69,5 +69,40 @@ describe('SummaryPage', () => {
     expect(posts[0]).toContain('"itemType":"FLIGHT"')
     expect(posts[0]).toContain('"travelerCount":2')
     expect(readPlan()).toEqual({})
+  })
+
+  it('pays a flight and a stay with one checkout', async () => {
+    chooseFlight(offer(), 1)
+    chooseHotel(
+      {
+        hotelId: 1,
+        name: 'Casa do Mercado',
+        offer: { offerId: 'room-1', roomName: 'Double Room', totalAmount: 100, nightlyAmount: 50, currency: offer().currency },
+      } as never,
+      { checkIn: '2099-03-16', checkOut: '2099-03-18' } as never,
+    )
+    const posts: string[] = []
+    let made = 30
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL | Request, init?: RequestInit) => {
+        const path = new URL(String(input)).pathname
+        if (init?.method !== 'POST') return Promise.resolve(jsonResponse([]))
+        posts.push(`${path} ${String(init.body)}`)
+        return Promise.resolve(
+          path.endsWith('/bookings')
+            ? jsonResponse({ id: ++made, status: 'PENDING_PAYMENT' })
+            : jsonResponse({ paymentId: 1, status: 'PENDING', paymentPageUrl: '#paid' }),
+        )
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(screen.getByText(/one payment/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Pay now' }))
+
+    await vi.waitFor(() => expect(posts).toHaveLength(3))
+    expect(posts[2]).toBe('/api/v1/payments {"bookingIds":[31,32]}')
   })
 })

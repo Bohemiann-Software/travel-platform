@@ -69,6 +69,41 @@ describe('PaymentResultPage', () => {
     vi.unstubAllGlobals()
   })
 
+  const stayPart = (overrides: Partial<Booking> = {}) =>
+    booking({ id: 9, bookingNumber: 'PRN-9ZZZ', totalAmount: 147.48, ...overrides })
+  const BOTH = (status: string) => `?bookingNumber=PRN-2HT6,PRN-9ZZZ&status=${status}`
+
+  it('confirms both parts of one payment', async () => {
+    stubBookings([booking(), stayPart()])
+    renderPage(BOTH('success'))
+    await heading('Booking confirmed')
+
+    expect(screen.getAllByText('Total paid')).toHaveLength(2)
+    expect(screen.getByText(/PRN-2HT6 and PRN-9ZZZ/)).toBeInTheDocument()
+  })
+
+  it('says which part could not be confirmed', async () => {
+    stubBookings([booking(), stayPart({ status: 'EXPIRED' })])
+    renderPage(BOTH('failed'))
+
+    expect(await heading('Only part of your booking is confirmed')).toBeInTheDocument()
+    expect(screen.getByText(/PRN-9ZZZ could not be confirmed/)).toHaveTextContent(/refunded/)
+  })
+
+  it('tries both parts again together after a failed payment', async () => {
+    const user = userEvent.setup()
+    const open = { status: 'PENDING_PAYMENT' } as const
+    const fetchMock = stubBookings([booking(open), stayPart(open)])
+    renderPage(BOTH('failed'))
+    await heading('Payment did not go through')
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    const post = (fetchMock.mock.calls as unknown as [string, RequestInit][]).find(([, init]) => init?.method === 'POST')!
+    expect(String(post[0])).toMatch(/\/api\/v1\/payments$/)
+    expect(post[1].body).toBe('{"bookingIds":[7,9]}')
+  })
+
   it('confirms a paid booking and links to it', async () => {
     stubBookings([booking()])
     renderPage(RETURNED('success'))

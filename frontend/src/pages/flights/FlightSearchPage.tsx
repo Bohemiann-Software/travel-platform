@@ -524,15 +524,6 @@ const POPULAR_ROUTES: [string, string][] = [
 function FlightStart({ onPick }: { onPick: (origin: string, destination: string) => void }) {
   return (
     <section className="flight-start" aria-labelledby="flight-start-title">
-      <div className="flight-start__map">
-        <RouteMap
-          pins={[]}
-          arc={false}
-          center={{ lat: 46, lon: 20, zoom: 4 }}
-          description="Map of Europe and the Middle East, ready for a route"
-          height={340}
-        />
-      </div>
       <div className="flight-start__panel">
         <h2 id="flight-start-title" className="flight-start__title">
           Where to next?

@@ -296,7 +296,8 @@ export function PackageDetailPage() {
             )}
           </section>
 
-          {(packageItem.hotels?.length ?? 0) + (packageItem.activities?.length ?? 0) + (packageItem.days?.length ?? 0) > 0 ? (
+          {(packageItem.hotels?.length ?? 0) + (packageItem.activities?.length ?? 0) + (packageItem.days?.length ?? 0) > 0
+            || itinerary.some((entry) => entry.kind === 'flight') ? (
             <PackageDays
               pkg={visiblePackage}
               startDate={selectedDeparture?.departureDate ?? departures[0]?.departureDate ?? null}

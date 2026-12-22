@@ -133,34 +133,6 @@ export async function confirmParts(trip: TripResponse, parts: TripPart[]): Promi
   return made
 }
 
-const CHAIN_KEY = 'travel-platform.pay-chain'
-
-/** The bookings of a trip still to pay, in order: after one is paid the result page offers the next. */
-export function rememberPayChain(tripId: number, bookingIds: number[]): void {
-  try {
-    window.sessionStorage.setItem(CHAIN_KEY, JSON.stringify({ tripId, bookingIds }))
-  } catch {
-    // no storage: each booking is paid on its own
-  }
-}
-
-export function readPayChain(): { tripId: number; bookingIds: number[] } | null {
-  try {
-    const raw = window.sessionStorage.getItem(CHAIN_KEY)
-    return raw ? (JSON.parse(raw) as { tripId: number; bookingIds: number[] }) : null
-  } catch {
-    return null
-  }
-}
-
-export function clearPayChain(): void {
-  try {
-    window.sessionStorage.removeItem(CHAIN_KEY)
-  } catch {
-    // nothing to clear
-  }
-}
-
 /** The other lines of the same flight (the way back), as written by the draft. */
 function linesOf(part: TripPart): { day: number; id: number }[] {
   try {

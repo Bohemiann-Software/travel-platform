@@ -804,6 +804,13 @@
   background: linear-gradient(135deg, #ffdd23 0%, #ffa24a 55%, #ff7a74 100%);
 }
 
+/* the one button of this form: on its own row, wide and in the middle */
+.planner-setup .search-bar__fields > .btn[type='submit'] {
+  flex: 0 0 min(100%, 360px);
+  /* the side margins fill the rest of the line, so the button stays alone on it and centred */
+  margin: var(--space-4) max(0px, calc(50% - 180px)) var(--space-1);
+}
+
 .place-box {
   position: relative;
 }
@@ -1677,8 +1684,15 @@
 
 .booking-rail .booking-rail__note,
 .booking-rail .field__hint,
-.booking-rail label {
+.booking-rail label,
+.booking-rail .detail-grid dt {
   color: rgba(255, 247, 236, 0.82);
+}
+
+/* a plain link is plum, which is the colour of the box itself */
+.booking-rail a:not(.btn) {
+  color: #ffdd23;
+  text-decoration: underline;
 }
 
 .booking-rail .btn--accent {
@@ -2338,4 +2352,37 @@
   .planner-form__row:nth-of-type(3) {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---- the plum booking and checkout cards: labels you can read, one action in yellow ---- */
+.booking-rail .detail-grid dt,
+.booking-rail .booking-facts dt {
+  color: #e3d3ec;
+  font-weight: var(--font-weight-medium);
+}
+
+.booking-rail .btn--primary {
+  background: #ffdd23;
+  color: #2a0f2e;
+  font-weight: 800;
+  border-color: #ffdd23;
+}
+
+.booking-rail .btn--primary:hover:not(:disabled) {
+  background: #ffe95c;
+  color: #2a0f2e;
+}
+
+.booking-rail .btn--primary:disabled {
+  background: rgba(255, 221, 35, 0.35);
+  color: rgba(42, 15, 46, 0.7);
+}
+
+.booking-rail .btn--primary:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.booking-rail a:not(.btn) {
+  color: #ffdd23;
 }

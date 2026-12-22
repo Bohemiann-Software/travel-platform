@@ -25,7 +25,11 @@ export function MockPaymentPage() {
   const { data: bookings } = useAsync(listBookings, [bookingNumber], {
     enabled: Boolean(bookingNumber),
   })
-  const booking = bookings?.find((item) => item.bookingNumber === bookingNumber)
+  // one checkout can cover a flight and a stay
+  const numbers = bookingNumber?.split(',') ?? []
+  const paidFor = bookings?.filter((item) => numbers.includes(item.bookingNumber)) ?? []
+  const booking = paidFor[0]
+  const total = paidFor.reduce((sum, item) => sum + Math.round(item.totalAmount * 100), 0) / 100
   const callback = `${getApiBaseUrl().replace(/\/$/, '')}/payments/iyzico/callback`
 
   return (
@@ -35,7 +39,9 @@ export function MockPaymentPage() {
       </div>
       <p>Test mode: no card is charged and no money is taken.</p>
 
-      {booking ? <Receipt booking={booking} paid={false} /> : null}
+      {paidFor.map((item) => (
+        <Receipt key={item.id} booking={item} paid={false} />
+      ))}
 
       <form method="post" action={callback}>
         <input type="hidden" name="token" value={token ?? ''} />
@@ -57,7 +63,7 @@ export function MockPaymentPage() {
           <Button type="submit">
             {booking ? (
               <>
-                Pay <PriceTag amount={booking.totalAmount} currency={booking.currency} />
+                Pay <PriceTag amount={total} currency={booking.currency} />
               </>
             ) : (
               'Pay'
@@ -65,7 +71,7 @@ export function MockPaymentPage() {
           </Button>
           <Link
             className="btn btn--secondary"
-            to={booking ? `/checkout/${booking.id}` : '/bookings'}
+            to={paidFor.length === 1 ? `/checkout/${booking.id}` : '/bookings'}
           >
             Cancel
           </Link>

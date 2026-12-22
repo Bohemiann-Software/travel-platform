@@ -1,3 +1,4 @@
+import { todayInIstanbul } from '../home/trip-week'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -153,6 +154,7 @@ export function HotelSearchPage() {
               <DateInput
                 id="hotel-checkin"
                 value={draft.checkIn}
+                min={todayInIstanbul()}
                 onChange={(value) => setDraft({ ...draft, checkIn: value })}
                 required
               />
@@ -190,10 +192,7 @@ export function HotelSearchPage() {
       </form>
 
       {!canSearch ? (
-        <>
-          <HotelResultsMap city={draft.city} hotels={[]} currency={currency} />
-          <p className="hotel-map__note">Enter a city and a stay of at least one night to see stays.</p>
-        </>
+        <p className="hotel-map__note">Enter a city and a stay of at least one night to see stays.</p>
       ) : (
         <SearchLayout
           filters={
