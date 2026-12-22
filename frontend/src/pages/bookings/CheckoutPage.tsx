@@ -236,7 +236,7 @@ export function CheckoutPage() {
             note={`Price held until ${formatTime(booking.expiresAt)}. This price is saved with your booking.`}
             action={
               <>
-                <Button block disabled={!billingComplete} loading={paying} onClick={pay}>
+                <Button variant="accent" block disabled={!billingComplete} loading={paying} onClick={pay}>
                   Continue to secure payment
                 </Button>
                 {payError ? <ErrorMessage message={payError} /> : null}
