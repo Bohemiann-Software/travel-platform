@@ -219,6 +219,16 @@ public class HotelService {
         }
 
         if (offers.isEmpty()) {
+            Optional<CachedMatch> cached = cachedOfferFor(source, externalId, query);
+            if (cached.isPresent()) {
+                log.info("No live room offers for hotel {} on {}..{}; serving cached search offer",
+                        externalId, checkIn, checkOut);
+                offers = List.of(cached.get().offer());
+                fallbackData = cached.get().fallbackData();
+            }
+        }
+
+        if (offers.isEmpty()) {
             throw new ResourceNotFoundException(
                     "No room option is available for hotel " + externalId + " on these dates");
         }
@@ -381,10 +391,39 @@ public class HotelService {
 
         long ttlMinutes = properties.getCacheTtlMinutes();
         if (ttlMinutes > 0 && !result.offers().isEmpty()) {
-            cache.put(key, new CachedOffers(result.offers(), now.plusSeconds(ttlMinutes * 60),
+            cache.put(key, new CachedOffers(query, result.offers(), now.plusSeconds(ttlMinutes * 60),
                     result.fallbackData()));
         }
         return result;
+    }
+
+    /**
+     * Looks up a still-valid search offer for the same stay when a live detail
+     * query returns no rates (or fails for a hotel not in the seeded fallback).
+     */
+    private Optional<CachedMatch> cachedOfferFor(String source, String externalId, HotelSearchQuery stay) {
+        Instant now = clock.instant();
+        for (CachedOffers cached : cache.values()) {
+            if (!cached.expiresAt().isAfter(now)) {
+                continue;
+            }
+            HotelSearchQuery q = cached.query();
+            if (!Objects.equals(q.checkIn(), stay.checkIn())
+                    || !Objects.equals(q.checkOut(), stay.checkOut())
+                    || q.adults() != stay.adults()
+                    || q.rooms() != stay.rooms()
+                    || !Objects.equals(q.currency(), stay.currency())) {
+                continue;
+            }
+            for (HotelOffer offer : cached.offers()) {
+                if (offer.externalId() != null
+                        && offer.externalId().equalsIgnoreCase(externalId)
+                        && (source == null || source.isBlank() || offer.source().equalsIgnoreCase(source))) {
+                    return Optional.of(new CachedMatch(offer, cached.fallbackData()));
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     /**
@@ -612,6 +651,10 @@ public class HotelService {
     private record CachedContent(HotelContent content, Instant expiresAt) {
     }
 
-    private record CachedOffers(List<HotelOffer> offers, Instant expiresAt, boolean fallbackData) {
+    private record CachedOffers(HotelSearchQuery query, List<HotelOffer> offers,
+                                Instant expiresAt, boolean fallbackData) {
+    }
+
+    private record CachedMatch(HotelOffer offer, boolean fallbackData) {
     }
 }

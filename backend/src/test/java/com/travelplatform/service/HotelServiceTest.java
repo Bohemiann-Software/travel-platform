@@ -499,6 +499,122 @@ class HotelServiceTest {
     }
 
     @Test
+    @DisplayName("detail falls back to the cached search offer when the provider returns no room offers")
+    void detailFallsBackToCachedSearchOfferWhenEmpty() {
+        HotelOffer searchOffer = seeded.searchByCity(new HotelSearchQuery(
+                "Istanbul", "TR", CHECK_IN, CHECK_OUT, 2, 1, "EUR")).get(0);
+        HotelOffer liteApiOffer = new HotelOffer(
+                "LITEAPI", "lp1d2bf", searchOffer.name(), searchOffer.city(), searchOffer.country(),
+                searchOffer.address(), searchOffer.stars(), searchOffer.providerRating(),
+                searchOffer.providerReviewCount(), searchOffer.mainPhotoUrl(), searchOffer.thumbnailUrl(),
+                searchOffer.amenityCodes(), searchOffer.room(), searchOffer.latitude(), searchOffer.longitude());
+
+        HotelProvider emptyDetailProvider = new HotelProvider() {
+            @Override
+            public String source() {
+                return "LITEAPI";
+            }
+
+            @Override
+            public List<HotelOffer> searchByCity(HotelSearchQuery query) {
+                return List.of(liteApiOffer);
+            }
+
+            @Override
+            public List<HotelOffer> findRoomOffers(String externalId, HotelSearchQuery query) {
+                return List.of();
+            }
+        };
+
+        properties.setCacheTtlMinutes(5);
+        HotelService service = serviceWith(emptyDetailProvider);
+        service.search(request().build());
+
+        HotelDetailResponse detail = service.getDetail("LITEAPI", "lp1d2bf", CHECK_IN, CHECK_OUT, 2, 1, "EUR");
+
+        assertThat(detail.getExternalId()).isEqualTo("lp1d2bf");
+        assertThat(detail.isFallbackData()).isFalse();
+        assertThat(detail.getRooms()).hasSize(1);
+        assertThat(detail.getRooms().get(0).getOfferId()).isEqualTo(liteApiOffer.room().offerId());
+    }
+
+    @Test
+    @DisplayName("detail falls back to the cached search offer when the provider fails for a non-seeded hotel")
+    void detailFallsBackToCachedSearchOfferWhenProviderFails() {
+        HotelOffer searchOffer = seeded.searchByCity(new HotelSearchQuery(
+                "Istanbul", "TR", CHECK_IN, CHECK_OUT, 2, 1, "EUR")).get(0);
+        HotelOffer liteApiOffer = new HotelOffer(
+                "LITEAPI", "lp1d2bf", searchOffer.name(), searchOffer.city(), searchOffer.country(),
+                searchOffer.address(), searchOffer.stars(), searchOffer.providerRating(),
+                searchOffer.providerReviewCount(), searchOffer.mainPhotoUrl(), searchOffer.thumbnailUrl(),
+                searchOffer.amenityCodes(), searchOffer.room(), searchOffer.latitude(), searchOffer.longitude());
+
+        HotelProvider failingDetailProvider = new HotelProvider() {
+            @Override
+            public String source() {
+                return "LITEAPI";
+            }
+
+            @Override
+            public List<HotelOffer> searchByCity(HotelSearchQuery query) {
+                return List.of(liteApiOffer);
+            }
+
+            @Override
+            public List<HotelOffer> findRoomOffers(String externalId, HotelSearchQuery query) {
+                throw new ProviderUnavailableException("429 Too Many Requests");
+            }
+        };
+
+        properties.setCacheTtlMinutes(5);
+        HotelService service = serviceWith(failingDetailProvider);
+        service.search(request().build());
+
+        HotelDetailResponse detail = service.getDetail("LITEAPI", "lp1d2bf", CHECK_IN, CHECK_OUT, 2, 1, "EUR");
+
+        assertThat(detail.getExternalId()).isEqualTo("lp1d2bf");
+        assertThat(detail.isFallbackData()).isFalse();
+        assertThat(detail.getRooms()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("detail does not reuse a cached search offer for different dates")
+    void detailDoesNotReuseCachedOfferForDifferentDates() {
+        HotelOffer searchOffer = seeded.searchByCity(new HotelSearchQuery(
+                "Istanbul", "TR", CHECK_IN, CHECK_OUT, 2, 1, "EUR")).get(0);
+        HotelOffer liteApiOffer = new HotelOffer(
+                "LITEAPI", "lp1d2bf", searchOffer.name(), searchOffer.city(), searchOffer.country(),
+                searchOffer.address(), searchOffer.stars(), searchOffer.providerRating(),
+                searchOffer.providerReviewCount(), searchOffer.mainPhotoUrl(), searchOffer.thumbnailUrl(),
+                searchOffer.amenityCodes(), searchOffer.room(), searchOffer.latitude(), searchOffer.longitude());
+
+        HotelProvider emptyDetailProvider = new HotelProvider() {
+            @Override
+            public String source() {
+                return "LITEAPI";
+            }
+
+            @Override
+            public List<HotelOffer> searchByCity(HotelSearchQuery query) {
+                return List.of(liteApiOffer);
+            }
+
+            @Override
+            public List<HotelOffer> findRoomOffers(String externalId, HotelSearchQuery query) {
+                return List.of();
+            }
+        };
+
+        properties.setCacheTtlMinutes(5);
+        HotelService service = serviceWith(emptyDetailProvider);
+        service.search(request().build());
+
+        assertThatThrownBy(() -> service.getDetail(
+                "LITEAPI", "lp1d2bf", CHECK_IN.plusDays(1), CHECK_OUT.plusDays(1), 2, 1, "EUR"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
     @DisplayName("detail of a hotel with no availability is a 404, not an empty page")
     void detailOfUnknownHotelIsNotFound() {
         HotelService service = service();
