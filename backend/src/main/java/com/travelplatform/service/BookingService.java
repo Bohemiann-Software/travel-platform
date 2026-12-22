@@ -30,6 +30,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -166,10 +169,49 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<BookingResponse> listForCurrentUser() {
-        return bookingRepository.findByUserIdOrderByCreatedAtDesc(currentUserProvider.currentUserId())
+        // the repository gives newest first; the sort is stable, so bookings the traveller never placed stay on top
+        return bookingRepository.findByUserIdAndDeletedByUserAtIsNullOrderByCreatedAtDesc(currentUserProvider.currentUserId())
                 .stream()
+                .sorted(Comparator.comparing((Booking booking) -> booking.getUserSortOrder() != null)
+                        .thenComparing(booking -> booking.getUserSortOrder() == null ? 0 : booking.getUserSortOrder()))
                 .map(bookingMapper::toResponse)
                 .toList();
+    }
+
+    /**
+     * The traveller puts their bookings in an order of their own: the first id goes to the top.
+     * Ids that are not theirs, or were removed from the list, are ignored.
+     */
+    @Transactional
+    public void saveOrder(List<Long> bookingIds) {
+        Map<Long, Booking> mine = new HashMap<>();
+        bookingRepository.findByUserIdAndDeletedByUserAtIsNullOrderByCreatedAtDesc(currentUserProvider.currentUserId())
+                .forEach(booking -> mine.put(booking.getId(), booking));
+        int place = 0;
+        for (Long id : new LinkedHashSet<>(bookingIds)) {
+            Booking booking = mine.get(id);
+            if (booking != null) {
+                booking.setUserSortOrder(place++);
+            }
+        }
+        bookingRepository.saveAll(mine.values());
+    }
+
+    /**
+     * The traveller removes a finished booking (completed, cancelled or expired) from My bookings.
+     * The booking is kept for the records, payments and reviews; it only stops being listed.
+     */
+    @Transactional
+    public void deleteForCurrentUser(Long id) {
+        Booking booking = bookingRepository.findByIdAndUserId(id, currentUserProvider.currentUserId())
+                .filter(found -> found.getDeletedByUserAt() == null)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
+        BookingStatus status = booking.getStatus();
+        if (status != BookingStatus.COMPLETED && status != BookingStatus.CANCELLED && status != BookingStatus.EXPIRED) {
+            throw new InvalidBookingStateException("Only completed, cancelled or expired bookings can be deleted");
+        }
+        booking.setDeletedByUserAt(Instant.now(clock));
+        bookingRepository.save(booking);
     }
 
     /**

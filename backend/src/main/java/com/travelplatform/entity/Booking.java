@@ -86,6 +86,14 @@ public class Booking extends BaseEntity {
     @Column(name = "fare_conditions")
     private Map<String, Object> fareConditions;
 
+    /** When the traveller removed this booking from My bookings; the booking itself is kept. */
+    @Column(name = "deleted_by_user_at")
+    private Instant deletedByUserAt;
+
+    /** Where the traveller put this booking in My bookings (0 is the top). Null until they move one; new bookings stay on top. */
+    @Column(name = "user_sort_order")
+    private Integer userSortOrder;
+
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 

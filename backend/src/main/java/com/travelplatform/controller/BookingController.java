@@ -1,6 +1,7 @@
 package com.travelplatform.controller;
 
 import com.travelplatform.dto.request.CreateBookingRequest;
+import com.travelplatform.dto.request.ReorderBookingsRequest;
 import com.travelplatform.dto.response.ApiResponse;
 import com.travelplatform.dto.response.BookingResponse;
 import com.travelplatform.dto.response.CancellationPreviewResponse;
@@ -12,9 +13,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -63,5 +66,19 @@ public class BookingController {
     @Operation(summary = "Cancel a booking", description = "Cancels a booking; a paid booking is refunded when the cancellation rules allow it")
     public ResponseEntity<ApiResponse<BookingResponse>> cancel(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(bookingCancellationService.cancel(id)));
+    }
+
+    @PutMapping("/order")
+    @Operation(summary = "Save the order of my bookings", description = "Puts the caller's bookings in the given order, first id on top; the order is shown the next time they open My bookings")
+    public ResponseEntity<ApiResponse<Void>> saveOrder(@Valid @RequestBody ReorderBookingsRequest request) {
+        bookingService.saveOrder(request.getBookingIds());
+        return ResponseEntity.ok(ApiResponse.success("Order saved", null));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a booking from my list", description = "Removes a completed, cancelled or expired booking from the caller's list; the booking itself is kept")
+    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long id) {
+        bookingService.deleteForCurrentUser(id);
+        return ResponseEntity.ok(ApiResponse.success("Booking removed from your list", null));
     }
 }
