@@ -98,6 +98,11 @@ export function deleteBooking(id: number): Promise<void> {
   return api.delete<void>(`/bookings/${id}`, { auth: true })
 }
 
+/** Saves the order the traveller gave My bookings: the ids from top to bottom. */
+export function saveBookingOrder(ids: number[]): Promise<void> {
+  return api.put<void>('/bookings/order', { bookingIds: ids }, { auth: true })
+}
+
 export function cancelBooking(id: number): Promise<Booking> {
   return api.post<Booking>(`/bookings/${id}/cancel`, undefined, { auth: true })
 }

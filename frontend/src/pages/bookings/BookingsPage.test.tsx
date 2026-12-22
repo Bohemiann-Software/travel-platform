@@ -97,7 +97,7 @@ function renderPage() {
 
 async function row(reference: string) {
   const cell = await screen.findByText(reference)
-  return within(cell.closest('tr') as HTMLElement)
+  return within(cell.closest('li') as HTMLElement)
 }
 
 const references = () => screen.queryAllByText(/^PRN-/).map((cell) => cell.textContent)
@@ -117,9 +117,6 @@ describe('BookingsPage', () => {
     renderPage()
 
     const first = await row('PRN-0001')
-    for (const header of ['Date', 'Booking', 'Reference', 'Status', 'Amount', 'Actions']) {
-      expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument()
-    }
     expect(first.getByText('16 Mar 2099')).toBeInTheDocument()
     expect(first.getByText('Hotel 1')).toBeInTheDocument()
     expect(first.getByText('3 nights · Double Room')).toBeInTheDocument()
@@ -127,6 +124,19 @@ describe('BookingsPage', () => {
     expect(first.getByText(/EUR\s*100\.00/)).toBeInTheDocument()
     // saved without a snapshot
     expect((await row('PRN-0004')).getByText('Hotel booking')).toBeInTheDocument()
+  })
+
+  it('opens the actions of a booking when its row is pressed', async () => {
+    stubApi([[PAYABLE, CANCELLED]])
+    renderPage()
+
+    const head = (await screen.findByText('PRN-0001')).closest('button') as HTMLElement
+    expect(head).toHaveAttribute('aria-expanded', 'false')
+    const user = userEvent.setup()
+    await user.click(head)
+    expect(head).toHaveAttribute('aria-expanded', 'true')
+    await user.click(head)
+    expect(head).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('counts each group and shows only the chosen one', async () => {
@@ -243,10 +253,10 @@ describe('BookingsPage', () => {
     expect(new URL(String(calls[0][0])).pathname).toBe('/api/v1/bookings/3')
   })
 
-  it('lets the traveller move a booking up and down and remembers the order', async () => {
-    stubApi([[PAYABLE, CONFIRMED, PAST]])
+  it('lets the traveller move a booking up and down and saves the order', async () => {
+    const fetchMock = stubApi([[PAYABLE, CONFIRMED, PAST]])
     const user = userEvent.setup()
-    const first = renderPage()
+    renderPage()
     await screen.findByText('PRN-0001')
     expect(references()).toEqual(['PRN-0001', 'PRN-0002', 'PRN-0003'])
 
@@ -254,10 +264,10 @@ describe('BookingsPage', () => {
     expect(references()).toEqual(['PRN-0001', 'PRN-0003', 'PRN-0002'])
     expect((await row('PRN-0001')).getByRole('button', { name: 'Move up' })).toBeDisabled()
 
-    first.unmount()
-    renderPage()
-    await screen.findByText('PRN-0001')
-    expect(references()).toEqual(['PRN-0001', 'PRN-0003', 'PRN-0002'])
+    const saves = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT')
+    expect(saves).toHaveLength(1)
+    expect(new URL(String(saves[0][0])).pathname).toBe('/api/v1/bookings/order')
+    expect(JSON.parse(String(saves[0][1]?.body))).toEqual({ bookingIds: [1, 3, 2] })
   })
 
   it('points a traveller without bookings to the hotel search', async () => {
