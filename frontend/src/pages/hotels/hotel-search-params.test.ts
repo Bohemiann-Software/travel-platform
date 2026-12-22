@@ -51,12 +51,19 @@ describe('hotel search parameters', () => {
   it('fills in the gaps instead of sending half a search to the provider', () => {
     const query = parseSearchParams(new URLSearchParams('city=Izmir'), TODAY)
 
+    expect(query.countryCode).toBe('TR')
     expect(query.checkIn).toBe('2026-12-21')
     expect(query.adults).toBe(2)
     expect(query.rooms).toBe(1)
     expect(query.currency).toBe('EUR')
     expect(query.sort).toBe('PRICE_ASC')
     expect(query.page).toBe(0)
+  })
+
+  it('infers the country code from the city instead of defaulting every city to TR', () => {
+    expect(parseSearchParams(new URLSearchParams('city=New York'), TODAY).countryCode).toBe('US')
+    expect(parseSearchParams(new URLSearchParams('city=Unknownville'), TODAY).countryCode).toBeUndefined()
+    expect(parseSearchParams(new URLSearchParams(''), TODAY).countryCode).toBeUndefined()
   })
 
   it('drops values the backend would reject anyway', () => {

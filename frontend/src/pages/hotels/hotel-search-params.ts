@@ -8,6 +8,7 @@
  */
 import type { BoardType, HotelSearchQuery, HotelSortOption, HotelSummary } from '../../api/hotels'
 import { AMENITY_CODES } from '../../api/types'
+import { countryOfCity } from '../flights/airport-coordinates'
 
 export const DEFAULT_CURRENCY = 'EUR'
 export const DEFAULT_PAGE_SIZE = 10
@@ -63,10 +64,13 @@ export function parseSearchParams(
   const stay = defaultStay(today)
   const boardType = params.get('boardType') as BoardType | null
   const sort = params.get('sort') as HotelSortOption | null
+  const city = params.get('city')?.trim() ?? ''
+  const explicitCountry = params.get('countryCode')?.trim().toUpperCase()
+  const countryCode = explicitCountry || (city ? (countryOfCity(city) ?? undefined) : undefined)
 
   return {
-    city: params.get('city')?.trim() ?? '',
-    countryCode: params.get('countryCode')?.trim().toUpperCase() || 'TR',
+    city,
+    countryCode,
     checkIn: params.get('checkIn') || stay.checkIn,
     checkOut: params.get('checkOut') || stay.checkOut,
     adults: toPositiveInt(params.get('adults'), 2),
