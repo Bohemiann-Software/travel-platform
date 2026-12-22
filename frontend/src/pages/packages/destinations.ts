@@ -8,28 +8,52 @@
  */
 const CITIES: Array<[city: string, country: string]> = [
   ['Istanbul', 'Türkiye'], ['Ankara', 'Türkiye'], ['Izmir', 'Türkiye'], ['Antalya', 'Türkiye'], ['Bodrum', 'Türkiye'],
-  ['Cappadocia', 'Türkiye'], ['Trabzon', 'Türkiye'], ['Fethiye', 'Türkiye'], ['Marmaris', 'Türkiye'],
+  ['Cappadocia', 'Türkiye'], ['Trabzon', 'Türkiye'], ['Fethiye', 'Türkiye'], ['Marmaris', 'Türkiye'], ['Dalaman', 'Türkiye'],
   ['Lisbon', 'Portugal'], ['Porto', 'Portugal'], ['Faro', 'Portugal'], ['Madeira', 'Portugal'],
   ['Madrid', 'Spain'], ['Barcelona', 'Spain'], ['Seville', 'Spain'], ['Valencia', 'Spain'], ['Malaga', 'Spain'],
   ['Rome', 'Italy'], ['Milan', 'Italy'], ['Venice', 'Italy'], ['Florence', 'Italy'], ['Naples', 'Italy'],
   ['Paris', 'France'], ['Nice', 'France'], ['Lyon', 'France'], ['Marseille', 'France'],
   ['London', 'United Kingdom'], ['Edinburgh', 'United Kingdom'], ['Manchester', 'United Kingdom'],
-  ['Berlin', 'Germany'], ['Munich', 'Germany'], ['Hamburg', 'Germany'], ['Frankfurt', 'Germany'],
+  ['Dublin', 'Ireland'], ['Cork', 'Ireland'],
+  ['Berlin', 'Germany'], ['Munich', 'Germany'], ['Hamburg', 'Germany'], ['Frankfurt', 'Germany'], ['Düsseldorf', 'Germany'],
   ['Vienna', 'Austria'], ['Salzburg', 'Austria'], ['Innsbruck', 'Austria'],
   ['Prague', 'Czechia'], ['Budapest', 'Hungary'], ['Warsaw', 'Poland'], ['Krakow', 'Poland'],
   ['Amsterdam', 'Netherlands'], ['Brussels', 'Belgium'], ['Zurich', 'Switzerland'], ['Geneva', 'Switzerland'],
-  ['Athens', 'Greece'], ['Santorini', 'Greece'], ['Mykonos', 'Greece'], ['Crete', 'Greece'],
-  ['Dubrovnik', 'Croatia'], ['Split', 'Croatia'], ['Copenhagen', 'Denmark'], ['Stockholm', 'Sweden'],
+  ['Athens', 'Greece'], ['Santorini', 'Greece'], ['Mykonos', 'Greece'], ['Crete', 'Greece'], ['Thessaloniki', 'Greece'],
+  ['Dubrovnik', 'Croatia'], ['Split', 'Croatia'], ['Zagreb', 'Croatia'],
+  ['Belgrade', 'Serbia'], ['Sofia', 'Bulgaria'], ['Bucharest', 'Romania'], ['Ljubljana', 'Slovenia'],
+  ['Copenhagen', 'Denmark'], ['Stockholm', 'Sweden'],
   ['Oslo', 'Norway'], ['Tromsø', 'Norway'], ['Bergen', 'Norway'], ['Reykjavik', 'Iceland'], ['Helsinki', 'Finland'],
+  ['Moscow', 'Russia'], ['Saint Petersburg', 'Russia'], ['St. Petersburg', 'Russia'], ['Sochi', 'Russia'], ['Kazan', 'Russia'],
   ['Cairo', 'Egypt'], ['Hurghada', 'Egypt'], ['Luxor', 'Egypt'], ['Marrakech', 'Morocco'], ['Casablanca', 'Morocco'],
+  ['Cape Town', 'South Africa'], ['Johannesburg', 'South Africa'], ['Durban', 'South Africa'], ['Pretoria', 'South Africa'],
+  ['Nairobi', 'Kenya'], ['Zanzibar', 'Tanzania'],
   ['Dubai', 'United Arab Emirates'], ['Abu Dhabi', 'United Arab Emirates'], ['Doha', 'Qatar'],
+  ['New Delhi', 'India'], ['Delhi', 'India'], ['Mumbai', 'India'], ['Goa', 'India'],
   ['Tokyo', 'Japan'], ['Kyoto', 'Japan'], ['Osaka', 'Japan'], ['Seoul', 'South Korea'], ['Bangkok', 'Thailand'],
-  ['Singapore', 'Singapore'], ['Bali', 'Indonesia'], ['New York', 'United States'], ['Los Angeles', 'United States'],
-  ['Miami', 'United States'], ['Toronto', 'Canada'], ['Mexico City', 'Mexico'], ['Cancun', 'Mexico'],
+  ['Phuket', 'Thailand'], ['Singapore', 'Singapore'], ['Bali', 'Indonesia'], ['Hanoi', 'Vietnam'], ['Kuala Lumpur', 'Malaysia'],
+  ['Sydney', 'Australia'], ['Melbourne', 'Australia'], ['Auckland', 'New Zealand'],
+  ['New York', 'United States'], ['New York City', 'United States'], ['Los Angeles', 'United States'],
+  ['Miami', 'United States'], ['Denver', 'United States'], ['Chicago', 'United States'],
+  ['San Francisco', 'United States'], ['Boston', 'United States'], ['Seattle', 'United States'],
+  ['Las Vegas', 'United States'], ['Washington', 'United States'], ['Washington, D.C.', 'United States'],
+  ['Orlando', 'United States'], ['Austin', 'United States'], ['San Diego', 'United States'], ['Honolulu', 'United States'],
+  ['Detroit', 'United States'], ['Atlanta', 'United States'], ['Dallas', 'United States'], ['Houston', 'United States'],
+  ['Toronto', 'Canada'], ['Vancouver', 'Canada'], ['Montreal', 'Canada'],
+  ['Mexico City', 'Mexico'], ['Cancun', 'Mexico'],
+  ['Rio de Janeiro', 'Brazil'], ['São Paulo', 'Brazil'], ['Buenos Aires', 'Argentina'], ['Lima', 'Peru'], ['Santiago', 'Chile'],
 ]
 
 /** Other spellings people type for a country or a city. */
-const ALIASES: Record<string, string> = { Türkiye: 'Turkey', Czechia: 'Czech Republic' }
+const ALIASES: Record<string, string> = {
+  Türkiye: 'Turkey',
+  Czechia: 'Czech Republic',
+  'United States': 'US USA America',
+  'United Kingdom': 'UK Britain England',
+  'United Arab Emirates': 'UAE',
+  Russia: 'Russian Federation RU',
+  'South Africa': 'ZA',
+}
 
 /** Lower case, no accents: "Tromsø" and "tromso", "Türkiye" and "turkiye" are the same word. */
 export function plain(text: string): string {
@@ -43,9 +67,32 @@ export function plain(text: string): string {
 }
 
 const COUNTRY_BY_CITY = new Map(CITIES.map(([city, country]) => [plain(city), country]))
+const KNOWN_COUNTRIES = new Map<string, string>(
+  CITIES.flatMap(([, country]) => {
+    const entries: Array<[string, string]> = [[plain(country), country]]
+    const alias = ALIASES[country]
+    if (alias) {
+      for (const word of alias.split(/\s+/)) {
+        if (word) entries.push([plain(word), country])
+      }
+    }
+    return entries
+  }),
+)
 
 export function countryOf(destination: string): string | null {
-  return COUNTRY_BY_CITY.get(plain(destination)) ?? null
+  const normalized = plain(destination)
+  const direct = COUNTRY_BY_CITY.get(normalized) ?? KNOWN_COUNTRIES.get(normalized)
+  if (direct) return direct
+  // handle destinations written as "City, Country"
+  if (destination.includes(',')) {
+    const parts = destination.split(',').map((part) => plain(part)).filter(Boolean)
+    for (const part of parts) {
+      const found = COUNTRY_BY_CITY.get(part) ?? KNOWN_COUNTRIES.get(part)
+      if (found) return found
+    }
+  }
+  return null
 }
 
 /** Does the typed text fit the name of a city or a country? Accents and capitals do not matter. */

@@ -1,4 +1,5 @@
 import { assetUrl } from '../../lib/assets'
+import { addDays, localToday } from '../../lib/dates'
 import { PictureUpload } from '../admin/PictureUpload'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -11,7 +12,6 @@ import { airportOfCity, airportPlace, cityPlace } from '../flights/airport-coord
 import { SliceLine } from '../flights/FlightRow'
 import { money } from '../flights/flight-format'
 import { formatDate } from '../bookings/booking-view'
-import { todayInIstanbul } from '../home/trip-week'
 import {
   blocksOn,
   daysOf,
@@ -88,13 +88,26 @@ function SetupForm({ onDone }: { onDone: (value: OwnPackage) => void }) {
   const [endDate, setEndDate] = useState('')
   const [travelers, setTravelers] = useState(1)
   const [error, setError] = useState<string | null>(null)
-  const today = todayInIstanbul()
+
+  const today = localToday()
+  const endMin = startDate ? addDays(startDate, 1) : today
+
+  const changeStartDate = (value: string) => {
+    if (value && value < today) return
+    setStartDate(value)
+    if (value && endDate && endDate <= value) setEndDate('')
+  }
+
+  const changeEndDate = (value: string) => {
+    if (value && value < endMin) return
+    setEndDate(value)
+  }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!city.trim() || !startDate || !endDate) return setError('Fill in the city and both dates.')
-    if (startDate < today) return setError('The first day cannot be in the past.')
-    if (endDate < startDate) return setError('The last day cannot be before the first day.')
+    if (startDate < today) return setError('The first day cannot be before today.')
+    if (endDate <= startDate) return setError('The last day must be after the first day.')
     if (daysOf(startDate, endDate).length > 30) return setError('A package can be 30 days long at most.')
     onDone({ city: city.trim(), origin: origin.trim(), startDate, endDate, travelers, activities: [] })
   }
@@ -109,10 +122,10 @@ function SetupForm({ onDone }: { onDone: (value: OwnPackage) => void }) {
           <AirportInput id="own-origin" value={origin} placeholder="IST" onChange={setOrigin} />
         </FormField>
         <FormField id="own-start" label="First day" required>
-          <DateInput id="own-start" value={startDate} min={today} onChange={setStartDate} />
+          <DateInput id="own-start" min={today} value={startDate} onChange={changeStartDate} />
         </FormField>
         <FormField id="own-end" label="Last day" required>
-          <DateInput id="own-end" value={endDate} min={today} onChange={setEndDate} />
+          <DateInput id="own-end" min={endMin} value={endDate} onChange={changeEndDate} />
         </FormField>
         <FormField id="own-travelers" label="Travellers">
           <Input
@@ -124,9 +137,13 @@ function SetupForm({ onDone }: { onDone: (value: OwnPackage) => void }) {
             onChange={(event) => setTravelers(Math.min(9, Math.max(1, Number(event.target.value) || 1)))}
           />
         </FormField>
+        <Button type="submit">Plan the days</Button>
       </div>
-      {error ? <p role="alert">{error}</p> : null}
-      <Button type="submit">Plan the days</Button>
+      {error ? (
+        <p role="alert" className="field__error">
+          {error}
+        </p>
+      ) : null}
     </form>
   )
 }

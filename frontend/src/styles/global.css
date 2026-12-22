@@ -466,14 +466,72 @@ img {
   font-size: var(--font-size-sm);
 }
 
-.home-health {
-  margin-top: var(--space-6);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+.backend-status {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  cursor: default;
 }
 
-.home-health h2 {
-  font-size: var(--font-size-base);
+.backend-status:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.backend-status__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  display: block;
+}
+
+.backend-status--healthy .backend-status__dot {
+  background: var(--color-success);
+}
+
+.backend-status--unhealthy .backend-status__dot {
+  background: var(--color-danger);
+}
+
+.backend-status__tooltip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+  pointer-events: none;
+}
+
+.backend-status:hover .backend-status__tooltip,
+.backend-status:focus-visible .backend-status__tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+@media print {
+  .backend-status {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------- sign in (screen 01) */
