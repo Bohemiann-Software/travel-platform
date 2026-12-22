@@ -340,6 +340,27 @@ describe('PackageDetailPage', () => {
     expect(screen.getByRole('button', { name: 'Book this package' })).toBeDisabled()
   })
 
+  it('shows saved details for a flight-only package after selecting a departure', async () => {
+    const item = packageItem({
+      flights: [], flightOrigin: null, flightDestination: null, airline: null,
+      hotels: [], activities: [], days: [],
+      startingOptions: [{
+        key: 'us-key', countryCode: 'US', departureDate: '2030-01-15', capacity: 4, remainingCapacity: 3,
+        pricePerPerson: 900, flight: { offerId: 'expired', origin: 'JFK', destination: 'FCO',
+          departureAt: '2030-01-15T08:30:00', arrivalAt: '2030-01-15T20:00:00' },
+      }],
+    })
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) =>
+      Promise.resolve(jsonResponse(new URL(String(input)).pathname === '/api/v1/reviews' ? reviewResponse() : item))))
+    const user = userEvent.setup()
+    renderPage('/packages/12', false, 'US')
+    await user.click(await screen.findByRole('radio', { name: /2030-01-15 · JFK to FCO/ }))
+    const days = screen.getByRole('region', { name: 'Day by day' })
+    await user.click(within(days).getByRole('button', { name: 'Flight details' }))
+    expect(within(days).getByText('2030-01-15 08:30:00')).toBeInTheDocument()
+    expect(within(days).queryByRole('link', { name: 'Flight details' })).not.toBeInTheDocument()
+  })
+
   it('sends guests to login and preserves their selected departure and traveller count', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(packageItem())))
     const user = userEvent.setup()
