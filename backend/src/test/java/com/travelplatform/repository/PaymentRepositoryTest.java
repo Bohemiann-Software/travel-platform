@@ -39,7 +39,7 @@ class PaymentRepositoryTest {
     void findByToken_returnsThePayment() {
         paymentRepository.saveAndFlush(payment(5L, "tok-1"));
 
-        Payment found = paymentRepository.findByToken("tok-1").orElseThrow();
+        Payment found = paymentRepository.findAllByToken("tok-1").get(0);
 
         assertThat(found.getBookingId()).isEqualTo(5L);
         assertThat(found.getStatus()).isEqualTo(PaymentStatus.PENDING);
@@ -51,7 +51,7 @@ class PaymentRepositoryTest {
     @Test
     @DisplayName("an unknown token finds nothing")
     void findByToken_unknown_isEmpty() {
-        assertThat(paymentRepository.findByToken("nope")).isEmpty();
+        assertThat(paymentRepository.findAllByToken("nope")).isEmpty();
     }
 
     @Test

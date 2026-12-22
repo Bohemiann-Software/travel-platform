@@ -94,9 +94,21 @@ public class IyzicoPaymentGateway implements PaymentGateway {
                 response.path("paidPrice").isNumber() ? response.path("paidPrice").decimalValue() : null,
                 text(response, "currency"),
                 fraudStatus.isNumber() ? fraudStatus.intValue() : null,
-                text(response.path("itemTransactions").path(0), "paymentTransactionId"),
+                transactionIds(response),
                 text(response, "errorCode"),
                 text(response, "errorMessage"));
+    }
+
+    private static Map<String, String> transactionIds(JsonNode response) {
+        Map<String, String> ids = new LinkedHashMap<>();
+        for (JsonNode item : response.path("itemTransactions")) {
+            String itemId = text(item, "itemId");
+            String transactionId = text(item, "paymentTransactionId");
+            if (itemId != null && transactionId != null) {
+                ids.put(itemId, transactionId);
+            }
+        }
+        return ids;
     }
 
     private void verifySuccessfulResult(JsonNode response, String token) {
@@ -173,12 +185,15 @@ public class IyzicoPaymentGateway implements PaymentGateway {
         address.put("city", buyer.city());
         address.put("country", buyer.country());
 
-        Map<String, Object> item = new LinkedHashMap<>();
-        item.put("id", request.basketItemId());
-        item.put("name", request.basketItemName());
-        item.put("category1", "Travel");
-        item.put("itemType", "VIRTUAL");
-        item.put("price", price);
+        List<Map<String, Object>> items = request.items().stream().map(line -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", line.id());
+            item.put("name", line.name());
+            item.put("category1", "Travel");
+            item.put("itemType", "VIRTUAL");
+            item.put("price", line.price().toPlainString());
+            return item;
+        }).toList();
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("locale", LOCALE);
@@ -186,12 +201,12 @@ public class IyzicoPaymentGateway implements PaymentGateway {
         body.put("price", price);
         body.put("paidPrice", price);
         body.put("currency", request.currency());
-        body.put("basketId", request.basketItemId());
+        body.put("basketId", request.basketId());
         body.put("callbackUrl", request.callbackUrl());
         body.put("buyer", buyerBody);
         body.put("shippingAddress", address);
         body.put("billingAddress", address);
-        body.put("basketItems", List.of(item));
+        body.put("basketItems", items);
         return body;
     }
 

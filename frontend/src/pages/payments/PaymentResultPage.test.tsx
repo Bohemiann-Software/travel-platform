@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Booking } from '../../api/bookings'
 import { setToken } from '../../api/client'
 import { ToastProvider } from '../../components'
-import { readPayChain, rememberPayChain } from '../trips/trip-booking'
 import { PaymentResultPage } from './PaymentResultPage'
 
 function booking(overrides: Partial<Booking> = {}): Booking {
@@ -63,7 +62,6 @@ const heading = (name: string) => screen.findByRole('heading', { name })
 describe('PaymentResultPage', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    window.sessionStorage.clear()
     setToken('traveller-token')
   })
 
@@ -71,26 +69,39 @@ describe('PaymentResultPage', () => {
     vi.unstubAllGlobals()
   })
 
-  const otherPart = () => booking({ id: 9, bookingNumber: 'PRN-9ZZZ', status: 'PENDING_PAYMENT' })
+  const stayPart = (overrides: Partial<Booking> = {}) =>
+    booking({ id: 9, bookingNumber: 'PRN-9ZZZ', totalAmount: 147.48, ...overrides })
+  const BOTH = (status: string) => `?bookingNumber=PRN-2HT6,PRN-9ZZZ&status=${status}`
 
-  it('offers the next part of the trip the paid booking belongs to', async () => {
-    rememberPayChain(0, [7, 9])
-    stubBookings([booking(), otherPart()])
-    renderPage(RETURNED('success'))
+  it('confirms both parts of one payment', async () => {
+    stubBookings([booking(), stayPart()])
+    renderPage(BOTH('success'))
     await heading('Booking confirmed')
 
-    expect(screen.getByRole('button', { name: 'Pay the next one' })).toBeInTheDocument()
+    expect(screen.getAllByText('Total paid')).toHaveLength(2)
+    expect(screen.getByText(/PRN-2HT6 and PRN-9ZZZ/)).toBeInTheDocument()
   })
 
-  it('does not offer the part left from another trip', async () => {
-    rememberPayChain(0, [8, 9])
-    stubBookings([booking(), otherPart()])
-    renderPage(RETURNED('success'))
-    await heading('Booking confirmed')
+  it('says which part could not be confirmed', async () => {
+    stubBookings([booking(), stayPart({ status: 'EXPIRED' })])
+    renderPage(BOTH('failed'))
 
-    expect(screen.queryByRole('button', { name: 'Pay the next one' })).not.toBeInTheDocument()
-    expect(screen.queryByText(/one more part to pay/)).not.toBeInTheDocument()
-    expect(readPayChain()).toEqual({ tripId: 0, bookingIds: [8, 9] })
+    expect(await heading('Only part of your booking is confirmed')).toBeInTheDocument()
+    expect(screen.getByText(/PRN-9ZZZ could not be confirmed/)).toHaveTextContent(/refunded/)
+  })
+
+  it('tries both parts again together after a failed payment', async () => {
+    const user = userEvent.setup()
+    const open = { status: 'PENDING_PAYMENT' } as const
+    const fetchMock = stubBookings([booking(open), stayPart(open)])
+    renderPage(BOTH('failed'))
+    await heading('Payment did not go through')
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+    const post = (fetchMock.mock.calls as unknown as [string, RequestInit][]).find(([, init]) => init?.method === 'POST')!
+    expect(String(post[0])).toMatch(/\/api\/v1\/payments$/)
+    expect(post[1].body).toBe('{"bookingIds":[7,9]}')
   })
 
   it('confirms a paid booking and links to it', async () => {

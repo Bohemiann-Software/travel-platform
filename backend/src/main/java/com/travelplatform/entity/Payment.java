@@ -36,10 +36,10 @@ public class Payment extends BaseEntity {
     @Column(name = "gateway", length = 30, nullable = false)
     private String gateway;
 
-    @Column(name = "gateway_payment_id", unique = true)
+    @Column(name = "gateway_payment_id")
     private String gatewayPaymentId;
 
-    @Column(name = "token", nullable = false, unique = true)
+    @Column(name = "token", nullable = false)
     private String token;
 
     @Column(name = "payment_transaction_id")

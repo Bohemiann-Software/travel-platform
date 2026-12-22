@@ -1,5 +1,6 @@
 package com.travelplatform.service;
 
+import java.util.Map;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -35,6 +36,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.List;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -132,13 +134,13 @@ class PaymentServiceCallbackTest {
                 .status(status)
                 .build();
         p.setId(PAYMENT_ID);
-        lenient().when(paymentRepository.findByToken(TOKEN)).thenReturn(Optional.of(p));
+        lenient().when(paymentRepository.findAllByToken(TOKEN)).thenReturn(List.of(p));
         return p;
     }
 
     private static CheckoutResult paid() {
         return new CheckoutResult(true, "pay-1", BOOKING_NUMBER, new BigDecimal("1250.50"), "TRY", 1,
-                "ptx-1", null, null);
+                Map.of(String.valueOf(BOOKING_ID), "ptx-1"), null, null);
     }
 
     private void givenGatewayAnswers(CheckoutResult result) {
@@ -167,7 +169,7 @@ class PaymentServiceCallbackTest {
     @DisplayName("a failed gateway result marks the payment FAILED and never confirms the booking")
     void callback_failedResult_marksFailed() {
         Payment payment = payment(PaymentStatus.PENDING);
-        givenGatewayAnswers(new CheckoutResult(false, null, BOOKING_NUMBER, null, null, null, null,
+        givenGatewayAnswers(new CheckoutResult(false, null, BOOKING_NUMBER, null, null, null, Map.of(),
                 "10051", "Card declined"));
 
         PaymentService.CallbackOutcome outcome = paymentService.handleCallback(TOKEN);
@@ -182,7 +184,7 @@ class PaymentServiceCallbackTest {
     void callback_fraudRejected_marksFailed() {
         Payment payment = payment(PaymentStatus.PENDING);
         givenGatewayAnswers(new CheckoutResult(true, "pay-1", BOOKING_NUMBER, new BigDecimal("1250.50"), "TRY",
-                -1, "ptx-1", null, null));
+                -1, Map.of(String.valueOf(BOOKING_ID), "ptx-1"), null, null));
 
         PaymentService.CallbackOutcome outcome = paymentService.handleCallback(TOKEN);
 
@@ -196,7 +198,7 @@ class PaymentServiceCallbackTest {
     void callback_fraudUnderReview_staysPending() {
         Payment payment = payment(PaymentStatus.PENDING);
         givenGatewayAnswers(new CheckoutResult(true, "pay-1", BOOKING_NUMBER, new BigDecimal("1250.50"), "TRY",
-                0, "ptx-1", null, null));
+                0, Map.of(String.valueOf(BOOKING_ID), "ptx-1"), null, null));
 
         PaymentService.CallbackOutcome outcome = paymentService.handleCallback(TOKEN);
 
@@ -208,7 +210,7 @@ class PaymentServiceCallbackTest {
     @Test
     @DisplayName("an unknown token is reported as failed, with no booking number and no gateway call")
     void callback_unknownToken_failed() {
-        when(paymentRepository.findByToken("nope")).thenReturn(Optional.empty());
+        when(paymentRepository.findAllByToken("nope")).thenReturn(List.of());
 
         PaymentService.CallbackOutcome outcome = paymentService.handleCallback("nope");
 
@@ -249,9 +251,9 @@ class PaymentServiceCallbackTest {
 
     static Stream<CheckoutResult> mismatchingResults() {
         return Stream.of(
-                new CheckoutResult(true, "pay-1", BOOKING_NUMBER, new BigDecimal("1.00"), "TRY", 1, "ptx-1", null, null),
-                new CheckoutResult(true, "pay-1", BOOKING_NUMBER, new BigDecimal("1250.50"), "USD", 1, "ptx-1", null, null),
-                new CheckoutResult(true, "pay-1", "PRN-OTHER", new BigDecimal("1250.50"), "TRY", 1, "ptx-1", null, null));
+                new CheckoutResult(true, "pay-1", BOOKING_NUMBER, new BigDecimal("1.00"), "TRY", 1, Map.of(String.valueOf(BOOKING_ID), "ptx-1"), null, null),
+                new CheckoutResult(true, "pay-1", BOOKING_NUMBER, new BigDecimal("1250.50"), "USD", 1, Map.of(String.valueOf(BOOKING_ID), "ptx-1"), null, null),
+                new CheckoutResult(true, "pay-1", "PRN-OTHER", new BigDecimal("1250.50"), "TRY", 1, Map.of(String.valueOf(BOOKING_ID), "ptx-1"), null, null));
     }
 
     @ParameterizedTest

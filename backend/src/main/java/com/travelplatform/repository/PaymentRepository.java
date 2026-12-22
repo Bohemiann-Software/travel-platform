@@ -15,11 +15,13 @@ import java.util.Optional;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     /**
-     * Locks the row until the transaction ends, so two callbacks for the same token (the traveler's
+     * The rows of one checkout, one per booking paid on it, oldest first.
+     * Locks them until the transaction ends, so two callbacks for the same token (the traveler's
      * browser and a retry) are handled one after the other, never at the same time.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Payment> findByToken(String token);
+    @Query("select p from Payment p where p.token = :token order by p.id")
+    List<Payment> findAllByToken(@Param("token") String token);
 
     List<Payment> findByBookingId(Long bookingId);
 

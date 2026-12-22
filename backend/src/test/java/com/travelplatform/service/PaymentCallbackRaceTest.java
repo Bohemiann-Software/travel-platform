@@ -80,7 +80,7 @@ class PaymentCallbackRaceTest {
             gatewayCalls.incrementAndGet();
             Thread.sleep(300); // long enough for the second request to arrive while the first is working
             return new CheckoutResult(true, "pay-" + paymentId, bookingNumber, new BigDecimal("100.00"), "TRY",
-                    1, "ptx-" + paymentId, null, null);
+                    1, java.util.Map.of(String.valueOf(bookingId), "ptx-" + paymentId), null, null);
         });
 
         CountDownLatch start = new CountDownLatch(1);
