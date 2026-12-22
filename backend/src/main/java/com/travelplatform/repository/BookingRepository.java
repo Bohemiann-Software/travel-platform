@@ -27,6 +27,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByUserIdOrderByCreatedAtDesc(Long userId);
 
+    /** The bookings a traveller still sees: the ones removed from My bookings are left out. */
+    List<Booking> findByUserIdAndDeletedByUserAtIsNullOrderByCreatedAtDesc(Long userId);
+
     Optional<Booking> findByIdAndUserId(Long id, Long userId);
 
     boolean existsByBookingNumber(String bookingNumber);

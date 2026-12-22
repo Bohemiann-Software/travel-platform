@@ -496,7 +496,7 @@ class BookingServiceTest {
     @Test
     @DisplayName("listForCurrentUser returns the caller's bookings in repository order (newest first)")
     void listForCurrentUser_returnsMappedListNewestFirst() {
-        when(bookingRepository.findByUserIdOrderByCreatedAtDesc(USER_ID)).thenReturn(List.of(
+        when(bookingRepository.findByUserIdAndDeletedByUserAtIsNullOrderByCreatedAtDesc(USER_ID)).thenReturn(List.of(
                 storedBooking(2L, BookingStatus.CONFIRMED), storedBooking(1L, BookingStatus.PENDING_PAYMENT)));
 
         List<BookingResponse> result = bookingService.listForCurrentUser();
@@ -507,7 +507,7 @@ class BookingServiceTest {
     @Test
     @DisplayName("listForCurrentUser returns an empty list when the caller has no bookings")
     void listForCurrentUser_none_returnsEmptyList() {
-        when(bookingRepository.findByUserIdOrderByCreatedAtDesc(USER_ID)).thenReturn(List.of());
+        when(bookingRepository.findByUserIdAndDeletedByUserAtIsNullOrderByCreatedAtDesc(USER_ID)).thenReturn(List.of());
 
         assertThat(bookingService.listForCurrentUser()).isEmpty();
     }
