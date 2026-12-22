@@ -66,7 +66,8 @@ export function parseSearchParams(
 
   return {
     city: params.get('city')?.trim() ?? '',
-    countryCode: params.get('countryCode')?.trim().toUpperCase() || 'TR',
+    // no default country: the backend finds it from the city (a default of TR hid every stay outside Turkey)
+    countryCode: params.get('countryCode')?.trim().toUpperCase() || undefined,
     checkIn: params.get('checkIn') || stay.checkIn,
     checkOut: params.get('checkOut') || stay.checkOut,
     adults: toPositiveInt(params.get('adults'), 2),

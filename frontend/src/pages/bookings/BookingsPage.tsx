@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listBookings, type Booking } from '../../api/bookings'
+import { deleteBooking, listBookings, type Booking } from '../../api/bookings'
+import { ApiError } from '../../api/client'
 import {
   Button,
+  ConfirmDialog,
   EmptyState,
   ErrorMessage,
   PageHeader,
@@ -12,6 +14,7 @@ import {
   StatusBadge,
   Table,
   type TableColumn,
+  useToast,
 } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
 import {
@@ -23,6 +26,7 @@ import {
   isPayable,
   reviewPath,
 } from './booking-view'
+import { inOrder, moved, readOrder, writeOrder } from './booking-order'
 import { CancelBookingDialog } from './CancelBookingDialog'
 
 const FILTERS = [
@@ -37,6 +41,10 @@ export function BookingsPage() {
   const { data, error, reload } = useAsync(() => listBookings(), [])
   const [filter, setFilter] = useState('all')
   const [toCancel, setToCancel] = useState<Booking | null>(null)
+  const [toDelete, setToDelete] = useState<Booking | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [order, setOrder] = useState<number[]>(readOrder)
+  const { showToast } = useToast()
   // read once, so that rendering stays pure; en-CA writes yyyy-mm-dd
   const [openedAt] = useState(() => new Date())
   const today = openedAt.toLocaleDateString('en-CA')
@@ -45,6 +53,20 @@ export function BookingsPage() {
   const afterCancel = () => {
     setToCancel(null)
     reload()
+  }
+
+  const removeBooking = async () => {
+    if (!toDelete) return
+    setDeleting(true)
+    try {
+      await deleteBooking(toDelete.id)
+      showToast('Booking removed from your list.', 'success')
+      setToDelete(null)
+      reload()
+    } catch (cause) {
+      showToast(cause instanceof ApiError ? cause.message : 'The booking could not be deleted.', 'error')
+    }
+    setDeleting(false)
   }
 
   const header = <PageHeader title="My bookings" />
@@ -81,8 +103,15 @@ export function BookingsPage() {
     )
   }
 
+  const ordered = inOrder(data, order)
   const inGroup = (group: string) =>
-    group === 'all' ? data : data.filter((booking) => bookingGroup(booking, today) === group)
+    group === 'all' ? ordered : ordered.filter((booking) => bookingGroup(booking, today) === group)
+  const shown = inGroup(filter)
+  const move = (booking: Booking, step: -1 | 1) => {
+    const next = moved(ordered, shown, booking.id, step)
+    setOrder(next)
+    writeOrder(next)
+  }
 
   const columns: TableColumn<Booking>[] = [
     { key: 'date', header: 'Date', render: (booking) => formatDate(booking.serviceStartDate) },
@@ -121,25 +150,48 @@ export function BookingsPage() {
     {
       key: 'actions',
       header: 'Actions',
-      render: (booking) =>
-        isPayable(booking, openedAt) ? (
-          <>
-            <Link to={`/checkout/${booking.id}`}>Pay now</Link>{' '}
-            <Button variant="secondary" size="sm" onClick={() => setToCancel(booking)}>
-              Cancel
-            </Button>
-          </>
-        ) : (
-          <>
-            <Link to={`/bookings/${booking.id}`}>Details</Link>
-            {reviewPath(booking, today) ? (
+      render: (booking) => {
+        const index = shown.indexOf(booking)
+        const finished =
+          booking.status === 'COMPLETED' || booking.status === 'CANCELLED' || booking.status === 'EXPIRED'
+        return (
+          <span className="booking-actions-cell">
+            {isPayable(booking, openedAt) ? (
               <>
-                {' '}
-                <Link to={reviewPath(booking, today) as string}>Write a review</Link>
+                <Link to={`/checkout/${booking.id}`}>Pay now</Link>
+                <Button variant="secondary" size="sm" onClick={() => setToCancel(booking)}>
+                  Cancel
+                </Button>
               </>
+            ) : (
+              <>
+                <Link to={`/bookings/${booking.id}`}>Details</Link>
+                {reviewPath(booking, today) ? (
+                  <Link to={reviewPath(booking, today) as string}>Write a review</Link>
+                ) : null}
+              </>
+            )}
+            {finished ? (
+              <Button variant="secondary" size="sm" onClick={() => setToDelete(booking)}>
+                Delete
+              </Button>
             ) : null}
-          </>
-        ),
+            <span className="booking-move" role="group" aria-label={`Move ${booking.bookingNumber}`}>
+              <button type="button" aria-label="Move up" disabled={index <= 0} onClick={() => move(booking, -1)}>
+                ↑
+              </button>
+              <button
+                type="button"
+                aria-label="Move down"
+                disabled={index < 0 || index >= shown.length - 1}
+                onClick={() => move(booking, 1)}
+              >
+                ↓
+              </button>
+            </span>
+          </span>
+        )
+      },
     },
   ]
 
@@ -155,11 +207,25 @@ export function BookingsPage() {
       <Table
         caption="My bookings"
         columns={columns}
-        rows={inGroup(filter)}
+        rows={shown}
         keyOf={(booking) => booking.id}
         emptyTitle="No bookings in this group"
       />
       <CancelBookingDialog booking={toCancel} onClose={closeDialog} onDone={afterCancel} />
+      <ConfirmDialog
+        open={toDelete !== null}
+        title="Delete booking?"
+        message={
+          toDelete
+            ? `${bookingTitle(toDelete)} (${toDelete.bookingNumber}) will be removed from My bookings.`
+            : ''
+        }
+        confirmLabel="Delete booking"
+        cancelLabel="Keep it"
+        loading={deleting}
+        onConfirm={removeBooking}
+        onClose={() => setToDelete(null)}
+      />
     </div>
   )
 }

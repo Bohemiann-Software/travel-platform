@@ -14,6 +14,7 @@ import {
   stopsLabel,
 } from './flight-format'
 import { backToResultsHref, readPassengers } from './flight-search-params'
+import { PayChoiceDialog } from './PayChoiceDialog'
 import { useChooseFlight } from './use-choose-flight'
 
 /**
@@ -53,7 +54,7 @@ export function FlightDetailPage() {
   const { offerId = '' } = useParams()
   const [searchParams] = useSearchParams()
   const passengers = readPassengers(searchParams)
-  const { choose, choosing } = useChooseFlight(passengers)
+  const { choose, choosing, booked } = useChooseFlight(passengers)
   const backHref = backToResultsHref(searchParams)
 
   const result = useAsync(() => getFlightOffer(offerId, passengers), [offerId, searchParams.toString()], {
@@ -178,6 +179,7 @@ export function FlightDetailPage() {
           </Button>
         </aside>
       </div>
+      <PayChoiceDialog booking={booked} />
     </>
   )
 }

@@ -48,6 +48,7 @@ function renderPage(url = URL_TWO) {
             <Route path="/flights/compare" element={<FlightComparePage />} />
             <Route path="/flights" element={<p>results</p>} />
             <Route path="/checkout/:bookingId" element={<Where />} />
+            <Route path="/bookings/:bookingId" element={<Where />} />
             <Route path="/login" element={<Where />} />
           </Routes>
         </ToastProvider>
@@ -185,12 +186,39 @@ describe('FlightComparePage', () => {
     )
 
     renderPage()
-    await userEvent.setup().click(await screen.findByRole('button', { name: /Choose PC 991/ }))
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Choose PC 991/ }))
+    expect(await screen.findByText('Your flight is booked for 24 hours')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Pay now' }))
 
     expect(await screen.findByTestId('where')).toHaveTextContent('/checkout/42')
     const post = calls.find((call) => call.method === 'POST')
     await waitFor(() => expect(post).toBeDefined())
     const body = JSON.parse(post!.body as string)
     expect(body).toMatchObject({ itemType: 'FLIGHT', externalOfferId: 'off_2', travelerCount: 1, currency: 'EUR' })
+  })
+
+  it('lets the traveller pay later: the booking stays in My bookings', async () => {
+    setToken('token')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((input: RequestInfo | URL) => {
+        const path = new URL(String(input)).pathname
+        if (path.endsWith('/auth/me')) {
+          return Promise.resolve(
+            jsonResponse({ id: 1, email: 'a@b.c', firstName: 'Ada', lastName: 'T', roles: ['ROLE_USER'] }),
+          )
+        }
+        if (path.endsWith('/bookings')) return Promise.resolve(jsonResponse({ id: 42 }))
+        return Promise.resolve(jsonResponse(path.endsWith('off_2') ? cheaperSlowerOffer() : offer()))
+      }),
+    )
+
+    renderPage()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Choose PC 991/ }))
+    await user.click(await screen.findByRole('button', { name: 'Pay later' }))
+
+    expect(await screen.findByTestId('where')).toHaveTextContent('/bookings/42')
   })
 })

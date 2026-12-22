@@ -93,6 +93,11 @@ export function listBookings(): Promise<Booking[]> {
   return api.get<Booking[]>('/bookings', { auth: true })
 }
 
+/** Removes a completed, cancelled or expired booking from the traveller's list; the booking itself is kept. */
+export function deleteBooking(id: number): Promise<void> {
+  return api.delete<void>(`/bookings/${id}`, { auth: true })
+}
+
 export function cancelBooking(id: number): Promise<Booking> {
   return api.post<Booking>(`/bookings/${id}/cancel`, undefined, { auth: true })
 }

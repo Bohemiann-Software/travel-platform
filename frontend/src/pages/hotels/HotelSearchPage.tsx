@@ -139,17 +139,6 @@ export function HotelSearchPage() {
                 required
               />
             </FormField>
-            <FormField id="hotel-country" label="Country code">
-              <Input
-                id="hotel-country"
-                value={draft.countryCode ?? ''}
-                placeholder="TR"
-                maxLength={2}
-                onChange={(event) =>
-                  setDraft({ ...draft, countryCode: event.target.value.toUpperCase() })
-                }
-              />
-            </FormField>
             <FormField id="hotel-checkin" label="Check-in" required>
               <DateInput
                 id="hotel-checkin"
