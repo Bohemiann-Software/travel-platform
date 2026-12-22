@@ -245,17 +245,6 @@ export function HotelDetailPage() {
 
       <HotelGallery hotelName={hotel.name} images={gallery} />
 
-      {stops.length > 0 ? (
-        <section aria-labelledby="where" className="hotel-where">
-          <h2 id="where">Where it is</h2>
-          <StopsMap
-            stops={stops}
-            description={`Map showing ${hotel.name}${airport ? ' and the airport of the city' : ''}`}
-            height={340}
-          />
-        </section>
-      ) : null}
-
       {hotel.description ? (
         <section aria-labelledby="about" className="hotel-about">
           <h2 id="about">About this stay</h2>
@@ -265,6 +254,17 @@ export function HotelDetailPage() {
             .map((paragraph) => (
               <p key={paragraph.slice(0, 40)}>{paragraph}</p>
             ))}
+        </section>
+      ) : null}
+
+      {stops.length > 0 ? (
+        <section aria-labelledby="where" className="hotel-where">
+          <h2 id="where">Where it is</h2>
+          <StopsMap
+            stops={stops}
+            description={`Map showing ${hotel.name}${airport ? ' and the airport of the city' : ''}`}
+            height={340}
+          />
         </section>
       ) : null}
 

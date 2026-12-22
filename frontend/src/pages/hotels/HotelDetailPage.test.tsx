@@ -94,10 +94,19 @@ describe('HotelDetailPage', () => {
     expect(screen.getByRole('link', { name: 'Hotels in Istanbul' })).toBeInTheDocument()
   })
 
-  it('puts only the stay on the map, and the airport only when the trip comes from a flight', async () => {
+  it('puts only the stay on the map, under About this stay, and the airport only when the trip comes from a flight', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(jsonResponse(detail({ city: 'Istanbul', latitude: 41.0, longitude: 28.97 }))),
+      vi.fn().mockResolvedValue(
+        jsonResponse(
+          detail({
+            city: 'Istanbul',
+            latitude: 41.0,
+            longitude: 28.97,
+            description: 'A quiet hotel overlooking the water.',
+          }),
+        ),
+      ),
     )
 
     renderPage()
@@ -105,6 +114,10 @@ describe('HotelDetailPage', () => {
     const map = await screen.findByRole('img', { name: /^Map showing Bosphorus Palace Hotel$/ })
     expect(map).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /my location/i })).not.toBeInTheDocument()
+
+    const about = screen.getByRole('region', { name: 'About this stay' })
+    const where = screen.getByRole('region', { name: 'Where it is' })
+    expect(about.compareDocumentPosition(where) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('shows selectable room options, cheapest first', async () => {
