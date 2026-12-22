@@ -2339,3 +2339,36 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- the plum booking and checkout cards: labels you can read, one action in yellow ---- */
+.booking-rail .detail-grid dt,
+.booking-rail .booking-facts dt {
+  color: #e3d3ec;
+  font-weight: var(--font-weight-medium);
+}
+
+.booking-rail .btn--primary {
+  background: #ffdd23;
+  color: #2a0f2e;
+  font-weight: 800;
+  border-color: #ffdd23;
+}
+
+.booking-rail .btn--primary:hover:not(:disabled) {
+  background: #ffe95c;
+  color: #2a0f2e;
+}
+
+.booking-rail .btn--primary:disabled {
+  background: rgba(255, 221, 35, 0.35);
+  color: rgba(42, 15, 46, 0.7);
+}
+
+.booking-rail .btn--primary:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.booking-rail a:not(.btn) {
+  color: #ffdd23;
+}
