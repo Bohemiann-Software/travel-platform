@@ -13,6 +13,7 @@ import com.travelplatform.mapper.PaymentMapper;
 import com.travelplatform.repository.BookingRepository;
 import com.travelplatform.repository.PaymentRepository;
 import com.travelplatform.repository.UserRepository;
+import com.travelplatform.service.email.EmailService;
 import com.travelplatform.service.gateway.PaymentGateway;
 import com.travelplatform.service.gateway.model.BasketItem;
 import com.travelplatform.service.gateway.model.BuyerInfo;
@@ -64,6 +65,7 @@ class SingleCheckoutServiceTest {
     @Mock private CurrentUserProvider currentUserProvider;
     @Mock private BookingService bookingService;
     @Mock private RefundService refundService;
+    @Mock private EmailService emailService;
     @Mock private PlatformTransactionManager transactionManager;
 
     private PaymentService paymentService;
@@ -76,10 +78,13 @@ class SingleCheckoutServiceTest {
         paymentService = new PaymentService(paymentGateway, buyerInfoProvider, new PaymentProperties(),
                 paymentRepository, bookingRepository, userRepository, currentUserProvider, new PaymentMapper(),
                 Clock.fixed(NOW, ZoneOffset.UTC), bookingService, new TransactionTemplate(transactionManager),
-                refundService);
+                refundService, emailService);
         flight = booking(41L, "PRN-FLY111", "760.00");
         stay = booking(42L, "PRN-BED222", "147.48");
         lenient().when(currentUserProvider.currentUserId()).thenReturn(USER_ID);
+        User user = User.builder().email("ada@example.com").firstName("Ada").lastName("Demo").build();
+        user.setId(USER_ID);
+        lenient().when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
         for (Booking b : List.of(flight, stay)) {
             lenient().when(bookingRepository.findByIdAndUserId(b.getId(), USER_ID)).thenReturn(Optional.of(b));
             lenient().when(bookingRepository.findById(b.getId())).thenReturn(Optional.of(b));
@@ -188,6 +193,7 @@ class SingleCheckoutServiceTest {
         assertThat(rows).extracting(Payment::getPaymentTransactionId).containsExactly("ptx-fly", "ptx-bed");
         verify(bookingService).confirm(41L);
         verify(bookingService).confirm(42L);
+        verify(emailService, times(2)).sendPaymentReceipt(any());
         assertThat(outcome).isEqualTo(new PaymentService.CallbackOutcome("PRN-FLY111,PRN-BED222", "success"));
     }
 

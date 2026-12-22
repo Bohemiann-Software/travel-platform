@@ -11,12 +11,15 @@ import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingStatus;
 import com.travelplatform.entity.Payment;
 import com.travelplatform.entity.PaymentStatus;
+import com.travelplatform.entity.User;
 import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.PaymentMapper;
 import com.travelplatform.repository.BookingRepository;
 import com.travelplatform.repository.PaymentRepository;
 import com.travelplatform.repository.UserRepository;
+import com.travelplatform.service.email.EmailService;
+import com.travelplatform.service.email.PaymentEmailData;
 import com.travelplatform.service.gateway.PaymentGateway;
 import com.travelplatform.service.gateway.PaymentGatewayException;
 import com.travelplatform.service.gateway.model.CheckoutResult;
@@ -28,6 +31,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
@@ -84,6 +88,8 @@ class PaymentServiceCallbackTest {
     @Mock
     private RefundService refundService;
     @Mock
+    private EmailService emailService;
+    @Mock
     private PlatformTransactionManager transactionManager;
 
     private PaymentService paymentService;
@@ -95,11 +101,15 @@ class PaymentServiceCallbackTest {
         lenient().when(transactionManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         paymentService = new PaymentService(paymentGateway, buyerInfoProvider, new PaymentProperties(),
                 paymentRepository, bookingRepository, userRepository, currentUserProvider, new PaymentMapper(),
-                Clock.fixed(NOW, ZoneOffset.UTC), bookingService, new TransactionTemplate(transactionManager), refundService);
+                Clock.fixed(NOW, ZoneOffset.UTC), bookingService, new TransactionTemplate(transactionManager),
+                refundService, emailService);
 
         booking = booking(BookingStatus.PENDING_PAYMENT);
         lenient().when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
         lenient().when(currentUserProvider.currentUserId()).thenReturn(USER_ID);
+        User user = User.builder().email("ada@example.com").firstName("Ada").lastName("Demo").build();
+        user.setId(USER_ID);
+        lenient().when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
         logs = new ListAppender<>();
         logs.start();
@@ -162,6 +172,18 @@ class PaymentServiceCallbackTest {
         assertThat(payment.getPaidAt()).isEqualTo(NOW);
         verify(paymentGateway).retrieve(TOKEN, BOOKING_NUMBER);
         verify(bookingService, times(1)).confirm(BOOKING_ID);
+        ArgumentCaptor<PaymentEmailData> receiptCaptor = ArgumentCaptor.forClass(PaymentEmailData.class);
+        verify(emailService, times(1)).sendPaymentReceipt(receiptCaptor.capture());
+        PaymentEmailData receipt = receiptCaptor.getValue();
+        assertThat(receipt.bookingId()).isEqualTo(BOOKING_ID);
+        assertThat(receipt.bookingNumber()).isEqualTo(BOOKING_NUMBER);
+        assertThat(receipt.userId()).isEqualTo(USER_ID);
+        assertThat(receipt.recipientEmail().value()).isEqualTo("ada@example.com");
+        assertThat(receipt.firstName()).isEqualTo("Ada");
+        assertThat(receipt.amount()).isEqualByComparingTo("1250.50");
+        assertThat(receipt.currency()).isEqualTo("TRY");
+        assertThat(receipt.paidAt()).isEqualTo(NOW);
+        assertThat(receipt.paymentReference()).isEqualTo("pay-1");
         assertThat(outcome).isEqualTo(new PaymentService.CallbackOutcome(BOOKING_NUMBER, "success"));
     }
 
@@ -176,6 +198,7 @@ class PaymentServiceCallbackTest {
 
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.FAILED);
         verify(bookingService, never()).confirm(any());
+        verifyNoInteractions(emailService);
         assertThat(outcome).isEqualTo(new PaymentService.CallbackOutcome(BOOKING_NUMBER, "failed"));
     }
 
@@ -208,6 +231,19 @@ class PaymentServiceCallbackTest {
     }
 
     @Test
+    @DisplayName("a receipt email failure never blocks confirming the booking")
+    void callback_receiptEmailThrows_stillConfirmsBooking() {
+        payment(PaymentStatus.PENDING);
+        givenGatewayAnswers(paid());
+        doThrow(new RuntimeException("mail down")).when(emailService).sendPaymentReceipt(any());
+
+        PaymentService.CallbackOutcome outcome = paymentService.handleCallback(TOKEN);
+
+        verify(bookingService, times(1)).confirm(BOOKING_ID);
+        assertThat(outcome).isEqualTo(new PaymentService.CallbackOutcome(BOOKING_NUMBER, "success"));
+    }
+
+    @Test
     @DisplayName("an unknown token is reported as failed, with no booking number and no gateway call")
     void callback_unknownToken_failed() {
         when(paymentRepository.findAllByToken("nope")).thenReturn(List.of());
@@ -235,6 +271,7 @@ class PaymentServiceCallbackTest {
         assertThat(second).isEqualTo(new PaymentService.CallbackOutcome(BOOKING_NUMBER, "success"));
         verify(paymentGateway, times(1)).retrieve(anyString(), anyString());
         verify(bookingService, times(1)).confirm(BOOKING_ID);
+        verify(emailService, times(1)).sendPaymentReceipt(any());
     }
 
     @Test
@@ -245,7 +282,7 @@ class PaymentServiceCallbackTest {
         PaymentService.CallbackOutcome outcome = paymentService.handleCallback(TOKEN);
 
         verify(bookingService).confirm(BOOKING_ID);
-        verifyNoInteractions(paymentGateway);
+        verifyNoInteractions(paymentGateway, emailService);
         assertThat(outcome.bookingNumber()).isEqualTo(BOOKING_NUMBER);
     }
 

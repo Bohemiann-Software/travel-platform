@@ -6,11 +6,16 @@ import com.travelplatform.dto.response.BookingResponse;
 import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.entity.BookingStatus;
+import com.travelplatform.entity.EmailAddress;
+import com.travelplatform.entity.User;
 import com.travelplatform.exception.BadRequestException;
 import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.BookingMapper;
 import com.travelplatform.repository.BookingRepository;
+import com.travelplatform.repository.UserRepository;
+import com.travelplatform.service.email.BookingEmailData;
+import com.travelplatform.service.email.EmailService;
 import com.travelplatform.service.pricing.BookingPriceResolver;
 import com.travelplatform.service.pricing.Quote;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +51,8 @@ public class BookingService {
     private final PackageCapacityService packageCapacityService;
     private final HotelService hotelService;
     private final FareConditionsLookup fareConditionsLookup;
+    private final UserRepository userRepository;
+    private final EmailService emailService;
 
     /**
      * Not @Transactional on purpose: if two requests pick the same booking number at the same moment, the
@@ -186,7 +193,36 @@ public class BookingService {
 
     /** Internal use only (no endpoint): the payment webhook calls this when a payment succeeded. */
     public void confirm(Long bookingId) {
-        bookingTransitioner.apply(bookingId, BookingStatus.CONFIRMED);
+        Booking confirmed = bookingTransitioner.apply(bookingId, BookingStatus.CONFIRMED);
+        notifyConfirmed(confirmed);
+    }
+
+    /** The booking confirmation email. Never throws: a mail problem must not undo a confirmation. */
+    private void notifyConfirmed(Booking booking) {
+        if (booking == null) {
+            return;
+        }
+        try {
+            User user = userRepository.findById(booking.getUserId()).orElse(null);
+            if (user == null) {
+                return;
+            }
+            emailService.sendBookingConfirmation(new BookingEmailData(
+                    booking.getId(),
+                    booking.getBookingNumber(),
+                    user.getId(),
+                    new EmailAddress(user.getEmail()),
+                    user.getFirstName(),
+                    BookingCancellationService.itemTitle(booking),
+                    booking.getServiceStartDate(),
+                    booking.getServiceEndDate(),
+                    booking.getTravelerCount(),
+                    booking.getTotalAmount(),
+                    booking.getCurrency()));
+        } catch (RuntimeException e) {
+            log.warn("The booking confirmation email for booking {} could not be sent: {}",
+                    booking.getBookingNumber(), e.getMessage());
+        }
     }
 
     /** Expires PENDING_PAYMENT bookings whose payment window ended. Returns how many were changed. */

@@ -6,11 +6,15 @@ import com.travelplatform.dto.response.BookingResponse;
 import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.entity.BookingStatus;
+import com.travelplatform.entity.User;
 import com.travelplatform.exception.BadRequestException;
 import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.BookingMapper;
 import com.travelplatform.repository.BookingRepository;
+import com.travelplatform.repository.UserRepository;
+import com.travelplatform.service.email.BookingEmailData;
+import com.travelplatform.service.email.EmailService;
 import com.travelplatform.service.pricing.BookingPriceResolver;
 import com.travelplatform.service.pricing.Quote;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,9 +42,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -65,6 +71,10 @@ class BookingServiceTest {
     private HotelService hotelService;
     @Mock
     private FareConditionsLookup fareConditionsLookup;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private EmailService emailService;
 
     private BookingService bookingService;
 
@@ -74,7 +84,7 @@ class BookingServiceTest {
         bookingService = new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
                 Clock.fixed(NOW, ZoneOffset.UTC), bookingPriceResolver,
-                packageCapacityService, hotelService, fareConditionsLookup);
+                packageCapacityService, hotelService, fareConditionsLookup, userRepository, emailService);
         // Unless a test says otherwise, the price is the one in the request.
         lenient().when(bookingPriceResolver.quote(any(CreateBookingRequest.class))).thenAnswer(inv -> {
             CreateBookingRequest request = inv.getArgument(0);
@@ -422,7 +432,7 @@ class BookingServiceTest {
         return new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
                 Clock.fixed(Instant.parse(instant), ZoneOffset.UTC), bookingPriceResolver, packageCapacityService,
-                hotelService, fareConditionsLookup);
+                hotelService, fareConditionsLookup, userRepository, emailService);
     }
 
     @Test
@@ -551,8 +561,42 @@ class BookingServiceTest {
     // ---- confirm (internal, for the payment webhook) ----
 
     @Test
-    @DisplayName("confirm asks the transitioner to move the booking to CONFIRMED")
+    @DisplayName("confirm asks the transitioner to move the booking to CONFIRMED and sends confirmation email")
     void confirm_pendingPayment_callsTransitionerWithConfirmed() {
+        Booking confirmed = storedBooking(5L, BookingStatus.CONFIRMED);
+        confirmed.setSnapshotDetails(Map.of("hotelName", "Grand Hotel"));
+        User user = User.builder().email("ada@example.com").firstName("Ada").lastName("Lovelace").build();
+        user.setId(USER_ID);
+        when(bookingTransitioner.apply(5L, BookingStatus.CONFIRMED)).thenReturn(confirmed);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+
+        bookingService.confirm(5L);
+
+        verify(bookingTransitioner).apply(5L, BookingStatus.CONFIRMED);
+        ArgumentCaptor<BookingEmailData> emailCaptor = ArgumentCaptor.forClass(BookingEmailData.class);
+        verify(emailService).sendBookingConfirmation(emailCaptor.capture());
+        BookingEmailData data = emailCaptor.getValue();
+        assertThat(data.bookingId()).isEqualTo(5L);
+        assertThat(data.bookingNumber()).isEqualTo("PRN-5");
+        assertThat(data.userId()).isEqualTo(USER_ID);
+        assertThat(data.recipientEmail().value()).isEqualTo("ada@example.com");
+        assertThat(data.firstName()).isEqualTo("Ada");
+        assertThat(data.itemTitle()).isEqualTo("Grand Hotel");
+        assertThat(data.travelerCount()).isEqualTo(2);
+        assertThat(data.totalAmount()).isEqualByComparingTo("1500.00");
+        assertThat(data.currency()).isEqualTo("TRY");
+    }
+
+    @Test
+    @DisplayName("confirm still succeeds when sending the confirmation email throws")
+    void confirm_emailFailure_doesNotFailConfirmation() {
+        Booking confirmed = storedBooking(5L, BookingStatus.CONFIRMED);
+        User user = User.builder().email("ada@example.com").firstName("Ada").lastName("Lovelace").build();
+        user.setId(USER_ID);
+        when(bookingTransitioner.apply(5L, BookingStatus.CONFIRMED)).thenReturn(confirmed);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        doThrow(new RuntimeException("mail down")).when(emailService).sendBookingConfirmation(any());
+
         bookingService.confirm(5L);
 
         verify(bookingTransitioner).apply(5L, BookingStatus.CONFIRMED);
@@ -565,6 +609,7 @@ class BookingServiceTest {
                 .thenThrow(new InvalidBookingStateException("Cannot change booking from EXPIRED to CONFIRMED"));
 
         assertThatThrownBy(() -> bookingService.confirm(5L)).isInstanceOf(InvalidBookingStateException.class);
+        verifyNoInteractions(emailService);
     }
 
     // ---- scheduled transitions ----

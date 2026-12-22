@@ -19,6 +19,7 @@ import com.travelplatform.repository.RoleRepository;
 import com.travelplatform.repository.UserRepository;
 import com.travelplatform.service.email.EmailService;
 import com.travelplatform.service.email.PasswordResetEmailData;
+import com.travelplatform.service.email.RegistrationEmailData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -106,6 +107,7 @@ class AuthServiceTest {
                 .active(true)
                 .roles(new HashSet<>(Collections.singletonList(role)))
                 .build();
+        savedUser.setId(11L);
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
         when(jwtUtils.generateToken(any(), any())).thenReturn("mockToken");
         when(userMapper.toSelfResponse(any(User.class))).thenReturn(UserResponse.builder().email("test.user@example.com").build());
@@ -118,6 +120,12 @@ class AuthServiceTest {
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
         assertThat(userCaptor.getValue().getEmail()).isEqualTo("test.user@example.com");
+
+        ArgumentCaptor<RegistrationEmailData> emailCaptor = ArgumentCaptor.forClass(RegistrationEmailData.class);
+        verify(emailService).sendRegistration(emailCaptor.capture());
+        assertThat(emailCaptor.getValue().userId()).isEqualTo(11L);
+        assertThat(emailCaptor.getValue().recipientEmail().value()).isEqualTo("test.user@example.com");
+        assertThat(emailCaptor.getValue().firstName()).isEqualTo("Test");
     }
 
     @Test
@@ -137,6 +145,7 @@ class AuthServiceTest {
                 .hasMessageContaining("An account with this email already exists: existing@example.com");
 
         verify(userRepository).existsByEmail("existing@example.com");
+        verifyNoInteractions(emailService);
     }
 
     @Test

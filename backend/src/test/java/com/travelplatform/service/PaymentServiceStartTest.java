@@ -13,6 +13,7 @@ import com.travelplatform.mapper.PaymentMapper;
 import com.travelplatform.repository.BookingRepository;
 import com.travelplatform.repository.PaymentRepository;
 import com.travelplatform.repository.UserRepository;
+import com.travelplatform.service.email.EmailService;
 import com.travelplatform.service.gateway.PaymentGateway;
 import com.travelplatform.service.gateway.PaymentGatewayException;
 import com.travelplatform.service.gateway.model.BuyerInfo;
@@ -72,6 +73,8 @@ class PaymentServiceStartTest {
     @Mock
     private RefundService refundService;
     @Mock
+    private EmailService emailService;
+    @Mock
     private PlatformTransactionManager transactionManager;
 
     private final BuyerInfo buyer = new BuyerInfo("7", "Ada", "Demo", "74300864791", "ada@example.com",
@@ -85,7 +88,8 @@ class PaymentServiceStartTest {
         properties.setCallbackUrl(CALLBACK_URL);
         paymentService = new PaymentService(paymentGateway, buyerInfoProvider, properties, paymentRepository,
                 bookingRepository, userRepository, currentUserProvider, new PaymentMapper(),
-                Clock.fixed(NOW, ZoneOffset.UTC), bookingService, new TransactionTemplate(transactionManager), refundService);
+                Clock.fixed(NOW, ZoneOffset.UTC), bookingService, new TransactionTemplate(transactionManager),
+                refundService, emailService);
 
         lenient().when(currentUserProvider.currentUserId()).thenReturn(USER_ID);
         lenient().when(userRepository.findById(USER_ID)).thenReturn(Optional.of(User.builder()

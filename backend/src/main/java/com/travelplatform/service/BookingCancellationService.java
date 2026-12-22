@@ -132,12 +132,15 @@ public class BookingCancellationService {
         }
     }
 
-    private static String itemTitle(Booking booking) {
+    static String itemTitle(Booking booking) {
         Map<String, Object> snapshot = booking.getSnapshotDetails();
         for (String key : List.of("packageTitle", "hotelName")) {
             if (snapshot != null && snapshot.get(key) instanceof String title && !title.isBlank()) {
                 return title;
             }
+        }
+        if (booking.getItemType() == null) {
+            return "Travel booking";
         }
         return switch (booking.getItemType()) {
             case HOTEL -> "Hotel booking";

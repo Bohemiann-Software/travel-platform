@@ -20,6 +20,7 @@ import com.travelplatform.repository.RoleRepository;
 import com.travelplatform.repository.UserRepository;
 import com.travelplatform.service.email.EmailService;
 import com.travelplatform.service.email.PasswordResetEmailData;
+import com.travelplatform.service.email.RegistrationEmailData;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -86,6 +87,9 @@ public class AuthService {
                 .build();
 
         User savedUser = userRepository.save(user);
+
+        emailService.sendRegistration(new RegistrationEmailData(
+                savedUser.getId(), new EmailAddress(savedUser.getEmail()), savedUser.getFirstName()));
 
         List<String> roleNames = savedUser.getRoles().stream()
                 .map(r -> r.getName().name())

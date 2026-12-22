@@ -6,6 +6,7 @@ import com.travelplatform.dto.response.PaymentResponse;
 import com.travelplatform.dto.response.PaymentStartResponse;
 import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingStatus;
+import com.travelplatform.entity.EmailAddress;
 import com.travelplatform.entity.Payment;
 import com.travelplatform.entity.PaymentStatus;
 import com.travelplatform.entity.User;
@@ -15,6 +16,8 @@ import com.travelplatform.mapper.PaymentMapper;
 import com.travelplatform.repository.BookingRepository;
 import com.travelplatform.repository.PaymentRepository;
 import com.travelplatform.repository.UserRepository;
+import com.travelplatform.service.email.EmailService;
+import com.travelplatform.service.email.PaymentEmailData;
 import com.travelplatform.service.gateway.IyzicoSignature;
 import com.travelplatform.service.gateway.PaymentGateway;
 import com.travelplatform.service.gateway.PaymentGatewayException;
@@ -53,6 +56,7 @@ public class PaymentService {
     private final BookingService bookingService;
     private final TransactionTemplate transactionTemplate;
     private final RefundService refundService;
+    private final EmailService emailService;
 
     /** Optional: without it (a plain unit test) payments start without the availability re-check. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -68,7 +72,9 @@ public class PaymentService {
     }
 
     /** One payment row as it stands when its transaction ends. */
-    private record Settled(Long bookingId, String bookingNumber, Long paymentId, PaymentStatus status) {
+    private record Settled(Long bookingId, String bookingNumber, Long paymentId, PaymentStatus status,
+                           boolean newlySucceeded, BigDecimal amount, String currency,
+                           Instant paidAt, String paymentReference) {
     }
 
     public PaymentStartResponse start(Long bookingId) {
@@ -150,6 +156,7 @@ public class PaymentService {
         if (settled == null || settled.isEmpty()) {
             return new CallbackOutcome(null, "failed");
         }
+        settled.stream().filter(Settled::newlySucceeded).forEach(this::notifyPaymentSucceeded);
         List<String> results = settled.stream()
                 .map(row -> switch (row.status()) {
                     case SUCCEEDED -> confirmBooking(row);
@@ -207,13 +214,48 @@ public class PaymentService {
                                 "Booking not found with id: " + p.getBookingId())))
                 .toList();
 
-        if (payments.stream().anyMatch(p -> p.getStatus() == PaymentStatus.PENDING)) {
+        List<PaymentStatus> statusesBefore = payments.stream().map(Payment::getStatus).toList();
+        if (statusesBefore.contains(PaymentStatus.PENDING)) {
             askGatewayAndRecord(payments, bookings.get(0), token);
         }
         return IntStream.range(0, payments.size())
-                .mapToObj(i -> new Settled(bookings.get(i).getId(), bookings.get(i).getBookingNumber(),
-                        payments.get(i).getId(), payments.get(i).getStatus()))
+                .mapToObj(i -> {
+                    Payment p = payments.get(i);
+                    Booking b = bookings.get(i);
+                    boolean newlySucceeded = statusesBefore.get(i) == PaymentStatus.PENDING
+                            && p.getStatus() == PaymentStatus.SUCCEEDED;
+                    String paymentReference = p.getGatewayPaymentId() != null && !p.getGatewayPaymentId().isBlank()
+                            ? p.getGatewayPaymentId()
+                            : String.valueOf(p.getId());
+                    return new Settled(b.getId(), b.getBookingNumber(), p.getId(), p.getStatus(),
+                            newlySucceeded, p.getAmount(), p.getCurrency(), p.getPaidAt(), paymentReference);
+                })
                 .toList();
+    }
+
+    /** The payment receipt email. Never throws: a mail problem must not interrupt booking confirmation. */
+    private void notifyPaymentSucceeded(Settled settled) {
+        try {
+            Booking booking = bookingRepository.findById(settled.bookingId()).orElse(null);
+            User user = booking == null ? null : userRepository.findById(booking.getUserId()).orElse(null);
+            if (user == null) {
+                return;
+            }
+            emailService.sendPaymentReceipt(new PaymentEmailData(
+                    booking.getId(),
+                    booking.getBookingNumber(),
+                    user.getId(),
+                    new EmailAddress(user.getEmail()),
+                    user.getFirstName(),
+                    BookingCancellationService.itemTitle(booking),
+                    settled.amount(),
+                    settled.currency(),
+                    settled.paidAt(),
+                    settled.paymentReference()));
+        } catch (RuntimeException e) {
+            log.warn("The payment receipt email for booking {} could not be sent: {}",
+                    settled.bookingNumber(), e.getMessage());
+        }
     }
 
     /** One checkout has one answer, so its payments are settled together. */
