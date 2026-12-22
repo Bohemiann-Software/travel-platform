@@ -8,7 +8,7 @@ import { Button, DateInput, FormField, Input, PageHeader, useToast } from '../..
 import { RouteMap } from '../../components/map/RouteMap'
 import { StopsMap, type Stop } from '../../components/map/StopsMap'
 import { AirportInput } from '../flights/AirportInput'
-import { airportOfCity, airportPlace, cityPlace } from '../flights/airport-coordinates'
+import { airportOfCity, airportPlace, cityPlace, countryOfCity } from '../flights/airport-coordinates'
 import { SliceLine } from '../flights/FlightRow'
 import { money } from '../flights/flight-format'
 import { formatDate } from '../bookings/booking-view'
@@ -39,11 +39,17 @@ function plain(text: string): string {
 }
 
 /** The city box: what is typed finds cities and countries below it ("t" gives Turkey and Trabzon, "i" Iceland and India). */
-function PlaceBox({ value, onChange }: { value: string; onChange: (city: string) => void }) {
+function PlaceBox({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (city: string, countryCode?: string) => void
+}) {
   const [open, setOpen] = useState(false)
   const found = open ? suggestPlaces(value) : []
   const pick = (place: PlaceSuggestion) => {
-    onChange(place.city)
+    onChange(place.city, place.countryCode)
     setOpen(false)
   }
   return (
@@ -57,7 +63,8 @@ function PlaceBox({ value, onChange }: { value: string; onChange: (city: string)
         aria-controls="own-city-list"
         placeholder="City or country"
         onChange={(event) => {
-          onChange(event.target.value)
+          const next = event.target.value
+          onChange(next, countryOfCity(next) ?? undefined)
           setOpen(true)
         }}
         onFocus={() => setOpen(true)}
@@ -83,6 +90,7 @@ function PlaceBox({ value, onChange }: { value: string; onChange: (city: string)
 
 function SetupForm({ onDone }: { onDone: (value: OwnPackage) => void }) {
   const [city, setCity] = useState('')
+  const [countryCode, setCountryCode] = useState<string | undefined>(undefined)
   const [origin, setOrigin] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -109,17 +117,33 @@ function SetupForm({ onDone }: { onDone: (value: OwnPackage) => void }) {
     if (startDate < today) return setError('The first day cannot be before today.')
     if (endDate <= startDate) return setError('The last day must be after the first day.')
     if (daysOf(startDate, endDate).length > 30) return setError('A package can be 30 days long at most.')
-    onDone({ city: city.trim(), origin: origin.trim(), startDate, endDate, travelers, activities: [] })
+    const trimmedCity = city.trim()
+    const resolvedCountry = countryCode || countryOfCity(trimmedCity) || undefined
+    onDone({
+      city: trimmedCity,
+      ...(resolvedCountry ? { countryCode: resolvedCountry } : {}),
+      origin: origin.trim(),
+      startDate,
+      endDate,
+      travelers,
+      activities: [],
+    })
   }
 
   return (
     <form className="search-bar planner-setup" onSubmit={submit}>
       <div className="search-bar__fields">
         <FormField id="own-city" label="Where to" required>
-          <PlaceBox value={city} onChange={setCity} />
+          <PlaceBox
+            value={city}
+            onChange={(nextCity, nextCountry) => {
+              setCity(nextCity)
+              setCountryCode(nextCountry)
+            }}
+          />
         </FormField>
         <FormField id="own-origin" label="Flying from">
-          <AirportInput id="own-origin" value={origin} placeholder="IST" onChange={setOrigin} />
+          <AirportInput id="own-origin" value={origin} placeholder="IST" onChange={setOrigin} required={false} />
         </FormField>
         <FormField id="own-start" label="First day" required>
           <DateInput id="own-start" min={today} value={startDate} onChange={changeStartDate} />
@@ -246,14 +270,17 @@ export function PlannerPage({ locked = {} }: { locked?: { flight?: boolean; hote
     return `/flights?${params.toString()}`
   }
   const stayHref = () => {
+    const checkIn = day < own.endDate ? day : own.startDate
     const params = new URLSearchParams({
       city: own.city,
-      checkIn: day,
-      checkOut: own.endDate > day ? own.endDate : day,
+      checkIn,
+      checkOut: own.endDate,
       adults: String(own.travelers),
       rooms: '1',
       plan: 'own',
     })
+    const countryCode = own.countryCode || countryOfCity(own.city)
+    if (countryCode) params.set('countryCode', countryCode)
     // a flight that lands in the city on this day: the stays are shown with its airport on the map
     const arriving = slices.flatMap((slice) => homeAirports([slice.destinationCode]))
     if (arriving[0]) params.set('airport', arriving[0])

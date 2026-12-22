@@ -13,11 +13,13 @@ export function AirportInput({
   value,
   placeholder,
   onChange,
+  required = true,
 }: {
   id: string
   value: string
   placeholder?: string
   onChange: (code: string) => void
+  required?: boolean
 }) {
   const listId = useId()
   const [airports, setAirports] = useState<Airport[]>([])
@@ -48,7 +50,7 @@ export function AirportInput({
         autoComplete="off"
         list={listId}
         onChange={(event) => onChange(event.target.value.toUpperCase())}
-        required
+        required={required}
       />
       <datalist id={listId}>
         {airports.map((airport) => (

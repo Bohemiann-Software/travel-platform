@@ -20,7 +20,7 @@ import { BOARD_TYPE_LABELS, getHotelOffers, type RoomOffer } from '../../api/hot
 import { ReviewSection } from '../reviews/ReviewSection'
 import { Recommendations } from '../recommendations/Recommendations'
 import { StopsMap, type Stop } from '../../components/map/StopsMap'
-import { airportOfCity } from '../flights/airport-coordinates'
+import { airportOfCity, countryOfCity } from '../flights/airport-coordinates'
 import { defaultStay, nightsBetween } from './hotel-search-params'
 import { HotelGallery } from './HotelGallery'
 
@@ -162,7 +162,9 @@ export function HotelDetailPage() {
           { id: 'hotel', name: hotel.name, lat: hotel.latitude, lon: hotel.longitude, tone: 'to' as const },
         ]
       : []
-  const searchBack = `/hotels?city=${encodeURIComponent(hotel.city ?? '')}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${adults}&rooms=${rooms}&currency=${currency}`
+  const backCountry = hotel.countryCode ?? countryOfCity(hotel.city ?? '')
+  const plan = searchParams.get('plan')
+  const searchBack = `/hotels?city=${encodeURIComponent(hotel.city ?? '')}${backCountry ? `&countryCode=${encodeURIComponent(backCountry)}` : ''}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${adults}&rooms=${rooms}&currency=${currency}${plan ? `&plan=${encodeURIComponent(plan)}` : ''}`
 
   const book = async (room: RoomOffer) => {
     if (!isAuthenticated) {
@@ -243,17 +245,6 @@ export function HotelDetailPage() {
 
       <HotelGallery hotelName={hotel.name} images={gallery} />
 
-      {stops.length > 0 ? (
-        <section aria-labelledby="where" className="hotel-where">
-          <h2 id="where">Where it is</h2>
-          <StopsMap
-            stops={stops}
-            description={`Map showing ${hotel.name}${airport ? ' and the airport of the city' : ''}`}
-            height={340}
-          />
-        </section>
-      ) : null}
-
       {hotel.description ? (
         <section aria-labelledby="about" className="hotel-about">
           <h2 id="about">About this stay</h2>
@@ -263,6 +254,17 @@ export function HotelDetailPage() {
             .map((paragraph) => (
               <p key={paragraph.slice(0, 40)}>{paragraph}</p>
             ))}
+        </section>
+      ) : null}
+
+      {stops.length > 0 ? (
+        <section aria-labelledby="where" className="hotel-where">
+          <h2 id="where">Where it is</h2>
+          <StopsMap
+            stops={stops}
+            description={`Map showing ${hotel.name}${airport ? ' and the airport of the city' : ''}`}
+            height={340}
+          />
         </section>
       ) : null}
 

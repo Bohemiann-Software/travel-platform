@@ -1,5 +1,5 @@
 import { todayInIstanbul } from '../home/trip-week'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Button,
@@ -21,7 +21,7 @@ import {
   type HotelSummary,
 } from '../../api/hotels'
 import { RouteMap, type MapPin } from '../../components/map/RouteMap'
-import { airportPlace, cityPlace } from '../flights/airport-coordinates'
+import { airportPlace, cityPlace, countryOfCity } from '../flights/airport-coordinates'
 import { HotelFilters } from './HotelFilters'
 import { StayRow } from './StayRow'
 import { Recommendations } from '../recommendations/Recommendations'
@@ -61,6 +61,9 @@ export function HotelSearchPage() {
   const navigate = useNavigate()
   const query = useMemo(() => parseSearchParams(searchParams), [searchParams])
   const [draft, setDraft] = useState(query)
+  useEffect(() => {
+    setDraft(query)
+  }, [query])
   const [compared, setCompared] = useState<HotelSummary[]>([])
   const [onMap, setOnMap] = useState<string | null>(null)
   // "flight and hotel": the flight is in the trip already and this is the second step
@@ -135,7 +138,22 @@ export function HotelSearchPage() {
                 id="hotel-city"
                 value={draft.city}
                 placeholder="Istanbul"
-                onChange={(event) => setDraft({ ...draft, city: event.target.value })}
+                onChange={(event) => {
+                  const nextCity = event.target.value
+                  const inferredNext = countryOfCity(nextCity)
+                  const prevInferred = countryOfCity(draft.city)
+                  const shouldSyncCountry =
+                    !draft.countryCode || (prevInferred !== null && draft.countryCode === prevInferred)
+                  setDraft({
+                    ...draft,
+                    city: nextCity,
+                    ...(inferredNext
+                      ? { countryCode: inferredNext }
+                      : shouldSyncCountry
+                        ? { countryCode: '' }
+                        : {}),
+                  })
+                }}
                 required
               />
             </FormField>
@@ -247,10 +265,13 @@ export function HotelSearchPage() {
             onRetry={result.reload}
             emptyTitle="No stay matches this search"
             emptyDescription="Try different dates, a wider price range or fewer filters."
-            renderItem={(hotel) => (
+            renderItem={(hotel) => {
+              const plan = searchParams.get('plan')
+              const detailSuffix = `${withFlight ? '&from=flight' : ''}${plan ? `&plan=${encodeURIComponent(plan)}` : ''}`
+              return (
               <StayRow
                 hotel={hotel}
-                detailHref={detailHref(hotel, query) + (withFlight ? '&from=flight' : '')}
+                detailHref={detailHref(hotel, query) + detailSuffix}
                 onAddToTrip={() => choose(hotel)}
                 addLabel="Choose this stay"
                 compared={compared.some((item) => item.externalId === hotel.externalId)}
@@ -266,7 +287,8 @@ export function HotelSearchPage() {
                     : undefined
                 }
               />
-            )}
+              )
+            }}
           />
 
           {compared.length > 0 ? (

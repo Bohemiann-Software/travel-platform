@@ -5,7 +5,7 @@ import { startPayments } from '../../api/payments'
 import { useAuth } from '../../auth/auth-context'
 import { Button, EmptyState, PageHeader, useToast } from '../../components'
 import { StopsMap, type Stop } from '../../components/map/StopsMap'
-import { airportPlace } from '../flights/airport-coordinates'
+import { airportPlace, countryOfCity } from '../flights/airport-coordinates'
 import { SliceLine } from '../flights/FlightRow'
 import { money } from '../flights/flight-format'
 import { formatDate } from '../bookings/booking-view'
@@ -52,14 +52,17 @@ function hotelChangeHref(choice: NonNullable<Plan['hotel']>): string {
 function addHotelHref(flight: NonNullable<Plan['flight']>): string {
   const last = flight.offer.slices[0]
   const stay = stayAfter(flight.offer)
+  const city = airportPlace(last.destinationCode)?.city ?? last.destinationCode
+  const countryCode = countryOfCity(city)
   const params = new URLSearchParams({
-    city: airportPlace(last.destinationCode)?.city ?? last.destinationCode,
+    city,
     checkIn: stay.checkIn,
     checkOut: stay.checkOut,
     adults: String(flight.travelers),
     plan: 'both',
     from: 'flight',
   })
+  if (countryCode) params.set('countryCode', countryCode)
   return `/hotels?${params.toString()}`
 }
 
@@ -198,9 +201,9 @@ export function SummaryPage() {
   return (
     <>
       <PageHeader title="Your trip" subtitle="Check what you chose, then pay now or keep it for later." />
-      {readOwnPackage() ? (
+      {own ? (
         <p className="summary__add">
-          <Link to="/plan">Back to the day plan</Link>
+          <Link to={own.savedId ? `/my-packages/${own.savedId}` : '/plan'}>Back to the day plan</Link>
         </p>
       ) : null}
 

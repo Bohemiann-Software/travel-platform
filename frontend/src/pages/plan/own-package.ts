@@ -19,6 +19,8 @@ export interface OwnPackage {
   /** Set once the package is kept in My packages. */
   savedId?: string
   city: string
+  /** Two-letter ISO country code of the destination city, when known. */
+  countryCode?: string
   /** IATA code of the airport the flight leaves from; empty until chosen. */
   origin: string
   /** The order of the blocks of a day, as the traveller dragged them: 'flight', 'stay' or 'a:<activity id>'. */
