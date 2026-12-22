@@ -2514,3 +2514,180 @@
   outline: 3px solid #fff;
   outline-offset: 2px;
 }
+
+/* ---- My bookings: a plain list; pressing a booking opens its actions underneath ---- */
+.booking-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(42, 15, 46, 0.12);
+}
+
+.booking-item + .booking-item {
+  border-top: 1px dashed rgba(42, 15, 46, 0.2);
+}
+
+.booking-item.is-open {
+  background: #fff7ec;
+}
+
+.booking-item__head {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 8rem 9rem 6rem 1.5rem;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  padding: var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--color-primary, #2a0f2e);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.booking-item__head:hover {
+  background: #fff1c2;
+}
+
+.booking-item__head:focus-visible {
+  outline: 3px solid #ffdd23;
+  outline-offset: -3px;
+}
+
+.booking-item__name b {
+  display: block;
+  font-size: 1.05rem;
+}
+
+.booking-item__chevron {
+  font-weight: 800;
+  transition: transform 0.15s ease;
+}
+
+.booking-item.is-open .booking-item__chevron {
+  transform: rotate(180deg);
+}
+
+.booking-item .booking-actions-cell {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.booking-item.is-open .booking-actions-cell {
+  display: flex;
+}
+
+.booking-item .booking-actions-cell > a,
+.booking-item .booking-actions-cell .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 18px;
+  border: 2px solid #2a0f2e;
+  border-radius: 999px;
+  background: #fff;
+  color: #2a0f2e;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.booking-item .booking-actions-cell > a:hover,
+.booking-item .booking-actions-cell .btn:hover:not(:disabled) {
+  background: #fff1c2;
+  color: #2a0f2e;
+}
+
+.booking-item .booking-actions-cell > a[href^='/checkout/'] {
+  background: #ffdd23;
+}
+
+.booking-item .booking-actions-cell > a[href^='/checkout/']:hover {
+  background: #ffe95c;
+}
+
+.booking-item .booking-actions-cell > a.booking-review-link {
+  background: #2a0f2e;
+  color: #ffdd23;
+}
+
+.booking-item .booking-actions-cell > a.booking-review-link:hover {
+  background: #3d1544;
+  color: #ffdd23;
+}
+
+.booking-item .booking-actions-cell > a.booking-review-link::before {
+  content: '★';
+  margin-right: 6px;
+}
+
+.booking-item .booking-delete {
+  display: inline-flex;
+}
+
+.booking-item .booking-delete .btn {
+  background: #ff7a74;
+  border-color: #ff7a74;
+  color: #2a0f2e;
+}
+
+.booking-item .booking-delete .btn:hover:not(:disabled) {
+  background: #ff9a95;
+  border-color: #ff9a95;
+  color: #2a0f2e;
+}
+
+.booking-item .booking-actions-cell .btn:focus-visible,
+.booking-item .booking-actions-cell > a:focus-visible {
+  outline: 3px solid #ffdd23;
+  outline-offset: 2px;
+}
+
+.booking-item .booking-move {
+  display: inline-flex;
+  gap: 0;
+  margin-left: auto;
+  overflow: hidden;
+  border: 1px solid rgba(42, 15, 46, 0.25);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.booking-item .booking-move button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.booking-item .booking-move button + button {
+  border-left: 1px solid rgba(42, 15, 46, 0.15);
+}
+
+@media (max-width: 800px) {
+  .booking-item__head {
+    grid-template-columns: minmax(0, 1fr) auto 1.5rem;
+    row-gap: var(--space-1);
+  }
+
+  .booking-item__date,
+  .booking-item__ref {
+    grid-column: 1 / -1;
+  }
+
+  .booking-item__name {
+    grid-column: 1 / 3;
+  }
+}

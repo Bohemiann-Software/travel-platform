@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { deleteBooking, listBookings, type Booking } from '../../api/bookings'
+import { deleteBooking, listBookings, saveBookingOrder, type Booking } from '../../api/bookings'
 import { ApiError } from '../../api/client'
 import {
   Button,
@@ -12,8 +12,6 @@ import {
   SegmentedTabs,
   Skeleton,
   StatusBadge,
-  Table,
-  type TableColumn,
   useToast,
 } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
@@ -26,7 +24,7 @@ import {
   isPayable,
   reviewPath,
 } from './booking-view'
-import { inOrder, moved, readOrder, writeOrder } from './booking-order'
+import { inOrder, moved } from './booking-order'
 import { CancelBookingDialog } from './CancelBookingDialog'
 
 const FILTERS = [
@@ -42,8 +40,10 @@ export function BookingsPage() {
   const [filter, setFilter] = useState('all')
   const [toCancel, setToCancel] = useState<Booking | null>(null)
   const [toDelete, setToDelete] = useState<Booking | null>(null)
+  const [openId, setOpenId] = useState<number | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [order, setOrder] = useState<number[]>(readOrder)
+  // the order just given, kept until the list is read again (the server has it by then)
+  const [pending, setPending] = useState<{ base: Booking[]; ids: number[] } | null>(null)
   const { showToast } = useToast()
   // read once, so that rendering stays pure; en-CA writes yyyy-mm-dd
   const [openedAt] = useState(() => new Date())
@@ -103,97 +103,67 @@ export function BookingsPage() {
     )
   }
 
-  const ordered = inOrder(data, order)
+  const ordered = pending && pending.base === data ? inOrder(data, pending.ids) : data
   const inGroup = (group: string) =>
     group === 'all' ? ordered : ordered.filter((booking) => bookingGroup(booking, today) === group)
   const shown = inGroup(filter)
-  const move = (booking: Booking, step: -1 | 1) => {
+  const move = async (booking: Booking, step: -1 | 1) => {
     const next = moved(ordered, shown, booking.id, step)
-    setOrder(next)
-    writeOrder(next)
+    setPending({ base: data, ids: next })
+    try {
+      await saveBookingOrder(next)
+    } catch (cause) {
+      setPending(null)
+      showToast(cause instanceof ApiError ? cause.message : 'The order could not be saved.', 'error')
+    }
   }
 
-  const columns: TableColumn<Booking>[] = [
-    { key: 'date', header: 'Date', render: (booking) => formatDate(booking.serviceStartDate) },
-    {
-      key: 'booking',
-      header: 'Booking',
-      render: (booking) => (
-        <>
-          <b>{bookingTitle(booking)}</b>
-          <span className="stay-row__per">{bookingSubtitle(booking)}</span>
-        </>
-      ),
-    },
-    { key: 'reference', header: 'Reference', render: (booking) => booking.bookingNumber },
-    {
-      key: 'status',
-      header: 'Status',
-      render: (booking) => (
-        <>
-          <StatusBadge domain="booking" value={booking.status} />
-          {expiredReason(booking) ? <small className="booking-reason">{expiredReason(booking)}</small> : null}
-        </>
-      ),
-    },
-    {
-      key: 'amount',
-      header: 'Amount',
-      render: (booking) => (
-        <PriceTag
-          amount={booking.totalAmount}
-          currency={booking.currency}
-          unit={booking.status === 'PENDING_PAYMENT' ? ' due' : undefined}
-        />
-      ),
-    },
-    {
-      key: 'actions',
-      header: 'Actions',
-      render: (booking) => {
-        const index = shown.indexOf(booking)
-        const finished =
-          booking.status === 'COMPLETED' || booking.status === 'CANCELLED' || booking.status === 'EXPIRED'
-        return (
-          <span className="booking-actions-cell">
-            {isPayable(booking, openedAt) ? (
-              <>
-                <Link to={`/checkout/${booking.id}`}>Pay now</Link>
-                <Button variant="secondary" size="sm" onClick={() => setToCancel(booking)}>
-                  Cancel
-                </Button>
-              </>
-            ) : (
-              <>
-                <Link to={`/bookings/${booking.id}`}>Details</Link>
-                {reviewPath(booking, today) ? (
-                  <Link to={reviewPath(booking, today) as string}>Write a review</Link>
-                ) : null}
-              </>
-            )}
-            {finished ? (
-              <Button variant="secondary" size="sm" onClick={() => setToDelete(booking)}>
-                Delete
-              </Button>
+  const renderActions = (booking: Booking) => {
+    const index = shown.indexOf(booking)
+    const finished =
+      booking.status === 'COMPLETED' || booking.status === 'CANCELLED' || booking.status === 'EXPIRED'
+    return (
+      <div className="booking-actions-cell">
+        {isPayable(booking, openedAt) ? (
+          <>
+            <Link to={`/checkout/${booking.id}`}>Pay now</Link>
+            <Button variant="secondary" size="sm" onClick={() => setToCancel(booking)}>
+              Cancel
+            </Button>
+          </>
+        ) : (
+          <>
+            <Link to={`/bookings/${booking.id}`}>Details</Link>
+            {reviewPath(booking, today) ? (
+              <Link className="booking-review-link" to={reviewPath(booking, today) as string}>
+                Write a review
+              </Link>
             ) : null}
-            <span className="booking-move" role="group" aria-label={`Move ${booking.bookingNumber}`}>
-              <button type="button" aria-label="Move up" disabled={index <= 0} onClick={() => move(booking, -1)}>
-                ↑
-              </button>
-              <button
-                type="button"
-                aria-label="Move down"
-                disabled={index < 0 || index >= shown.length - 1}
-                onClick={() => move(booking, 1)}
-              >
-                ↓
-              </button>
-            </span>
+          </>
+        )}
+        {finished ? (
+          <span className="booking-delete">
+            <Button variant="secondary" size="sm" onClick={() => setToDelete(booking)}>
+              Delete
+            </Button>
           </span>
-        )
-      },
-    },
-  ]
+        ) : null}
+        <span className="booking-move" role="group" aria-label={`Move ${booking.bookingNumber}`}>
+          <button type="button" aria-label="Move up" disabled={index <= 0} onClick={() => move(booking, -1)}>
+            ↑
+          </button>
+          <button
+            type="button"
+            aria-label="Move down"
+            disabled={index < 0 || index >= shown.length - 1}
+            onClick={() => move(booking, 1)}
+          >
+            ↓
+          </button>
+        </span>
+      </div>
+    )
+  }
 
   return (
     <div className="bookings-page">
@@ -204,13 +174,47 @@ export function BookingsPage() {
         value={filter}
         onChange={setFilter}
       />
-      <Table
-        caption="My bookings"
-        columns={columns}
-        rows={shown}
-        keyOf={(booking) => booking.id}
-        emptyTitle="No bookings in this group"
-      />
+      {shown.length === 0 ? (
+        <EmptyState title="No bookings in this group" />
+      ) : (
+        <ul className="booking-list" aria-label="My bookings">
+          {shown.map((booking) => {
+            const open = openId === booking.id
+            return (
+              <li key={booking.id} className={open ? 'booking-item is-open' : 'booking-item'}>
+                <button
+                  type="button"
+                  className="booking-item__head"
+                  aria-expanded={open}
+                  onClick={() => setOpenId(open ? null : booking.id)}
+                >
+                  <span className="booking-item__date">{formatDate(booking.serviceStartDate)}</span>
+                  <span className="booking-item__name">
+                    <b>{bookingTitle(booking)}</b>
+                    <span className="stay-row__per">{bookingSubtitle(booking)}</span>
+                  </span>
+                  <span className="booking-item__ref">{booking.bookingNumber}</span>
+                  <span className="booking-item__status">
+                    <StatusBadge domain="booking" value={booking.status} />
+                    {expiredReason(booking) ? (
+                      <small className="booking-reason">{expiredReason(booking)}</small>
+                    ) : null}
+                  </span>
+                  <PriceTag
+                    amount={booking.totalAmount}
+                    currency={booking.currency}
+                    unit={booking.status === 'PENDING_PAYMENT' ? ' due' : undefined}
+                  />
+                  <span className="booking-item__chevron" aria-hidden="true">
+                    ⌄
+                  </span>
+                </button>
+                {renderActions(booking)}
+              </li>
+            )
+          })}
+        </ul>
+      )}
       <CancelBookingDialog booking={toCancel} onClose={closeDialog} onDone={afterCancel} />
       <ConfirmDialog
         open={toDelete !== null}
