@@ -30,6 +30,7 @@ import {
 import {
   createPackage,
   getPackageById,
+  getPackageComponentCosts,
   getPackageItinerary,
   updatePackage,
 } from '../../api/packages'
@@ -40,6 +41,9 @@ import type {
   PackageHotel,
   PackageRequest,
   PackageResponse,
+  PackageComponentCosts,
+  FlightCost,
+  HotelQuote,
 } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
 import { AirportInput } from '../flights/AirportInput'
@@ -73,6 +77,8 @@ interface HotelDraft {
   description: string
   /** One address on each line. */
   photoUrls: string
+  singleQuote: HotelQuote | null
+  doubleQuote: HotelQuote | null
 }
 
 interface ActivityDraft {
@@ -107,6 +113,7 @@ interface FlightDraft {
   searchDestination: string
   searchDate: string
   legacy: boolean
+  cost: FlightCost | null
 }
 
 type PackageItemDraft =
@@ -153,8 +160,11 @@ interface FlightSearchState {
   results: FlightSearchResult | null
 }
 
-function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
+function packageToDraft(packageItem: PackageResponse | null, costs: PackageComponentCosts | null): PackageDraft {
   const startingPointIds = new Map<string, string>()
+  const flightCost = (flight: PackageFlight | null | undefined) => costs?.flights.find(
+    (cost) => cost.source === flight?.source && cost.offerId === flight?.offerId,
+  ) ?? null
   return {
     title: packageItem?.title ?? '',
     destination: packageItem?.destination ?? '',
@@ -185,7 +195,9 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
         price: String(option.originalPricePerPerson ?? option.pricePerPerson),
         doublePrice: String(option.originalDoublePriceTotal ?? (option.originalPricePerPerson ?? option.pricePerPerson) * 2),
         flight: option.flight,
+        flightCost: flightCost(option.flight),
         returnFlight: option.returnFlight ?? null,
+        returnFlightCost: flightCost(option.returnFlight),
       }
     }),
     days: Object.fromEntries(
@@ -216,25 +228,30 @@ function packageToDraft(packageItem: PackageResponse | null): PackageDraft {
                   || entry.flight.destination
                   || entry.flight.airline,
               ),
+              cost: flightCost(entry.flight),
             }
           }
           if (entry.kind === 'hotel') {
+            const hotelCost = costs?.hotels.find((cost) => cost.hotelId === entry.hotel.hotelId)
+            const savedQuote = hotelCost?.single ?? hotelCost?.doubleOccupancy
             return {
               kind: entry.kind,
               hotelId: entry.hotel.hotelId.toString(),
               hotelName: entry.hotel.name ?? '',
               hotelCity: '',
               searchCity: packageItem.destination,
-              searchCheckIn: packageItem.departures?.[0]?.departureDate ?? defaultStay().checkIn,
-              searchCheckOut: addDays(packageItem.departures?.[0]?.departureDate ?? defaultStay().checkIn, entry.hotel.nights),
+              searchCheckIn: savedQuote?.checkIn ?? packageItem.departures?.[0]?.departureDate ?? defaultStay().checkIn,
+              searchCheckOut: savedQuote?.checkOut ?? addDays(packageItem.departures?.[0]?.departureDate ?? defaultStay().checkIn, entry.hotel.nights),
               searchAdults: '2',
-              searchRooms: '1',
+              searchRooms: String(savedQuote?.rooms ?? 1),
               nights: entry.hotel.nights.toString(),
               latitude: entry.hotel.latitude?.toString() ?? '',
               longitude: entry.hotel.longitude?.toString() ?? '',
               startTime: entry.hotel.startTime?.slice(0, 5) ?? '',
               description: entry.hotel.description ?? '',
               photoUrls: (entry.hotel.photoUrls ?? []).join('\n'),
+              singleQuote: hotelCost?.single ?? null,
+              doubleQuote: hotelCost?.doubleOccupancy ?? null,
             }
           }
           const activity = entry.activity
@@ -494,6 +511,57 @@ function activityIdOf(item: ActivityDraft, index: number, created: Map<number, n
   return created.get(index) ?? -(index + 1)
 }
 
+function componentCost(draft: PackageDraft, option: StartingOptionDraft | null, adults: 1 | 2): string {
+  const amounts = new Map<string, number>()
+  let missing = false
+  const add = (amount: number | null | undefined, currency: string | null | undefined, multiplier = 1) => {
+    if (amount == null || !Number.isFinite(amount) || !currency) {
+      missing = true
+      return
+    }
+    amounts.set(currency, (amounts.get(currency) ?? 0) + Math.round(amount * 100) * multiplier)
+  }
+  if (option) {
+    const days = Number(draft.durationDays)
+    const returnDate = option.departureDate && Number.isInteger(days) && days > 0
+      ? addDays(option.departureDate, days - 1) : ''
+    const departureValid = option.flight?.origin === option.origin
+      && option.flight.departureAt?.startsWith(`${option.departureDate}T`)
+    const returnValid = option.returnFlight?.destination === option.origin
+      && option.returnFlight.departureAt?.startsWith(`${returnDate}T`)
+    add(departureValid ? option.flightCost?.amount : null, option.flightCost?.currency, adults)
+    add(returnValid ? option.returnFlightCost?.amount : null, option.returnFlightCost?.currency, adults)
+  }
+  for (const item of draft.items) {
+    if (item.kind === 'flight') {
+      add(item.cost?.amount, item.cost?.currency, adults)
+    } else if (item.kind === 'hotel') {
+      const quote = adults === 1 ? item.singleQuote : item.doubleQuote
+      if (quote && hotelQuoteMatches(item, quote)) {
+        add(quote.amount, quote.currency)
+      } else {
+        missing = true
+      }
+    } else {
+      add(item.price.trim() ? Number(item.price) : null, item.original?.currency ?? draft.currency, adults)
+    }
+  }
+  const text = [...amounts.entries()].map(([currency, cents]) => `${currency} ${(cents / 100).toFixed(2)}`).join(' + ')
+  return missing ? `${text ? `${text} · ` : ''}Incomplete: select all flight and hotel prices`
+    : text || 'No priced items selected'
+}
+
+function hotelQuoteMatches(item: HotelDraft, quote: HotelQuote): boolean {
+  return quote.checkIn === item.searchCheckIn && quote.checkOut === item.searchCheckOut
+    && quote.rooms === Number(item.searchRooms)
+}
+
+function hotelSearchMatches(item: HotelDraft, query: HotelSearchQuery): boolean {
+  return item.searchCity.trim() === query.city && item.searchCheckIn === query.checkIn
+    && item.searchCheckOut === query.checkOut && Number(item.searchAdults) === query.adults
+    && Number(item.searchRooms) === query.rooms
+}
+
 function buildPackageRequest(draft: PackageDraft, created: Map<number, number> = new Map()): PackageRequest {
   const flights: PackageFlight[] = draft.items.flatMap((item, displayOrder) =>
     item.kind === 'flight' &&
@@ -535,6 +603,20 @@ function buildPackageRequest(draft: PackageDraft, created: Map<number, number> =
   const dayTexts = Object.entries(draft.days)
     .map(([day, text]) => ({ dayNumber: Number(day), title: optionalText(text.title), body: optionalText(text.body) }))
     .filter((day) => (day.title || day.body) && day.dayNumber >= 1 && day.dayNumber <= Number(draft.durationDays))
+  const costs: PackageComponentCosts = {
+    flights: [
+      ...draft.items.flatMap((item) => item.kind === 'flight' && item.cost && item.offerId === item.cost.offerId
+        && item.source === item.cost.source ? [item.cost] : []),
+      ...draft.startingOptions.flatMap((option) => [
+        option.flight && option.flightCost?.offerId === option.flight.offerId && option.flightCost?.source === option.flight.source ? option.flightCost : null,
+        option.returnFlight && option.returnFlightCost?.offerId === option.returnFlight.offerId && option.returnFlightCost?.source === option.returnFlight.source ? option.returnFlightCost : null,
+      ].filter((cost): cost is FlightCost => cost != null)),
+    ],
+    hotels: draft.items.flatMap((item) => item.kind === 'hotel' && item.hotelId
+      ? [{ hotelId: Number(item.hotelId),
+          single: item.singleQuote && hotelQuoteMatches(item, item.singleQuote) ? item.singleQuote : null,
+          doubleOccupancy: item.doubleQuote && hotelQuoteMatches(item, item.doubleQuote) ? item.doubleQuote : null }] : []),
+  }
 
   return {
     title: draft.title.trim(),
@@ -546,6 +628,7 @@ function buildPackageRequest(draft: PackageDraft, created: Map<number, number> =
       ? Math.min(...draft.startingOptions.map((option) => Number(option.price)))
       : Number(draft.pricePerPerson),
     doublePriceTotal: draft.startingOptions.length ? null : Number(draft.doublePriceTotal),
+    componentCosts: costs,
     currency: draft.currency,
     flightOrigin: flights[0]?.origin ?? null,
     flightDestination: flights[0]?.destination ?? null,
@@ -571,7 +654,11 @@ function buildPackageRequest(draft: PackageDraft, created: Map<number, number> =
 
 export function AdminPackageForm({ packageId, onCancel, onSaved }: AdminPackageFormProps) {
   const packageDetails = useAsync(
-    () => (packageId === null ? Promise.resolve(null) : getPackageById(packageId)),
+    async () => {
+      if (packageId === null) return null
+      const [item, costs] = await Promise.all([getPackageById(packageId), getPackageComponentCosts(packageId)])
+      return { item, costs }
+    },
     [packageId],
     { enabled: packageId !== null },
   )
@@ -621,7 +708,8 @@ export function AdminPackageForm({ packageId, onCancel, onSaved }: AdminPackageF
     <PackageEditor
       key={packageId ?? 'new'}
       packageId={packageId}
-      initialPackage={packageDetails.data}
+      initialPackage={packageDetails.data?.item ?? null}
+      initialCosts={packageDetails.data?.costs ?? null}
       onCancel={onCancel}
       onSaved={onSaved}
     />
@@ -631,15 +719,17 @@ export function AdminPackageForm({ packageId, onCancel, onSaved }: AdminPackageF
 function PackageEditor({
   packageId,
   initialPackage,
+  initialCosts,
   onCancel,
   onSaved,
 }: {
   packageId: number | null
   initialPackage: PackageResponse | null
+  initialCosts: PackageComponentCosts | null
   onCancel: () => void
   onSaved: () => void
 }) {
-  const [draft, setDraft] = useState(() => packageToDraft(initialPackage))
+  const [draft, setDraft] = useState(() => packageToDraft(initialPackage, initialCosts))
   const [startingFlightIds, setStartingFlightIds] = useState(() =>
     draft.startingOptions.filter((option) => option.flight).map((option) => option.id))
   const [returnFlightIds, setReturnFlightIds] = useState(() =>
@@ -665,7 +755,7 @@ function PackageEditor({
         destination: value,
         items: current.items.map((item) =>
           item.kind === 'hotel' && item.searchCity === current.destination
-            ? { ...item, searchCity: value }
+            ? { ...item, searchCity: value, singleQuote: null, doubleQuote: null }
             : item,
         ),
       }))
@@ -702,6 +792,7 @@ function PackageEditor({
               durationMinutes: '',
               stops: '',
               legacy: false,
+              cost: null,
             }
           : item,
       ),
@@ -726,6 +817,10 @@ function PackageEditor({
       items: current.items.map((item, row) => {
         if (row !== index || item.kind !== 'hotel') return item
         const next = { ...item, [field]: value }
+        if (['hotelId', 'searchCity', 'searchCheckIn', 'searchCheckOut', 'searchRooms'].includes(field)) {
+          next.singleQuote = null
+          next.doubleQuote = null
+        }
         if (field === 'searchCheckOut') {
           const days = (Date.parse(`${value}T00:00:00Z`) - Date.parse(`${item.searchCheckIn}T00:00:00Z`)) / 86400000
           next.nights = Number.isSafeInteger(days) && days > 0 ? String(days) : ''
@@ -775,6 +870,7 @@ function PackageEditor({
               searchDestination: '',
               searchDate: '',
               legacy: false,
+              cost: null,
             }
           : kind === 'hotel'
             ? {
@@ -793,6 +889,8 @@ function PackageEditor({
                 startTime: '',
                 description: '',
                 photoUrls: '',
+                singleQuote: null,
+                doubleQuote: null,
               }
             : {
                 kind,
@@ -875,7 +973,7 @@ function PackageEditor({
     }))
     try {
       const response = await searchHotels(query)
-      setHotelSearches((current) => ({
+      setHotelSearches((current) => current[index]?.query !== query ? current : ({
         ...current,
         [index]: {
           loading: false,
@@ -888,7 +986,7 @@ function PackageEditor({
         },
       }))
     } catch (error) {
-      setHotelSearches((current) => ({
+      setHotelSearches((current) => current[index]?.query !== query ? current : ({
         ...current,
         [index]: {
           loading: false,
@@ -919,15 +1017,29 @@ function PackageEditor({
       if (!selected.hotelId) {
         throw new Error('The selected hotel was not saved to the local catalog.')
       }
-      setHotelField(index, 'hotelId', String(selected.hotelId))
-      setHotelField(index, 'hotelName', selected.name)
-      setHotelField(index, 'hotelCity', selected.city ?? '')
-      setHotelSearches((current) => ({
+      const quote: HotelQuote | null = hotel.offer && Number.isFinite(hotel.offer.totalAmount)
+        && hotel.offer.totalAmount >= 0 && /^[A-Z]{3}$/.test(hotel.offer.currency) ? {
+        amount: hotel.offer.totalAmount, currency: hotel.offer.currency, checkIn: search.query.checkIn,
+        checkOut: search.query.checkOut, rooms: search.query.rooms,
+      } : null
+      setDraft((current) => ({
+        ...current,
+        items: current.items.map((item, row) => {
+          if (row !== index || item.kind !== 'hotel' || !search.query || !hotelSearchMatches(item, search.query)) return item
+          const sameHotel = item.hotelId === String(selected.hotelId)
+          return {
+            ...item, hotelId: String(selected.hotelId), hotelName: selected.name, hotelCity: selected.city ?? '',
+            singleQuote: search.query?.adults === 1 ? quote : sameHotel ? item.singleQuote : null,
+            doubleQuote: search.query?.adults === 2 ? quote : sameHotel ? item.doubleQuote : null,
+          }
+        }),
+      }))
+      setHotelSearches((current) => current[index]?.query !== search.query ? current : ({
         ...current,
         [index]: { ...search, selectingId: null, error: null },
       }))
     } catch (error) {
-      setHotelSearches((current) => ({
+      setHotelSearches((current) => current[index]?.query !== search.query ? current : ({
         ...current,
         [index]: {
           ...search,
@@ -1022,6 +1134,9 @@ function PackageEditor({
               searchDestination: slice.destinationCode,
               searchDate: slice.departingAtLocal.slice(0, 10),
               legacy: false,
+              cost: Number.isFinite(offer.pricePerPassenger) && offer.pricePerPassenger >= 0
+                && /^[A-Z]{3}$/.test(offer.currency) ? { source: offer.source, offerId: offer.offerId,
+                  amount: offer.pricePerPassenger, currency: offer.currency } : null,
             }
           : item,
       ),
@@ -1043,7 +1158,7 @@ function PackageEditor({
         ),
         startingOptions: field === 'departureDate'
           ? current.startingOptions.map((option) => option.departureDate === previousDate
-            ? { ...option, departureDate: value, flight: null, returnFlight: null } : option)
+            ? { ...option, departureDate: value, flight: null, flightCost: null, returnFlight: null, returnFlightCost: null } : option)
           : current.startingOptions,
       }
     })
@@ -1356,8 +1471,14 @@ function PackageEditor({
                     <option value="">Choose a flight</option>
                     <option value="itinerary">Itinerary flight</option>
                     {draft.startingOptions.filter((option) => !startingFlightIds.includes(option.id)).map((option) => (
-                      <option key={option.id} value={option.id}>
+                      <option key={option.id} value={`starting:${option.id}`}>
                         Starting point: {option.origin ? `${countryName(option.countryCode)} · ${option.origin}` : 'Choose an airport above'}
+                        {' · '}{option.departureDate || 'Choose a departure date below'}
+                      </option>
+                    ))}
+                    {draft.startingOptions.filter((option) => !returnFlightIds.includes(option.id)).map((option) => (
+                      <option key={`return-${option.id}`} value={`return:${option.id}`}>
+                        Return to starting point: {option.origin ? `${countryName(option.countryCode)} · ${option.origin}` : 'Choose an airport above'}
                         {' · '}{option.departureDate || 'Choose a departure date below'}
                       </option>
                     ))}
@@ -1366,9 +1487,15 @@ function PackageEditor({
                 <Button variant="secondary" size="sm" disabled={!flightChoice} onClick={() => {
                   if (flightChoice === 'itinerary') {
                     addItineraryItem('flight')
-                  } else if (draft.startingOptions.some((option) => option.id === flightChoice)
-                    && !startingFlightIds.includes(flightChoice)) {
-                    setStartingFlightIds((ids) => [...ids, flightChoice])
+                  } else {
+                    const [kind, id] = flightChoice.split(':')
+                    if (draft.startingOptions.some((option) => option.id === id)) {
+                      if (kind === 'starting' && !startingFlightIds.includes(id)) {
+                        setStartingFlightIds((ids) => [...ids, id])
+                      } else if (kind === 'return' && !returnFlightIds.includes(id)) {
+                        setReturnFlightIds((ids) => [...ids, id])
+                      }
+                    }
                   }
                   setChoosingFlight(false)
                   setFlightChoice('')
@@ -1376,13 +1503,19 @@ function PackageEditor({
                 <Button variant="ghost" size="sm" onClick={() => setChoosingFlight(false)}>Cancel</Button>
               </div>
             ) : null}
-            {draft.startingOptions.map((option, index) => startingFlightIds.includes(option.id) ? (
+            {draft.startingOptions.map((option, index) => startingFlightIds.includes(option.id) || returnFlightIds.includes(option.id) ? (
               <div key={option.id}>
-                <StartingFlightEditor key={`${option.id}-${option.origin}-${option.departureDate}`}
+                {startingFlightIds.includes(option.id) ? <><StartingFlightEditor key={`${option.id}-${option.origin}-${option.departureDate}`}
                   option={option} index={index} onChange={(next) => setDraft((current) => ({
                     ...current, startingOptions: current.startingOptions.map((item) => item.id === option.id ? next : item),
                   }))} />
-                {(!isEditing || returnFlightIds.includes(option.id)) ? (
+                  <Button variant="ghost" size="sm" onClick={() => {
+                    setStartingFlightIds((ids) => ids.filter((id) => id !== option.id))
+                    setDraft((current) => ({ ...current, startingOptions: current.startingOptions.map((item) =>
+                      item.id === option.id ? { ...item, flight: null, flightCost: null } : item) }))
+                  }}>Remove starting flight {index + 1}</Button></> : null}
+                {returnFlightIds.includes(option.id) ? (
+                  <>
                   <StartingReturnFlightEditor
                     key={`${option.id}-${option.origin}-${option.departureDate}-${draft.durationDays}`}
                     option={option} index={index}
@@ -1391,19 +1524,16 @@ function PackageEditor({
                     onChange={(next) => setDraft((current) => ({
                       ...current, startingOptions: current.startingOptions.map((item) => item.id === option.id ? next : item),
                     }))} />
-                ) : (
-                  <Button variant="secondary" size="sm" onClick={() => setReturnFlightIds((ids) => [...ids, option.id])}>
-                    Add return flight {index + 1}
-                  </Button>
-                )}
-                <Button variant="ghost" size="sm" onClick={() => {
-                  setStartingFlightIds((ids) => ids.filter((id) => id !== option.id))
-                  setDraft((current) => ({ ...current, startingOptions: current.startingOptions.map((item) =>
-                    item.id === option.id ? { ...item, flight: null } : item) }))
-                }}>Remove starting flight {index + 1}</Button>
+                  <Button variant="ghost" size="sm" onClick={() => {
+                    setReturnFlightIds((ids) => ids.filter((id) => id !== option.id))
+                    setDraft((current) => ({ ...current, startingOptions: current.startingOptions.map((item) =>
+                      item.id === option.id ? { ...item, returnFlight: null, returnFlightCost: null } : item) }))
+                  }}>Remove return flight {index + 1}</Button>
+                  </>
+                ) : null}
               </div>
             ) : null)}
-            {draft.items.length === 0 && !draft.startingOptions.some((option) => startingFlightIds.includes(option.id)) ? (
+            {draft.items.length === 0 && !draft.startingOptions.some((option) => startingFlightIds.includes(option.id) || returnFlightIds.includes(option.id)) ? (
               <p className="field__hint">No itinerary items added yet.</p>
             ) : null}
             {draft.items.map((item, index) => {
@@ -1619,7 +1749,7 @@ function PackageEditor({
                             label={`Adults ${itemNumber}`}
                             value={Number(item.searchAdults)}
                             min={1}
-                            max={9}
+                            max={2}
                             onChange={(value) => setHotelField(index, 'searchAdults', String(value))}
                           />
                           <NumberStepper
@@ -1630,6 +1760,11 @@ function PackageEditor({
                             onChange={(value) => setHotelField(index, 'searchRooms', String(value))}
                           />
                         </div>
+                        <p className="field__hint">
+                          Search and select the same hotel for 1 and 2 adults separately.
+                          {' '}1 adult: {item.singleQuote ? `${item.singleQuote.amount} ${item.singleQuote.currency}` : 'not selected'}.
+                          {' '}2 adults: {item.doubleQuote ? `${item.doubleQuote.amount} ${item.doubleQuote.currency}` : 'not selected'}.
+                        </p>
                         <div className="form-field">
                           <span className="field__label">Find a hotel</span>
                           <Button
@@ -1658,7 +1793,7 @@ function PackageEditor({
                                   <span>
                                     {hotel.name} · {hotel.city || 'Location unavailable'}
                                     {hotel.stars ? ` · ${hotel.stars} stars` : ''}
-                                    {hotel.offer
+                                    {hotel.offer && Number.isFinite(hotel.offer.totalAmount)
                                       ? ` · ${hotel.offer.totalAmount} ${hotel.offer.currency} total · ${hotel.offer.nightlyAmount} ${hotel.offer.currency} per night`
                                       : ' · Price unavailable'}
                                   </span>
@@ -1887,6 +2022,21 @@ function PackageEditor({
               dates={draft.departures.map((departure) => departure.departureDate).filter(Boolean)}
               currency={draft.currency}
               onChange={(startingOptions) => setDraft((current) => ({ ...current, startingOptions }))} />
+          </section>
+          <section aria-labelledby="component-costs">
+            <h2 id="component-costs">Estimated component costs</h2>
+            <p className="field__hint">
+              Saved provider quotes are estimates, not reservations or locked prices. Different currencies are not converted.
+              Activities and flights are priced per adult; hotel quotes are totals for the selected rooms and dates.
+              Set the package selling prices separately.
+            </p>
+            {(draft.startingOptions.length ? draft.startingOptions : [null]).map((option) => (
+              <div key={option?.id ?? 'package'}>
+                {option ? <h3>{option.origin || 'Starting point'} · {option.departureDate || 'Choose a date'}</h3> : null}
+                <p>1 adult: {componentCost(draft, option, 1)}</p>
+                <p>2 adults: {componentCost(draft, option, 2)}</p>
+              </div>
+            ))}
           </section>
 
           {formError ? (

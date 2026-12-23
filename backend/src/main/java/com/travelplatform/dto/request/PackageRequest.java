@@ -1,5 +1,6 @@
 package com.travelplatform.dto.request;
 
+import com.travelplatform.entity.PackageCostSnapshot;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -52,6 +53,9 @@ public class PackageRequest {
     @DecimalMin(value = "0.01")
     @Digits(integer = 10, fraction = 2)
     private BigDecimal doublePriceTotal;
+
+    @Valid
+    private PackageCostSnapshot componentCosts;
 
     @NotBlank
     @Pattern(regexp = "[A-Z]{3}", message = "Currency must be a 3-letter uppercase code")

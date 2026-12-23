@@ -172,6 +172,11 @@ public class PackageService {
                 .orElseThrow(() -> new ResourceNotFoundException("Package not found with id: " + id));
     }
 
+    @Transactional(readOnly = true)
+    public com.travelplatform.entity.PackageCostSnapshot getComponentCosts(Long id) {
+        return getActiveEntity(id).getComponentCosts();
+    }
+
     private void replaceReferences(TravelPackage travelPackage, PackageRequest request) {
         if (request.getStartingOptions() != null) {
             travelPackage.setStartingOptions(request.getStartingOptions().stream()

@@ -235,6 +235,13 @@ describe('AdminPackageForm', () => {
       durationDays: 4,
       pricePerPerson: 612,
       doublePriceTotal: 1000,
+      componentCosts: {
+        flights: [
+          { source: 'MOCK', offerId: 'IST-FCO-2030-01-15', amount: 120, currency: 'EUR' },
+          { source: 'MOCK', offerId: 'FCO-IST-2030-01-18', amount: 120, currency: 'EUR' },
+        ],
+        hotels: [{ hotelId: 7, single: null, doubleOccupancy: null }, { hotelId: 8, single: null, doubleOccupancy: null }],
+      },
       currency: 'EUR',
       flightOrigin: 'IST',
       flightDestination: 'FCO',
@@ -323,6 +330,9 @@ describe('AdminPackageForm', () => {
       await user.type(row.getByLabelText(/Arrival airport/), 'FCO')
       await user.click(row.getByRole('button', { name: 'Search starting flights' }))
       await user.click(await row.findByRole('button', { name: 'Select starting flight' }))
+      await user.click(screen.getByRole('button', { name: 'Add flight' }))
+      await user.selectOptions(screen.getByLabelText(/Flight type/), screen.getByRole('option', { name: new RegExp(`Return to starting point:.*${origin}`) }))
+      await user.click(screen.getByRole('button', { name: 'Continue' }))
       const returnRow = within(screen.getByRole('heading', { name: `Return flight ${index}` }).closest('.package-itinerary__item')!)
       await user.type(returnRow.getByLabelText(/Return departure airport/), 'FCO')
       await user.click(returnRow.getByRole('button', { name: 'Search return flights' }))
@@ -353,6 +363,8 @@ describe('AdminPackageForm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a flight, price, capacity and valid departure date')
     expect(onSaved).not.toHaveBeenCalled()
     await user.click(firstStartingFlight.getByRole('button', { name: 'Select starting flight' }))
+    expect(screen.getAllByText('1 adult: EUR 360.00')).toHaveLength(2)
+    expect(screen.getAllByText('2 adults: EUR 720.00')).toHaveLength(2)
 
     await user.click(screen.getByRole('button', { name: 'Save package' }))
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
@@ -391,6 +403,7 @@ describe('AdminPackageForm', () => {
     })
     const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const path = new URL(String(input)).pathname
+      if (path === '/api/v1/packages/12/component-costs') return Promise.resolve(jsonResponse(null))
       if (path === '/api/v1/packages/12' && init?.method === 'PUT') return Promise.resolve(jsonResponse(existing))
       if (path === '/api/v1/packages/12') return Promise.resolve(jsonResponse(existing))
       if (path === '/api/v1/flights/airports') return Promise.resolve(jsonResponse([
@@ -489,7 +502,8 @@ describe('AdminPackageForm', () => {
       }
       if (url.pathname === '/api/v1/hotels/search') {
         return Promise.resolve(jsonResponse({
-          content: [newHotel],
+          content: [{ ...newHotel, offer: { ...newHotel.offer,
+            totalAmount: url.searchParams.get('adults') === '1' ? 100 : 200 } }],
           page: 0,
           size: 10,
           totalElements: 1,
@@ -531,14 +545,19 @@ describe('AdminPackageForm', () => {
     fireEvent.change(screen.getByLabelText(/Check-out 1/), { target: { value: '2030-01-18' } })
     expect(screen.getByRole('spinbutton', { name: /Nights 1/ })).toHaveValue(3)
     fireEvent.change(screen.getByLabelText(/Check-out 1/), { target: { value: '2030-01-17' } })
-    await user.click(screen.getByRole('button', { name: 'Increase Adults 1' }))
+    await user.click(screen.getByRole('button', { name: 'Decrease Adults 1' }))
     await user.click(await screen.findByRole('button', { name: 'Search hotels' }))
     expect(await screen.findByRole('list', { name: 'Hotel search results 1' })).toHaveTextContent('Provider Rome Hotel')
-    expect(screen.getByRole('list', { name: 'Hotel search results 1' })).toHaveTextContent('200 EUR total · 100 EUR per night')
+    expect(screen.getByRole('list', { name: 'Hotel search results 1' })).toHaveTextContent('100 EUR total · 100 EUR per night')
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(await screen.findByRole('button', { name: 'Add and select' }))
 
     expect(await screen.findByText(/Selected: Provider Rome Hotel/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Increase Adults 1' }))
+    await user.click(screen.getByRole('button', { name: 'Search hotels' }))
+    await user.click(await screen.findByRole('button', { name: 'Add and select' }))
+    expect(screen.getByText('1 adult: EUR 100.00')).toBeInTheDocument()
+    expect(screen.getByText('2 adults: EUR 200.00')).toBeInTheDocument()
     const hotelSearchCall = fetchMock.mock.calls.find(([input]) =>
       new URL(String(input)).pathname === '/api/v1/hotels/search',
     )
@@ -556,7 +575,7 @@ describe('AdminPackageForm', () => {
         city: 'Rome',
         checkIn: '2030-01-15',
         checkOut: '2030-01-17',
-        adults: 3,
+        adults: 1,
         rooms: 1,
         currency: 'EUR',
         sort: 'PRICE_ASC',
@@ -572,12 +591,18 @@ describe('AdminPackageForm', () => {
     expect(JSON.parse(String((packageCall?.[1] as RequestInit).body)).hotels).toEqual([
       { hotelId: 77, nights: 2, displayOrder: 0, latitude: null, longitude: null, startTime: null },
     ])
+    expect(JSON.parse(String((packageCall?.[1] as RequestInit).body)).componentCosts.hotels).toEqual([{
+      hotelId: 77,
+      single: { amount: 100, currency: 'EUR', checkIn: '2030-01-15', checkOut: '2030-01-17', rooms: 1 },
+      doubleOccupancy: { amount: 200, currency: 'EUR', checkIn: '2030-01-15', checkOut: '2030-01-17', rooms: 1 },
+    }])
     expect(JSON.parse(String((packageCall?.[1] as RequestInit).body)).coverImageUrl).toBe('/uploads/package.jpg')
   })
 
   it('loads and updates an existing package using its id and currency', async () => {
     const savedOrder = packageItem({
-      flights: [{ origin: 'IST', destination: 'FCO', airline: 'ITA Airways', displayOrder: 2 }],
+      flights: [{ origin: 'IST', destination: 'FCO', airline: 'ITA Airways',
+        source: 'MOCK', offerId: 'flight-1', displayOrder: 2 }],
       hotels: [{ hotelId: 7, nights: 3, displayOrder: 0 }],
       activities: [{ activityId: 9, name: 'Colosseum tour', city: 'Rome', durationMinutes: 90,
         price: 20, currency: 'EUR', dayNumber: 2, displayOrder: 1 }],
@@ -585,6 +610,13 @@ describe('AdminPackageForm', () => {
     const fetchMock = vi.fn().mockImplementation(
       (input: RequestInfo | URL, options?: RequestInit) => {
         const url = new URL(String(input))
+        if (url.pathname === '/api/v1/packages/12/component-costs') return Promise.resolve(jsonResponse({
+          flights: [{ source: 'MOCK', offerId: 'flight-1', amount: 50, currency: 'USD' }],
+          hotels: [{ hotelId: 7,
+            single: { amount: 100, currency: 'EUR', checkIn: '2030-01-15', checkOut: '2030-01-18', rooms: 1 },
+            doubleOccupancy: { amount: 200, currency: 'EUR', checkIn: '2030-01-15', checkOut: '2030-01-18', rooms: 1 },
+          }],
+        }))
         if (url.pathname === '/api/v1/packages/12' && options?.method === 'PUT') {
           return Promise.resolve(jsonResponse(packageItem({ title: 'Rome revised' })))
         }
@@ -608,6 +640,8 @@ describe('AdminPackageForm', () => {
     expect(title).toHaveValue('Rome in four days')
     expect(screen.getByRole('spinbutton', { name: /Single adult total \(USD\)/ })).toHaveValue(612)
     expect(screen.getByRole('spinbutton', { name: /Two adults total \(USD\)/ })).toHaveValue(1224)
+    expect(screen.getByText('1 adult: EUR 120.00 + USD 50.00')).toBeInTheDocument()
+    expect(screen.getByText('2 adults: EUR 240.00 + USD 100.00')).toBeInTheDocument()
     expect(screen.getByLabelText(/Departure date 1/)).toHaveValue('2030-01-15')
     expect(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ })).toHaveValue(20)
 
@@ -649,6 +683,10 @@ describe('AdminPackageForm', () => {
       departures: [{ departureDate: '2030-01-15', capacity: 20 }],
       hotels: [{ hotelId: 7, nights: 3, displayOrder: 0 }],
       activities: [{ activityId: 9, dayNumber: 2, displayOrder: 2 }],
+      componentCosts: {
+        flights: [{ source: 'MOCK', offerId: 'flight-1', amount: 50, currency: 'USD' }],
+        hotels: [{ hotelId: 7, single: { amount: 100 }, doubleOccupancy: { amount: 200 } }],
+      },
     })
     expect(fetchMock.mock.calls.some(([input]) => new URL(String(input)).pathname === '/api/v1/admin/activities')).toBe(false)
   })
@@ -661,6 +699,7 @@ describe('AdminPackageForm', () => {
     })
     const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const path = new URL(String(input)).pathname
+      if (path === '/api/v1/packages/12/component-costs') return Promise.resolve(jsonResponse(null))
       if (path === '/api/v1/packages/12') return Promise.resolve(jsonResponse(saved))
       if (path === '/api/v1/admin/activities' && init?.method === 'POST') {
         return Promise.resolve(jsonResponse({ id: 10 }, 201))
@@ -696,6 +735,7 @@ describe('AdminPackageForm', () => {
     const fetchMock = vi.fn().mockImplementation(
       (input: RequestInfo | URL, options?: RequestInit) => {
         const url = new URL(String(input))
+        if (url.pathname === '/api/v1/packages/12/component-costs') return Promise.resolve(jsonResponse(null))
         if (url.pathname === '/api/v1/packages/12' && options?.method === 'PUT') {
           return Promise.resolve(jsonResponse(saved))
         }

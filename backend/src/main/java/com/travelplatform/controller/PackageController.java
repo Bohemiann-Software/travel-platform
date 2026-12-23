@@ -45,6 +45,12 @@ public class PackageController {
         return ResponseEntity.ok(ApiResponse.success(packageService.getById(id)));
     }
 
+    @GetMapping("/{id}/component-costs")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<com.travelplatform.entity.PackageCostSnapshot>> getComponentCosts(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(packageService.getComponentCosts(id)));
+    }
+
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Create a package")

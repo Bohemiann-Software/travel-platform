@@ -72,6 +72,8 @@ class PackageFlightMigrationTest {
         new ResourceDatabasePopulator(
                 new ByteArrayResource(selectionSql.getBytes(StandardCharsets.UTF_8)))
                 .execute(dataSource);
+        new ResourceDatabasePopulator(new ClassPathResource(
+                "db/migration/V202612231900__package_component_costs.sql")).execute(dataSource);
     }
 
     @Test
@@ -100,6 +102,12 @@ class PackageFlightMigrationTest {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM package_flights WHERE package_id = 2", Integer.class))
                 .isZero();
+    }
+
+    @Test
+    void componentCosts_areNullableForExistingPackages() {
+        assertThat(jdbc.queryForObject("SELECT component_costs FROM packages WHERE id = 1", String.class))
+                .isNull();
     }
 
     @Test

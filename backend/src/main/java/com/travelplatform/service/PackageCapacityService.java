@@ -133,9 +133,12 @@ public class PackageCapacityService {
             java.math.BigDecimal doublePrice, int travelers, Integer adults, Integer children) {
         java.math.BigDecimal amount;
         if (adults == null && children == null && doublePrice == null) {
+            if (travelers > 17) {
+                throw new BadRequestException("A package booking can have at most 15 children");
+            }
             amount = pkg.effectivePrice(singlePrice).multiply(java.math.BigDecimal.valueOf(travelers));
         } else {
-            if (adults == null || children == null || adults < 1 || adults > 2 || children < 0
+            if (adults == null || children == null || adults < 1 || adults > 2 || children < 0 || children > 15
                     || adults + children != travelers) {
                 throw new BadRequestException("Choose one or two adults and a valid number of children");
             }

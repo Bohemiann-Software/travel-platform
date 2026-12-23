@@ -37,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -109,6 +110,29 @@ class PackageCapacityIntegrationTest {
                 .andExpect(jsonPath("$.data.snapshotDetails.adultCount").value(2))
                 .andExpect(jsonPath("$.data.snapshotDetails.childCount").value(1));
         assertRemaining(FIRST, SEATS - 3);
+    }
+
+    @Test
+    void packageBookingLimitsChildrenToFifteen() throws Exception {
+        packageId = savePackage(true, 20);
+        String body = """
+                {"itemType":"PACKAGE","packageId":%d,"travelerCount":17,"adultCount":1,"childCount":16,
+                 "serviceStartDate":"%s","serviceEndDate":"%s","totalAmount":1,"currency":"EUR"}
+                """.formatted(packageId, FIRST, FIRST.plusDays(4));
+        mockMvc.perform(post("/api/v1/bookings").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/bookings").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace("\"travelerCount\":17", "\"travelerCount\":16").replace("\"childCount\":16", "\"childCount\":15")))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void legacyPackageBookingLimitsTotalTravelersToSeventeen() throws Exception {
+        packageId = savePackage(true, 20);
+        book(FIRST, 18).andExpect(status().isBadRequest());
+        book(FIRST, 17).andExpect(status().isCreated());
     }
 
     @Test
@@ -264,9 +288,15 @@ class PackageCapacityIntegrationTest {
         String body = """
                 {"title":"Starting points","destination":"Istanbul","durationDays":5,
                  "pricePerPerson":800,"currency":"EUR",
+                 "componentCosts":{"flights":[{"source":"duffel","offerId":"offer-1","amount":250,"currency":"EUR"}],"hotels":[{"hotelId":7,"single":{"amount":100,"currency":"EUR","checkIn":"2030-01-15","checkOut":"2030-01-18","rooms":1}}]},
                  "departures":[{"departureDate":"%s","capacity":99}],
                  "startingOptions":[{"departureDate":"%s","capacity":2,"pricePerPerson":900,"doublePriceTotal":1500,"flight":%s,"returnFlight":%s}]}
                 """.formatted(FIRST, FIRST, flight, returnFlight);
+        mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace(
+                                "\"flights\":[{\"source\":\"duffel\",\"offerId\":\"offer-1\",\"amount\":250,\"currency\":\"EUR\"}]",
+                                "\"flights\":[null]")))
+                .andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON)
                         .content(body.replace(",\"returnFlight\":" + returnFlight, "")))
                 .andExpect(status().isBadRequest());
@@ -279,6 +309,7 @@ class PackageCapacityIntegrationTest {
         String response = mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.startingOptions[0].countryCode").value("US"))
+                .andExpect(jsonPath("$.data.componentCosts").doesNotExist())
                 .andExpect(jsonPath("$.data.startingOptions[0].returnFlight.destination").value("JFK"))
                 .andExpect(jsonPath("$.data.startingOptions[0].doublePriceTotal").value(1500))
                 .andExpect(jsonPath("$.data.pricePerPerson").value(900))
@@ -286,10 +317,17 @@ class PackageCapacityIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         packageId = ((Number) JsonPath.read(response, "$.data.id")).longValue();
         savedPackages.add(packageId);
+        mockMvc.perform(get("/api/v1/packages/" + packageId + "/component-costs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.flights[0].amount").value(250))
+                .andExpect(jsonPath("$.data.hotels[0].single.checkIn").value("2030-01-15"));
+        mockMvc.perform(get("/api/v1/packages/" + packageId + "/component-costs").with(user("traveler").roles("USER")))
+                .andExpect(status().isForbidden());
         String key = JsonPath.read(response, "$.data.startingOptions[0].key");
         String update = """
                 {"title":"Updated","destination":"Istanbul","durationDays":5,
                  "pricePerPerson":950,"currency":"EUR",
+                 "componentCosts":{"flights":[{"source":"duffel","offerId":"offer-1","amount":260,"currency":"EUR"}],"hotels":[]},
                  "departures":[{"departureDate":"%s","capacity":3}],
                  "startingOptions":[{"key":"%s","departureDate":"%s","capacity":3,
                   "pricePerPerson":950,"doublePriceTotal":1500,"flight":%s,"returnFlight":%s}]}
@@ -298,6 +336,9 @@ class PackageCapacityIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.startingOptions[0].key").value(key))
                 .andExpect(jsonPath("$.data.startingOptions[0].pricePerPerson").value(950));
+        mockMvc.perform(get("/api/v1/packages/" + packageId + "/component-costs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.flights[0].amount").value(260));
         bookOption(key, FIRST, 2).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.totalAmount").value(1500))
                 .andExpect(jsonPath("$.data.snapshotDetails.returnRoute").value("IST → JFK"))

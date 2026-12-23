@@ -29,6 +29,7 @@ public class PackageMapper {
                 .durationDays(request.getDurationDays())
                 .pricePerPerson(request.getPricePerPerson())
                 .doublePriceTotal(request.getDoublePriceTotal())
+                .componentCosts(request.getComponentCosts())
                 .currency(request.getCurrency())
                 .flightOrigin(firstFlight == null ? null : firstFlight.getOrigin())
                 .flightDestination(firstFlight == null ? null : firstFlight.getDestination())
@@ -53,6 +54,7 @@ public class PackageMapper {
         travelPackage.setDurationDays(request.getDurationDays());
         travelPackage.setPricePerPerson(request.getPricePerPerson());
         travelPackage.setDoublePriceTotal(request.getDoublePriceTotal());
+        travelPackage.setComponentCosts(request.getComponentCosts());
         travelPackage.setCurrency(request.getCurrency());
         travelPackage.setFlightOrigin(firstFlight == null ? null : firstFlight.getOrigin());
         travelPackage.setFlightDestination(firstFlight == null ? null : firstFlight.getDestination());
