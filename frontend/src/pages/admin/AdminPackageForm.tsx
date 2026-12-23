@@ -81,6 +81,8 @@ interface HotelDraft {
   photoUrls: string
   singleQuote: HotelQuote | null
   doubleQuote: HotelQuote | null
+  singleHotelName: string
+  doubleHotelName: string
 }
 
 interface ActivityDraft {
@@ -254,6 +256,8 @@ function packageToDraft(packageItem: PackageResponse | null, costs: PackageCompo
               photoUrls: (entry.hotel.photoUrls ?? []).join('\n'),
               singleQuote: hotelCost?.single ?? null,
               doubleQuote: hotelCost?.doubleOccupancy ?? null,
+              singleHotelName: hotelCost?.single ? entry.hotel.name ?? '' : '',
+              doubleHotelName: hotelCost?.doubleOccupancy ? entry.hotel.name ?? '' : '',
             }
           }
           const activity = entry.activity
@@ -513,15 +517,21 @@ function activityIdOf(item: ActivityDraft, index: number, created: Map<number, n
   return created.get(index) ?? -(index + 1)
 }
 
-function componentCost(draft: PackageDraft, option: StartingOptionDraft | null, adults: 1 | 2): string {
+function componentCostDetails(draft: PackageDraft, option: StartingOptionDraft | null, adults: 1 | 2): {
+  text: string
+  lines: string[]
+} {
   const amounts = new Map<string, number>()
+  const lines: string[] = []
   let missing = false
-  const add = (amount: number | null | undefined, currency: string | null | undefined, multiplier = 1) => {
+  const add = (label: string, amount: number | null | undefined, currency: string | null | undefined, multiplier = 1) => {
     if (amount == null || !Number.isFinite(amount) || !currency) {
       missing = true
       return
     }
-    amounts.set(currency, (amounts.get(currency) ?? 0) + Math.round(amount * 100) * multiplier)
+    const cents = Math.round(amount * 100) * multiplier
+    amounts.set(currency, (amounts.get(currency) ?? 0) + cents)
+    lines.push(`${label}: ${currency} ${(cents / 100).toFixed(2)}`)
   }
   if (option) {
     const days = Number(draft.durationDays)
@@ -531,26 +541,35 @@ function componentCost(draft: PackageDraft, option: StartingOptionDraft | null, 
       && option.flight.departureAt?.startsWith(`${option.departureDate}T`)
     const returnValid = option.returnFlight?.destination === option.origin
       && option.returnFlight.departureAt?.startsWith(`${returnDate}T`)
-    add(departureValid ? option.flightCost?.amount : null, option.flightCost?.currency, adults)
-    add(returnValid ? option.returnFlightCost?.amount : null, option.returnFlightCost?.currency, adults)
+    add(`Starting flight ${option.origin} → ${option.flight?.destination ?? ''}`,
+      departureValid ? option.flightCost?.amount : null, option.flightCost?.currency, adults)
+    add(`Return flight ${option.returnFlight?.origin ?? ''} → ${option.origin}`,
+      returnValid ? option.returnFlightCost?.amount : null, option.returnFlightCost?.currency, adults)
   }
   for (const item of draft.items) {
     if (item.kind === 'flight') {
-      add(item.cost?.amount, item.cost?.currency, adults)
+      add(`Itinerary flight ${item.origin || '?'} → ${item.destination || '?'}`,
+        item.cost?.amount, item.cost?.currency, adults)
     } else if (item.kind === 'hotel') {
       const quote = adults === 1 ? item.singleQuote : item.doubleQuote
       if (quote && hotelQuoteMatches(item, quote)) {
-        add(quote.amount, quote.currency)
+        const name = adults === 1 ? item.singleHotelName : item.doubleHotelName
+        add(`Hotel ${name || item.hotelName || `#${item.hotelId}`} (${adults} adult${adults === 2 ? 's' : ''})`,
+          quote.amount, quote.currency)
       } else {
         missing = true
       }
     } else {
-      add(item.price.trim() ? Number(item.price) : null, item.original?.currency ?? draft.currency, adults)
+      add(`Activity ${item.name || `#${item.activityId}`}`,
+        item.price.trim() ? Number(item.price) : null, item.original?.currency ?? draft.currency, adults)
     }
   }
   const text = [...amounts.entries()].map(([currency, cents]) => `${currency} ${(cents / 100).toFixed(2)}`).join(' + ')
-  return missing ? `${text ? `${text} · ` : ''}Incomplete: select all flight and hotel prices`
-    : text || 'No priced items selected'
+  return {
+    text: missing ? `${text ? `${text} · ` : ''}Incomplete: select all flight and hotel prices`
+      : text || 'No priced items selected',
+    lines,
+  }
 }
 
 function hotelQuoteMatches(item: HotelDraft, quote: HotelQuote): boolean {
@@ -757,7 +776,7 @@ function PackageEditor({
         destination: value,
         items: current.items.map((item) =>
           item.kind === 'hotel' && item.searchCity === current.destination
-            ? { ...item, searchCity: value, singleQuote: null, doubleQuote: null }
+            ? { ...item, searchCity: value, singleQuote: null, doubleQuote: null, singleHotelName: '', doubleHotelName: '' }
             : item,
         ),
       }))
@@ -822,6 +841,8 @@ function PackageEditor({
         if (['hotelId', 'searchCity', 'searchCheckIn', 'searchCheckOut', 'searchRooms', 'nights'].includes(field)) {
           next.singleQuote = null
           next.doubleQuote = null
+          next.singleHotelName = ''
+          next.doubleHotelName = ''
         }
         if (field === 'searchCheckOut') {
           const days = (Date.parse(`${value}T00:00:00Z`) - Date.parse(`${item.searchCheckIn}T00:00:00Z`)) / 86400000
@@ -893,6 +914,8 @@ function PackageEditor({
                 photoUrls: '',
                 singleQuote: null,
                 doubleQuote: null,
+                singleHotelName: '',
+                doubleHotelName: '',
               }
             : {
                 kind,
@@ -1050,6 +1073,8 @@ function PackageEditor({
             ...item, hotelId: String(selected.hotelId), hotelName: selected.name, hotelCity: selected.city ?? '',
             singleQuote: search.query?.adults === 1 ? quote : sameHotel ? item.singleQuote : null,
             doubleQuote: search.query?.adults === 2 ? quote : sameHotel ? item.doubleQuote : null,
+            singleHotelName: search.query?.adults === 1 ? selected.name : sameHotel ? item.singleHotelName : '',
+            doubleHotelName: search.query?.adults === 2 ? selected.name : sameHotel ? item.doubleHotelName : '',
           }
         }),
       }))
@@ -1787,6 +1812,16 @@ function PackageEditor({
                           {' '}1 adult: {item.singleQuote ? `${item.singleQuote.amount} ${item.singleQuote.currency}` : 'not selected'}.
                           {' '}2 adults: {item.doubleQuote ? `${item.doubleQuote.amount} ${item.doubleQuote.currency}` : 'not selected'}.
                         </p>
+                        {item.singleQuote ? (
+                          <p className="field__hint" role="status">
+                            1 adult hotel selected: {item.singleHotelName || item.hotelName || `Hotel #${item.hotelId}`} · {item.singleQuote.amount} {item.singleQuote.currency}
+                          </p>
+                        ) : null}
+                        {item.doubleQuote ? (
+                          <p className="field__hint" role="status">
+                            2 adult hotel selected: {item.doubleHotelName || item.hotelName || `Hotel #${item.hotelId}`} · {item.doubleQuote.amount} {item.doubleQuote.currency}
+                          </p>
+                        ) : null}
                         <div className="form-field">
                           <span className="field__label">Find a hotel</span>
                           <div className="admin-actions">
@@ -2073,8 +2108,19 @@ function PackageEditor({
             {(draft.startingOptions.length ? draft.startingOptions : [null]).map((option) => (
               <div key={option?.id ?? 'package'}>
                 {option ? <h3>{option.origin || 'Starting point'} · {option.departureDate || 'Choose a date'}</h3> : null}
-                <p>1 adult: {componentCost(draft, option, 1)}</p>
-                <p>2 adults: {componentCost(draft, option, 2)}</p>
+                {([1, 2] as const).map((adults) => {
+                  const details = componentCostDetails(draft, option, adults)
+                  return (
+                    <div key={adults}>
+                      <p>{adults} adult{adults === 2 ? 's' : ''} total: {details.text}</p>
+                      {details.lines.length ? (
+                        <ul>
+                          {details.lines.map((line) => <li key={line}>{line}</li>)}
+                        </ul>
+                      ) : null}
+                    </div>
+                  )
+                })}
               </div>
             ))}
           </section>
