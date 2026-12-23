@@ -146,7 +146,7 @@ export function PackageDetailPage() {
   const childCount = Number(childCountInput)
   const travelerCount = adultCount + childCount
   const validTravelerCount = (adultCount === 1 || adultCount === 2) && childCountInput !== ''
-    && Number.isSafeInteger(childCount) && childCount >= 0 && travelerCount <= 32767
+    && Number.isSafeInteger(childCount) && childCount >= 0 && childCount <= 15
   const remainingCapacity = selectedDeparture?.remainingCapacity
   const totalFor = (single: number, double: number | null | undefined) => {
     const adults = adultCount === 2 ? 2 : 1
@@ -445,8 +445,7 @@ export function PackageDetailPage() {
                     id="package-children"
                     type="number"
                     min={0}
-                    max={Math.min(32767 - adultCount, remainingCapacity == null
-                      ? 32767 : Math.max(0, remainingCapacity - adultCount))}
+                    max={Math.min(15, remainingCapacity == null ? 15 : Math.max(0, remainingCapacity - adultCount))}
                     step={1}
                     required
                     value={childCountInput}
@@ -455,7 +454,7 @@ export function PackageDetailPage() {
                 </FormField>
                 {!validTravelerCount ? (
                   <p className="field__hint" role="alert">
-                    Choose one or two adults and a valid number of children.
+                    Choose one or two adults and between 0 and 15 children.
                   </p>
                 ) : selectedDeparture &&
                     remainingCapacity !== undefined &&

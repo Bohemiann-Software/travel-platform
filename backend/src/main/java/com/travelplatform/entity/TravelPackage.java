@@ -78,6 +78,10 @@ public class TravelPackage {
     @Column(name = "double_price_total", precision = 12, scale = 2)
     private BigDecimal doublePriceTotal;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "component_costs")
+    private PackageCostSnapshot componentCosts;
+
     @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "currency", nullable = false, length = 3)
     private String currency;

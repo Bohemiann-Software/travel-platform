@@ -221,7 +221,10 @@ describe('PackageDetailPage', () => {
 
     const children = screen.getByRole('spinbutton', { name: 'Children' })
     await user.clear(children)
-    expect(await screen.findByText('Choose one or two adults and a valid number of children.')).toBeInTheDocument()
+    expect(await screen.findByText('Choose one or two adults and between 0 and 15 children.')).toBeInTheDocument()
+    await user.type(children, '16')
+    expect(await screen.findByText('Choose one or two adults and between 0 and 15 children.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Book this package' })).toBeDisabled()
   })
 
   it('creates a package booking for the selected departure and continues to checkout', async () => {

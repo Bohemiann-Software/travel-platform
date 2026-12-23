@@ -88,6 +88,32 @@ export interface PackageStartingOption {
   returnFlight?: PackageFlight | null
 }
 
+export interface FlightCost {
+  source: string
+  offerId: string
+  amount: number
+  currency: string
+}
+
+export interface HotelQuote {
+  amount: number
+  currency: string
+  checkIn: string
+  checkOut: string
+  rooms: number
+}
+
+export interface HotelCost {
+  hotelId: number
+  single: HotelQuote | null
+  doubleOccupancy: HotelQuote | null
+}
+
+export interface PackageComponentCosts {
+  flights: FlightCost[]
+  hotels: HotelCost[]
+}
+
 export interface PackageResponse {
   id: number
   title: string
@@ -129,6 +155,7 @@ export interface PackageRequest {
   durationDays: number
   pricePerPerson: number
   doublePriceTotal?: number | null
+  componentCosts?: PackageComponentCosts | null
   currency: string
   flightOrigin?: string | null
   flightDestination?: string | null
@@ -226,6 +253,11 @@ export function searchPackages(query: PackageSearchQuery = {}): Promise<PackageR
 
 export function getPackageById(id: number): Promise<PackageResponse> {
   return api.get<PackageResponse>(`/packages/${id}`, { auth: false })
+}
+
+export async function getPackageComponentCosts(id: number): Promise<PackageComponentCosts | null> {
+  const costs = await api.get<PackageComponentCosts | null | undefined>(`/packages/${id}/component-costs`, { auth: true })
+  return costs ?? null
 }
 
 export function createPackage(request: PackageRequest): Promise<PackageResponse> {

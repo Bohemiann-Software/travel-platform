@@ -83,7 +83,12 @@ describe('AdminPackagesPage', () => {
   })
 
   it('opens the editor for the package id in the query string', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(packageItem()))
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const path = new URL(String(input)).pathname
+      if (path === '/api/v1/packages/12') return Promise.resolve(jsonResponse(packageItem()))
+      if (path === '/api/v1/packages/12/component-costs') return Promise.resolve(jsonResponse(null))
+      throw new Error(`Unexpected request: ${path}`)
+    })
     vi.stubGlobal('fetch', fetchMock)
 
     renderPage('/admin/packages?edit=12')
@@ -93,6 +98,8 @@ describe('AdminPackagesPage', () => {
     )
     expect(screen.getByRole('heading', { name: 'Edit package' })).toBeInTheDocument()
     expect(new URL(fetchMock.mock.calls[0][0] as string).pathname).toBe('/api/v1/packages/12')
+    expect(fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname))
+      .toContain('/api/v1/packages/12/component-costs')
   })
 
   it('sends the admin search filters to the packages API', async () => {

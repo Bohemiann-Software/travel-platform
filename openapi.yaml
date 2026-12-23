@@ -908,6 +908,39 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/packages/{id}/component-costs:
+    get:
+      tags: [Packages]
+      summary: Get saved component estimates (admin only)
+      operationId: getPackageComponentCosts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Saved estimates; data is omitted for a package without snapshots
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    allOf:
+                      - $ref: '#/components/schemas/PackageComponentCosts'
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /api/v1/bookings:
     post:
       tags: [Bookings]
@@ -2561,6 +2594,72 @@ components:
               minLength: 3
               maxLength: 3
 
+    PackageComponentCosts:
+      type: object
+      description: Saved provider estimates, not reservations or price locks. Amounts in different currencies are not converted.
+      required: [flights, hotels]
+      properties:
+        flights:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            required: [source, offerId, amount, currency]
+            properties:
+              source:
+                type: string
+                maxLength: 30
+              offerId:
+                type: string
+                maxLength: 255
+              amount:
+                type: number
+                minimum: 0
+                description: Price per adult passenger.
+              currency:
+                type: string
+                pattern: '^[A-Z]{3}$'
+        hotels:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required: [hotelId]
+            properties:
+              hotelId:
+                type: integer
+                format: int64
+                minimum: 1
+              single:
+                allOf:
+                  - $ref: '#/components/schemas/PackageHotelCostQuote'
+                nullable: true
+              doubleOccupancy:
+                allOf:
+                  - $ref: '#/components/schemas/PackageHotelCostQuote'
+                nullable: true
+    PackageHotelCostQuote:
+      type: object
+      required: [amount, currency, checkIn, checkOut, rooms]
+      properties:
+        amount:
+          type: number
+          minimum: 0
+          description: Total quote for the specified occupancy and rooms.
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date
+        rooms:
+          type: integer
+          minimum: 1
+          maximum: 5
+
     PackageRequest:
       type: object
       description: |
@@ -2607,6 +2706,11 @@ components:
           type: string
           pattern: '^[A-Z]{3}$'
           description: Must match the system currency configured for package creation.
+        componentCosts:
+          allOf:
+            - $ref: '#/components/schemas/PackageComponentCosts'
+          nullable: true
+          description: Admin-only cost snapshots; omitted from public package responses.
         flightOrigin:
           type: string
           maxLength: 120
@@ -3040,7 +3144,7 @@ components:
           type: integer
           minimum: 0
           maximum: 32766
-          description: Each child costs the selected adult total divided by adultCount. The final total is rounded to two decimals.
+          description: For package bookings, at most 15 children. Each child costs the selected adult total divided by adultCount. The final total is rounded to two decimals.
         serviceStartDate:
           type: string
           format: date
