@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
-  StartingCapacitiesEditor, StartingFlightEditor, StartingPointsFields, type StartingOptionDraft,
+  StartingCapacitiesEditor, StartingFlightEditor, StartingPointsFields, StartingReturnFlightEditor, type StartingOptionDraft,
 } from './StartingOptionsEditor'
 
 function Editor() {
@@ -40,6 +40,7 @@ it('uses the selected country and airport as the flight origin and sets capacity
       headers: { 'Content-Type': 'application/json' },
     }))
   })
+
   vi.stubGlobal('fetch', fetchMock)
   const user = userEvent.setup()
   render(<Editor />)
@@ -57,7 +58,13 @@ it('uses the selected country and airport as the flight origin and sets capacity
   const flights = screen.getByRole('region', { name: 'Flight editor' })
   expect(within(flights).getByText(/From: United States · JFK/)).toBeInTheDocument()
   expect(within(flights).queryByLabelText(/Starting airport/)).not.toBeInTheDocument()
-  await user.type(within(flights).getByLabelText(/Arrival airport 1/), 'IST')
+  const arrival = within(flights).getByLabelText(/Arrival airport 1/)
+  await user.type(arrival, 'JFK')
+  await user.click(within(flights).getByRole('button', { name: 'Search starting flights' }))
+  expect(within(flights).getByRole('alert')).toHaveTextContent('The starting and arrival airports must be different.')
+  expect(fetchMock.mock.calls.some(([input]) => new URL(String(input)).pathname.endsWith('/flights/search'))).toBe(false)
+  await user.clear(arrival)
+  await user.type(arrival, 'IST')
   await user.click(within(flights).getByRole('button', { name: 'Search starting flights' }))
   const results = await within(flights).findByRole('list', { name: 'Starting flight results 1' })
   expect(results).toHaveTextContent('JFK → IST')
@@ -87,4 +94,71 @@ it('uses the selected country and airport as the flight origin and sets capacity
 
   await user.selectOptions(screen.getByLabelText(/Starting departure date 1/), '2030-01-20')
   expect(within(flights).queryByText(/Selected: JFK/)).not.toBeInTheDocument()
+})
+
+it('explains why a return flight cannot depart from the starting airport and searches a valid route', async () => {
+  const option: StartingOptionDraft = {
+    id: 'one', pointId: 'point', countryCode: 'IS', origin: 'KEF', departureDate: '2030-01-15',
+    capacity: '4', price: '900', doublePrice: '1500', flight: null,
+  }
+  const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+    const url = new URL(String(input))
+    const data = url.pathname.endsWith('/airports') ? [] : {
+      fallbackData: false, dataSource: 'duffel', content: [{
+        source: 'duffel', offerId: 'return', airlineName: 'Airline', pricePerPassenger: 200, currency: 'EUR',
+        slices: [{ originCode: 'IST', destinationCode: 'KEF', departingAtLocal: '2030-01-18T08:00:00',
+          arrivingAtLocal: '2030-01-18T13:00:00', durationMinutes: 300, stops: 0,
+          segments: [{ carrierCode: 'TK', flightNumber: '1' }] }],
+      }],
+    }
+    return Promise.resolve(new Response(JSON.stringify({ success: true, data }), {
+      headers: { 'Content-Type': 'application/json' },
+    }))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const onChange = vi.fn()
+  const user = userEvent.setup()
+  render(<StartingReturnFlightEditor option={option} index={1} returnDate="2030-01-18" onChange={onChange} />)
+
+  const airport = screen.getByLabelText(/Return departure airport 2/)
+  await user.type(airport, 'KEF')
+  await user.click(screen.getByRole('button', { name: 'Search return flights' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('Return departure airport must differ from the starting airport (KEF)')
+  expect(fetchMock.mock.calls.some(([input]) => new URL(String(input)).pathname.endsWith('/flights/search'))).toBe(false)
+
+  await user.clear(airport)
+  await user.type(airport, 'IST')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Search return flights' }))
+  const results = await screen.findByRole('list', { name: 'Return flight results 2' })
+  expect(results).toHaveTextContent('IST → KEF')
+  await user.click(within(results).getByRole('button', { name: 'Select return flight' }))
+  expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({
+    returnFlight: expect.objectContaining({ origin: 'IST', destination: 'KEF' }),
+  }))
+  const request = fetchMock.mock.calls.find(([input]) => new URL(String(input)).pathname.endsWith('/flights/search'))
+  const query = new URL(String(request?.[0])).searchParams
+  expect(query.get('origin')).toBe('IST')
+  expect(query.get('destination')).toBe('KEF')
+})
+
+it('shows specific validation details returned by the flight search API', async () => {
+  const option: StartingOptionDraft = {
+    id: 'one', pointId: 'point', countryCode: 'IS', origin: 'KEF', departureDate: '2030-01-15',
+    capacity: '4', price: '900', doublePrice: '1500', flight: null,
+  }
+  vi.stubGlobal('fetch', vi.fn().mockImplementation((input: RequestInfo | URL) => {
+    const airportSearch = new URL(String(input)).pathname.endsWith('/airports')
+    return Promise.resolve(new Response(JSON.stringify(airportSearch
+      ? { success: true, data: [] }
+      : { success: false, message: 'Validation failed for one or more fields',
+          data: { departureDate: 'Departure date cannot be in the past' } }), {
+      status: airportSearch ? 200 : 400, headers: { 'Content-Type': 'application/json' },
+    }))
+  }))
+  const user = userEvent.setup()
+  render(<StartingReturnFlightEditor option={option} index={0} returnDate="2030-01-18" onChange={vi.fn()} />)
+  await user.type(screen.getByLabelText(/Return departure airport 1/), 'IST')
+  await user.click(screen.getByRole('button', { name: 'Search return flights' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Departure date cannot be in the past')
 })
