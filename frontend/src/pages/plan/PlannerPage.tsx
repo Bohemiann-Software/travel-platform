@@ -131,7 +131,7 @@ function SetupForm({ onDone }: { onDone: (value: OwnPackage) => void }) {
   }
 
   return (
-    <form className="search-bar planner-setup" onSubmit={submit}>
+    <form className="search-bar planner-setup search-bar--centred-submit" onSubmit={submit}>
       <div className="search-bar__fields">
         <FormField id="own-city" label="Where to" required>
           <PlaceBox

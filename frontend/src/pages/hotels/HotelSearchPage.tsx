@@ -133,7 +133,7 @@ export function HotelSearchPage() {
         </>
       ) : null}
 
-      <form className="search-bar" onSubmit={submitStay}>
+      <form className="search-bar search-bar--centred-submit" onSubmit={submitStay}>
           <div className="search-bar__fields">
             <FormField id="hotel-city" label="City" required>
               <Input
