@@ -363,8 +363,8 @@ describe('AdminPackageForm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a flight, price, capacity and valid departure date')
     expect(onSaved).not.toHaveBeenCalled()
     await user.click(firstStartingFlight.getByRole('button', { name: 'Select starting flight' }))
-    expect(screen.getAllByText('1 adult: EUR 360.00')).toHaveLength(2)
-    expect(screen.getAllByText('2 adults: EUR 720.00')).toHaveLength(2)
+    expect(screen.getAllByText('1 adult total: EUR 360.00')).toHaveLength(2)
+    expect(screen.getAllByText('2 adults total: EUR 720.00')).toHaveLength(2)
 
     await user.click(screen.getByRole('button', { name: 'Save package' }))
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce())
@@ -610,8 +610,12 @@ describe('AdminPackageForm', () => {
     await user.click(screen.getByRole('button', { name: 'Increase Adults 1' }))
     await user.click(screen.getByRole('button', { name: 'Search for 2 adults' }))
     await user.click(await screen.findByRole('button', { name: 'Add and select' }))
-    expect(screen.getByText('1 adult: EUR 100.00')).toBeInTheDocument()
-    expect(screen.getByText('2 adults: EUR 200.00')).toBeInTheDocument()
+    expect(screen.getByText(/1 adult hotel selected: Provider Rome Hotel · 100 EUR/)).toBeInTheDocument()
+    expect(screen.getByText(/2 adult hotel selected: Provider Rome Hotel · 200 EUR/)).toBeInTheDocument()
+    expect(screen.getByText('1 adult total: EUR 100.00')).toBeInTheDocument()
+    expect(screen.getByText('2 adults total: EUR 200.00')).toBeInTheDocument()
+    expect(screen.getByText('Hotel Provider Rome Hotel (1 adult): EUR 100.00')).toBeInTheDocument()
+    expect(screen.getByText('Hotel Provider Rome Hotel (2 adults): EUR 200.00')).toBeInTheDocument()
     const hotelSearchCall = fetchMock.mock.calls.find(([input]) =>
       new URL(String(input)).pathname === '/api/v1/hotels/search',
     )
@@ -699,8 +703,8 @@ describe('AdminPackageForm', () => {
     expect(title).toHaveValue('Rome in four days')
     expect(screen.getByRole('spinbutton', { name: /Single adult total \(USD\)/ })).toHaveValue(612)
     expect(screen.getByRole('spinbutton', { name: /Two adults total \(USD\)/ })).toHaveValue(1224)
-    expect(screen.getByText('1 adult: EUR 120.00 + USD 50.00')).toBeInTheDocument()
-    expect(screen.getByText('2 adults: EUR 240.00 + USD 100.00')).toBeInTheDocument()
+    expect(screen.getByText('1 adult total: EUR 120.00 + USD 50.00')).toBeInTheDocument()
+    expect(screen.getByText('2 adults total: EUR 240.00 + USD 100.00')).toBeInTheDocument()
     expect(screen.getByLabelText(/Departure date 1/)).toHaveValue('2030-01-15')
     expect(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ })).toHaveValue(20)
 
