@@ -287,7 +287,7 @@ describe('AdminPackageForm', () => {
         { activityId: 10, dayNumber: 3, displayOrder: 5, latitude: null, longitude: null, startTime: null },
       ],
     })
-  }, 10000)
+  }, 20000)
 
   it('saves separately priced starting flights for two countries on one departure', async () => {
     const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {

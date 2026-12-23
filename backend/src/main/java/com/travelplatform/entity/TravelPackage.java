@@ -79,7 +79,7 @@ public class TravelPackage {
     private BigDecimal doublePriceTotal;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "component_costs", columnDefinition = "jsonb")
+    @Column(name = "component_costs")
     private PackageCostSnapshot componentCosts;
 
     @JdbcTypeCode(SqlTypes.CHAR)

@@ -1,6 +1,7 @@
 package com.travelplatform.repository;
 
 import com.travelplatform.entity.TravelPackage;
+import com.travelplatform.entity.PackageCostSnapshot;
 import com.travelplatform.entity.Activity;
 import com.travelplatform.entity.Hotel;
 import jakarta.persistence.EntityManager;
@@ -12,6 +13,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -34,6 +36,12 @@ class PackageFlightPersistenceTest {
                 .durationDays((short) 4)
                 .pricePerPerson(new BigDecimal("120.00"))
                 .currency("EUR")
+                .componentCosts(new PackageCostSnapshot(
+                        List.of(new PackageCostSnapshot.FlightCost("MOCK", "ist-fco-offer",
+                                new BigDecimal("120.00"), "EUR")),
+                        List.of(new PackageCostSnapshot.HotelCost(7L,
+                                new PackageCostSnapshot.HotelQuote(new BigDecimal("200.00"), "EUR",
+                                        LocalDate.of(2030, 1, 15), LocalDate.of(2030, 1, 18), 1), null))))
                 .flights(new ArrayList<>(List.of(
                         new TravelPackage.PackageFlight(
                                 null, "MOCK", "ist-fco-offer", "IST", "FCO", "ITA Airways",
@@ -56,6 +64,9 @@ class PackageFlightPersistenceTest {
         assertThat(reloaded.getFlights().get(0).getOfferId()).isEqualTo("ist-fco-offer");
         assertThat(reloaded.getFlights().get(0).getFlightNumber()).isEqualTo("AZ123");
         assertThat(reloaded.getFlights().get(0).getDepartureAt()).isEqualTo("2030-01-15T08:30:00");
+        assertThat(reloaded.getComponentCosts().flights().get(0).offerId()).isEqualTo("ist-fco-offer");
+        assertThat(reloaded.getComponentCosts().hotels().get(0).single().checkIn())
+                .isEqualTo(LocalDate.of(2030, 1, 15));
     }
 
     @Test
