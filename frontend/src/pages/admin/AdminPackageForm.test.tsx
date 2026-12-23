@@ -436,7 +436,7 @@ describe('AdminPackageForm', () => {
     ])
   })
 
-  it('requires city and valid stay dates to search, and calculates nights', async () => {
+  it('keeps nights and stay dates in sync and validates hotel searches', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
@@ -450,8 +450,8 @@ describe('AdminPackageForm', () => {
     expect(city).toBeRequired()
     expect(checkIn).toBeRequired()
     expect(checkOut).toBeRequired()
-    expect(nights).not.toBeRequired()
-    expect(nights).toHaveAttribute('readonly')
+    expect(nights).toBeRequired()
+    expect(nights).not.toHaveAttribute('readonly')
 
     await user.click(screen.getByRole('button', { name: 'Search hotels' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a hotel city')
@@ -466,6 +466,22 @@ describe('AdminPackageForm', () => {
 
     fireEvent.change(checkOut, { target: { value: '2030-01-18' } })
     expect(nights).toHaveValue(3)
+    await user.clear(nights)
+    expect(checkOut).toHaveValue('')
+    await user.click(screen.getByRole('button', { name: 'Search hotels' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a whole number of nights')
+    expect(fetchMock).not.toHaveBeenCalled()
+    fireEvent.change(nights, { target: { value: '32768' } })
+    expect(checkOut).toHaveValue('')
+    await user.click(screen.getByRole('button', { name: 'Search hotels' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a whole number of nights')
+    await user.clear(nights)
+    await user.type(nights, '4')
+    expect(checkOut).toHaveValue('2030-01-19')
+    fireEvent.change(checkIn, { target: { value: '2030-01-31' } })
+    expect(checkOut).toHaveValue('2030-02-04')
+    fireEvent.change(checkOut, { target: { value: '2030-02-05' } })
+    expect(nights).toHaveValue(5)
   })
 
   it('stores a searched hotel before adding its generated local ID to the package', async () => {
@@ -597,6 +613,10 @@ describe('AdminPackageForm', () => {
       doubleOccupancy: { amount: 200, currency: 'EUR', checkIn: '2030-01-15', checkOut: '2030-01-17', rooms: 1 },
     }])
     expect(JSON.parse(String((packageCall?.[1] as RequestInit).body)).coverImageUrl).toBe('/uploads/package.jpg')
+    fireEvent.change(screen.getByRole('spinbutton', { name: /Nights 1/ }), { target: { value: '4' } })
+    expect(screen.getByLabelText(/Check-out 1/)).toHaveValue('2030-01-19')
+    expect(screen.getByText(/1 adult: not selected.*2 adults: not selected/)).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Hotel search results 1' })).not.toBeInTheDocument()
   })
 
   it('loads and updates an existing package using its id and currency', async () => {
