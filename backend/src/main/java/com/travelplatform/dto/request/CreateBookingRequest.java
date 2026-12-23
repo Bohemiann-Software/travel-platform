@@ -50,6 +50,14 @@ public class CreateBookingRequest {
     @Max(32767)
     private Integer travelerCount;
 
+    @Min(1)
+    @Max(2)
+    private Integer adultCount;
+
+    @Min(0)
+    @Max(32766)
+    private Integer childCount;
+
     @NotNull
     private LocalDate serviceStartDate;
 

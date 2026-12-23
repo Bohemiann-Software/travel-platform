@@ -2571,6 +2571,8 @@ components:
         Starting options are additional, alternative first flights, not sequential itinerary legs.
         Each departure date must have an option when options are used. Existing legacy bookings
         cannot be automatically assigned to an option; options with future bookings cannot be removed or changed.
+        For new packages each starting option requires a return flight to the starting airport on the final package day.
+        Existing starting options without a return flight remain valid.
         For packages with starting options, the server derives the base package price and each date's
         aggregate capacity from those options. A selected offer is a saved schedule, not a provider booking.
       required: [title, destination, durationDays, pricePerPerson, currency]
@@ -2595,6 +2597,12 @@ components:
         pricePerPerson:
           type: number
           minimum: 0.01
+          description: Total price for one adult before discount.
+        doublePriceTotal:
+          type: number
+          nullable: true
+          minimum: 0.01
+          description: Total price for two adults before discount. Omit for twice the single-adult price.
         currency:
           type: string
           pattern: '^[A-Z]{3}$'
@@ -2675,9 +2683,19 @@ components:
         pricePerPerson:
           type: number
           minimum: 0.01
-          description: Package price before its optional discount, in the package currency.
+          description: Total price for one adult before its optional discount, in the package currency.
+        doublePriceTotal:
+          type: number
+          nullable: true
+          minimum: 0.01
+          description: Total price for two adults before discount. Omit for twice the single-adult price.
         flight:
           $ref: '#/components/schemas/PackageFlightRequest'
+        returnFlight:
+          allOf:
+            - $ref: '#/components/schemas/PackageFlightRequest'
+          nullable: true
+          description: Required on new packages; departs on the last package day and returns to the starting airport.
 
     PackageFlightRequest:
       type: object
@@ -2786,6 +2804,14 @@ components:
           type: integer
         pricePerPerson:
           type: number
+          description: Single-adult price after discount.
+        doublePriceTotal:
+          type: number
+          description: Total price for two adults after discount.
+        originalDoublePriceTotal:
+          type: number
+          nullable: true
+          description: Explicit two-adult price before discount, or null for legacy pricing.
         currency:
           type: string
         flightOrigin:
@@ -2848,12 +2874,23 @@ components:
           type: integer
         pricePerPerson:
           type: number
-          description: Package price after its optional discount.
+          description: Single-adult price after its optional discount.
+        doublePriceTotal:
+          type: number
+          description: Total price for two adults after discount.
+        originalDoublePriceTotal:
+          type: number
+          nullable: true
+          description: Explicit two-adult price before discount, or null for legacy pricing.
         originalPricePerPerson:
           type: number
           nullable: true
         flight:
           $ref: '#/components/schemas/PackageFlightResponse'
+        returnFlight:
+          allOf:
+            - $ref: '#/components/schemas/PackageFlightResponse'
+          nullable: true
 
     PackageFlightResponse:
       type: object
@@ -2993,6 +3030,17 @@ components:
           type: integer
           minimum: 1
           maximum: 32767
+          description: Total number of adults and children; all occupy capacity.
+        adultCount:
+          type: integer
+          minimum: 1
+          maximum: 2
+          description: Required with childCount for package bookings with explicit two-adult pricing.
+        childCount:
+          type: integer
+          minimum: 0
+          maximum: 32766
+          description: Each child costs the selected adult total divided by adultCount. The final total is rounded to two decimals.
         serviceStartDate:
           type: string
           format: date

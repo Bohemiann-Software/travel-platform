@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listBookings } from '../api/bookings'
-import { getPackageById, searchPackages, type PackageResponse } from '../api/packages'
+import { ApiError } from '../api/client'
+import { getPackageById, searchPackages, withStartingFlight, type PackageResponse } from '../api/packages'
 import { countryName, packagesFrom, useOriginCountry } from '../lib/origin-country'
 import { getRecommendations } from '../api/recommendations'
 import { useAsync } from '../hooks/useAsync'
 import { EmptyState, ErrorMessage, Skeleton } from '../components'
 import { PackageRow } from './landing/LandingPage'
+import { bookingFlights } from './packages/package-booking-flights'
 import {
   addDays,
   daysBetween,
@@ -203,11 +205,23 @@ function HomeTrip() {
   const trip = useAsync(async () => {
     const booking = pickTrip(await listBookings(), today)
     if (!booking || booking.packageId == null) return null
-    return { booking, packageItem: await getPackageById(booking.packageId) }
+    try {
+      const packageItem = await getPackageById(booking.packageId)
+      const { startingFlight, returnFlight } = bookingFlights(booking.snapshotDetails)
+      return { booking, packageItem: withStartingFlight(packageItem, startingFlight, returnFlight) }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return { booking, packageItem: null }
+      throw error
+    }
   }, [today])
 
   if (trip.error) return <ErrorMessage message={trip.error} onRetry={trip.reload} />
   if (trip.loading) return <Skeleton lines={5} height={22} />
+  if (trip.data && !trip.data.packageItem) {
+    return <EmptyState title="Trip details unavailable"
+      description="This package is no longer available. You can still view your booking."
+      action={<Link className="btn btn--secondary" to={`/bookings/${trip.data.booking.id}`}>View booking</Link>} />
+  }
   if (!trip.data) {
     return (
       <div className="home-notrip">

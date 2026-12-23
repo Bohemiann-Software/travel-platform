@@ -4,6 +4,7 @@ import com.travelplatform.entity.TravelPackage;
 import com.travelplatform.service.AirportCountries;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,6 +29,7 @@ class PackageOriginCountryTest {
     void packageResponseCarriesTheStartCountryOfItsFirstFlight() {
         TravelPackage travelPackage = TravelPackage.builder()
                 .id(1L)
+                .pricePerPerson(new BigDecimal("100.00"))
                 .title("Paris")
                 .destination("Paris")
                 .flights(List.of(new TravelPackage.PackageFlight(1L, "IST", "CDG", "TK")))
@@ -43,6 +45,7 @@ class PackageOriginCountryTest {
 
         TravelPackage travelPackage = TravelPackage.builder()
                 .id(2L)
+                .pricePerPerson(new BigDecimal("100.00"))
                 .title("Bohemia Week")
                 .destination("Denver")
                 .flights(List.of(new TravelPackage.PackageFlight(1L, "Istanbul", "Denver", "TK")))

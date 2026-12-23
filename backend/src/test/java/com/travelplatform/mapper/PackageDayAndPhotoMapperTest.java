@@ -5,6 +5,7 @@ import com.travelplatform.dto.response.PackageResponse;
 import com.travelplatform.entity.TravelPackage;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,7 @@ class PackageDayAndPhotoMapperTest {
                 7L, (short) 2, 0, null, null, null, "Lovely stay", "https://a/1.jpg");
         TravelPackage travelPackage = TravelPackage.builder()
                 .id(1L)
+                .pricePerPerson(new BigDecimal("100.00"))
                 .hotels(Set.of(hotel))
                 .days(new LinkedHashSet<>(List.of(
                         new TravelPackage.PackageDay((short) 2, "Old town", "Walk"),

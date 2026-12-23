@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 import java.util.EnumSet;
 import java.util.Set;
 
-/** A package costs its price per person for every traveller; what the client sends is ignored. */
+/** Provides an initial package quote; the final price is calculated under the package capacity lock. */
 @Component
 @RequiredArgsConstructor
 public class PackagePriceProvider implements PriceProvider {

@@ -24,6 +24,7 @@ class PackageMapperTest {
         PackageRequest request = new PackageRequest();
         request.setTitle("Rome");
         request.setDestination("Rome");
+        request.setPricePerPerson(new BigDecimal("100.00"));
         request.setCoverImageUrl("/uploads/cover.jpg");
 
         TravelPackage travelPackage = mapper.toEntity(request);
@@ -42,6 +43,7 @@ class PackageMapperTest {
     void mapsHotelDisplayNamesIntoPackageResponse() {
         TravelPackage travelPackage = TravelPackage.builder()
                 .id(1L)
+                .pricePerPerson(new BigDecimal("100.00"))
                 .hotels(Set.of(new TravelPackage.PackageHotel(7L, (short) 2)))
                 .build();
         HotelSummaryResponse hotel = HotelSummaryResponse.builder()
@@ -60,6 +62,7 @@ class PackageMapperTest {
     void mapsActivityCatalogDetailsAndOurRatingIntoPackageResponse() {
         TravelPackage travelPackage = TravelPackage.builder()
                 .id(1L)
+                .pricePerPerson(new BigDecimal("100.00"))
                 .activities(Set.of(new TravelPackage.PackageActivity(12L, (short) 2)))
                 .build();
         Activity activity = new Activity();
@@ -92,6 +95,7 @@ class PackageMapperTest {
     void mapsPackageDeparturesIntoPackageResponse() {
         TravelPackage travelPackage = TravelPackage.builder()
                 .id(1L)
+                .pricePerPerson(new BigDecimal("100.00"))
                 .departures(Set.of(
                         new TravelPackage.PackageDeparture(LocalDate.of(2030, 1, 10), 20),
                         new TravelPackage.PackageDeparture(LocalDate.of(2029, 12, 1), 15)))
@@ -111,6 +115,7 @@ class PackageMapperTest {
     void mapsMultiplePackageFlightsInItineraryOrderWithOptionalIds() {
         TravelPackage travelPackage = TravelPackage.builder()
                 .id(1L)
+                .pricePerPerson(new BigDecimal("100.00"))
                 .flights(List.of(
                         new TravelPackage.PackageFlight(null, "IST", "FCO", "ITA Airways"),
                         new TravelPackage.PackageFlight(42L, "FCO", "IST", null)))
@@ -132,6 +137,7 @@ class PackageMapperTest {
     void mapsTheSharedDisplayOrderAcrossFlightsHotelsAndActivities() {
         TravelPackage travelPackage = TravelPackage.builder()
                 .id(1L)
+                .pricePerPerson(new BigDecimal("100.00"))
                 .flights(List.of(
                         new TravelPackage.PackageFlight(null, "IST", "FCO", "ITA Airways", 2),
                         new TravelPackage.PackageFlight(42L, "FCO", "IST", null, 4)))
@@ -160,6 +166,7 @@ class PackageMapperTest {
     void mapsLegacySingleFlightFieldsIntoTheNewFlightList() {
         TravelPackage travelPackage = TravelPackage.builder()
                 .id(1L)
+                .pricePerPerson(new BigDecimal("100.00"))
                 .flightOrigin("IST")
                 .flightDestination("FCO")
                 .airline("ITA Airways")
@@ -210,6 +217,7 @@ class PackageMapperTest {
         request.setTitle("Rome");
         request.setDestination("Rome");
         request.setFlights(List.of(selected));
+        request.setPricePerPerson(new BigDecimal("100.00"));
 
         TravelPackage travelPackage = new PackageMapper().toEntity(request);
         PackageResponse response = new PackageMapper().toResponse(travelPackage);
@@ -223,6 +231,19 @@ class PackageMapperTest {
             assertThat(flight.getDurationMinutes()).isEqualTo(135);
             assertThat(flight.getStops()).isZero();
         });
+    }
+
+    @Test
+    void mapsLegacyAndExplicitTwoAdultPricesAfterDiscount() {
+        TravelPackage travelPackage = TravelPackage.builder()
+                .pricePerPerson(new BigDecimal("100.00"))
+                .discountPercent((short) 10)
+                .build();
+        PackageMapper mapper = new PackageMapper();
+        assertThat(mapper.toResponse(travelPackage).getDoublePriceTotal()).isEqualByComparingTo("180.00");
+
+        travelPackage.setDoublePriceTotal(new BigDecimal("150.00"));
+        assertThat(mapper.toResponse(travelPackage).getDoublePriceTotal()).isEqualByComparingTo("135.00");
     }
 
     private static PackageRequest.FlightRequest flight(

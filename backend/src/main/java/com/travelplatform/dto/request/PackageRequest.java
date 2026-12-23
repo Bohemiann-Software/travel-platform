@@ -49,6 +49,10 @@ public class PackageRequest {
     @Digits(integer = 8, fraction = 2)
     private BigDecimal pricePerPerson;
 
+    @DecimalMin(value = "0.01")
+    @Digits(integer = 10, fraction = 2)
+    private BigDecimal doublePriceTotal;
+
     @NotBlank
     @Pattern(regexp = "[A-Z]{3}", message = "Currency must be a 3-letter uppercase code")
     private String currency;
@@ -242,8 +246,13 @@ public class PackageRequest {
         @DecimalMin("0.01")
         @Digits(integer = 8, fraction = 2)
         private BigDecimal pricePerPerson;
+        @DecimalMin("0.01")
+        @Digits(integer = 10, fraction = 2)
+        private BigDecimal doublePriceTotal;
         @NotNull
         @Valid
         private FlightRequest flight;
+        @Valid
+        private FlightRequest returnFlight;
     }
 }

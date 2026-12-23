@@ -14,7 +14,9 @@ export interface StartingOptionDraft {
   departureDate: string
   capacity: string
   price: string
+  doublePrice: string
   flight: PackageFlight | null
+  returnFlight?: PackageFlight | null
 }
 
 interface EditorProps {
@@ -56,10 +58,10 @@ function PointFields({ point, index, options, onChange }: EditorProps & {
     setError('')
     setLoading(Boolean(countryCode))
     onChange(options.map((option) => option.pointId === point.pointId
-      ? { ...option, countryCode, origin: '', flight: null } : option))
+      ? { ...option, countryCode, origin: '', flight: null, returnFlight: null } : option))
   }
   const changeAirport = (origin: string) => onChange(options.map((option) =>
-    option.pointId === point.pointId ? { ...option, origin, flight: null } : option))
+    option.pointId === point.pointId ? { ...option, origin, flight: null, returnFlight: null } : option))
 
   return (
     <div className="starting-point-fields">
@@ -103,7 +105,7 @@ export function StartingPointsFields({ options, dates, onChange }: EditorProps &
         <Button variant="secondary" size="sm" onClick={() => {
           const pointId = crypto.randomUUID()
           onChange([...options, { id: crypto.randomUUID(), pointId, countryCode: '', origin: '',
-            departureDate: dates.length === 1 ? dates[0] : '', capacity: '', price: '', flight: null }])
+            departureDate: dates.length === 1 ? dates[0] : '', capacity: '', price: '', doublePrice: '', flight: null }])
         }}>Add starting point</Button>
       </div>
       {points.map((point, index) => (
@@ -163,7 +165,7 @@ export function StartingFlightEditor({ option, index, onChange }: {
   }
 
   return (
-    <div className="booking-rail">
+    <div className="package-itinerary__item">
       <h3>Starting flight {index + 1}</h3>
       <p>From: {option.origin ? `${countryName(option.countryCode)} · ${option.origin}` : 'Choose a starting point above'}
         {' · '}{option.departureDate || 'Choose a departure date below'}
@@ -196,8 +198,9 @@ export function StartingFlightEditor({ option, index, onChange }: {
           {results.content.map((offer) => (
             <li key={`${offer.source}-${offer.offerId}`}>
               <span>
-                {offer.airlineName} · {offer.slices[0]?.originCode} → {offer.slices[0]?.destinationCode}
-                {' · '}{offer.slices[0]?.departingAtLocal} · {offer.pricePerPassenger} {offer.currency}
+                {offer.airlineName} · {offer.slices[0]?.segments.map((segment) => `${segment.carrierCode}${segment.flightNumber}`).join(' / ') || 'Flight details unavailable'}
+                {' · '}{offer.slices[0]?.originCode} → {offer.slices[0]?.destinationCode}
+                {' · '}{offer.slices[0]?.departingAtLocal} · {offer.pricePerPassenger} {offer.currency} per person
               </span>
               <Button variant="secondary" size="sm" onClick={() => select(offer)}>Select starting flight</Button>
             </li>
@@ -208,6 +211,103 @@ export function StartingFlightEditor({ option, index, onChange }: {
     </div>
   )
 }
+
+export function StartingReturnFlightEditor({ option, index, returnDate, onChange }: {
+  option: StartingOptionDraft
+  index: number
+  returnDate: string
+  onChange: (option: StartingOptionDraft) => void
+}) {
+  const [origin, setOrigin] = useState(option.returnFlight?.origin ?? '')
+  const [results, setResults] = useState<FlightSearchResult | null>(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const prefix = `return-flight-${option.id}`
+
+  const search = async () => {
+    if (!/^[A-Z]{3}$/.test(origin) || !option.origin || !returnDate) {
+      setError('Choose a return airport, starting airport, departure date and package duration.')
+      return
+    }
+    setError('')
+    setResults(null)
+    setLoading(true)
+    try {
+      setResults(await searchFlights({
+        origin, destination: option.origin, departureDate: returnDate, adults: 1, children: 0, infants: 0,
+        cabinClass: 'ECONOMY', airlines: [], departureTimes: [], sort: 'PRICE_ASC', page: 0, size: 8,
+      }))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not search flights.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const select = (offer: FlightOffer) => {
+    const slice = offer.slices[0]
+    if (!slice || !slice.segments.length || slice.originCode !== origin || slice.destinationCode !== option.origin
+        || !slice.departingAtLocal?.startsWith(`${returnDate}T`)) {
+      setError('This result does not match the return airport, starting airport and date.')
+      return
+    }
+    onChange({ ...option, returnFlight: {
+      source: offer.source, offerId: offer.offerId, origin: slice.originCode, destination: slice.destinationCode,
+      airline: offer.airlineName,
+      flightNumber: slice.segments.map((segment) => `${segment.carrierCode}${segment.flightNumber}`).join(' / '),
+      departureAt: slice.departingAtLocal, arrivalAt: slice.arrivingAtLocal,
+      durationMinutes: slice.durationMinutes, stops: slice.stops,
+    } })
+    setError('')
+  }
+
+  return (
+    <div className="package-itinerary__item">
+      <h3>Return flight {index + 1}</h3>
+      <p>To: {option.origin ? `${countryName(option.countryCode)} · ${option.origin}` : 'Choose a starting point above'}
+        {' · '}{returnDate || 'Choose a departure date and duration'}
+      </p>
+      <FormField id={`${prefix}-origin`} label={`Return departure airport ${index + 1}`} required>
+        <AirportInput id={`${prefix}-origin`} value={origin} onChange={(value) => {
+          setOrigin(value)
+          setResults(null)
+          onChange({ ...option, returnFlight: null })
+        }} />
+      </FormField>
+      <Button variant="secondary" onClick={() => void search()} loading={loading}>Search return flights</Button>
+      <p className="field__hint">The selected schedule is saved, but the provider offer is not booked or price-locked.</p>
+      {option.returnFlight ? (
+        <div className="starting-flight__selected">
+          <p role="status">Selected: {option.returnFlight.origin} → {option.returnFlight.destination} · {option.returnFlight.flightNumber} · {option.returnFlight.departureAt}
+            {option.returnFlight.source?.toLowerCase() === 'mock' ? ' · Sample flight' : ''}
+          </p>
+          <Button variant="secondary" size="sm" onClick={() => onChange({ ...option, returnFlight: null })}>
+            Remove selected return flight
+          </Button>
+        </div>
+      ) : null}
+      {error ? <p role="alert" className="field__error">{error}</p> : null}
+      {results?.fallbackData || results?.dataSource?.toLowerCase() === 'mock' ? (
+        <p role="status">These are sample flights, not live provider offers.</p>
+      ) : null}
+      {results ? (
+        <ul className="package-itinerary__choices starting-flight__results" aria-label={`Return flight results ${index + 1}`}>
+          {results.content.map((offer) => (
+            <li key={`${offer.source}-${offer.offerId}`}>
+              <span>{offer.airlineName} · {offer.slices[0]?.segments.map((segment) => `${segment.carrierCode}${segment.flightNumber}`).join(' / ') || 'Flight details unavailable'}
+                {' · '}{offer.slices[0]?.originCode} → {offer.slices[0]?.destinationCode}
+                {' · '}{offer.slices[0]?.departingAtLocal} · {offer.pricePerPassenger} {offer.currency} per person
+              </span>
+              <Button variant="secondary" size="sm" onClick={() => select(offer)}>Select return flight</Button>
+            </li>
+          ))}
+          {!results.content.length ? <li>No flights found for this route and date.</li> : null}
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
 
 export function StartingCapacitiesEditor({ options, dates, currency, onChange }: EditorProps & {
   dates: string[]
@@ -224,15 +324,20 @@ export function StartingCapacitiesEditor({ options, dates, currency, onChange }:
           <FormField id={`point-date-${option.id}`} label={`Starting departure date ${index + 1}`} required>
             <select id={`point-date-${option.id}`} value={option.departureDate} required onChange={(event) =>
               onChange(options.map((item) => item.id === option.id
-                ? { ...item, departureDate: event.target.value, flight: null } : item))}>
+                ? { ...item, departureDate: event.target.value, flight: null, returnFlight: null } : item))}>
               <option value="">Choose a departure</option>
               {dates.map((date) => <option key={date} value={date}>{date}</option>)}
             </select>
           </FormField>
-          <FormField id={`point-price-${option.id}`} label={`Price per person ${index + 1} (${currency})`} required>
+          <FormField id={`point-price-${option.id}`} label={`Single adult total ${index + 1} (${currency})`} required>
             <Input id={`point-price-${option.id}`} type="number" min="0.01" step="0.01" required value={option.price}
               onChange={(event) => onChange(options.map((item) =>
                 item.id === option.id ? { ...item, price: event.target.value } : item))} />
+          </FormField>
+          <FormField id={`point-double-price-${option.id}`} label={`Two adults total ${index + 1} (${currency})`} required>
+            <Input id={`point-double-price-${option.id}`} type="number" min="0.01" step="0.01" required value={option.doublePrice}
+              onChange={(event) => onChange(options.map((item) =>
+                item.id === option.id ? { ...item, doublePrice: event.target.value } : item))} />
           </FormField>
           <FormField id={`point-capacity-${option.id}`} label={`Maximum travelers ${index + 1}`} required>
             <Input id={`point-capacity-${option.id}`} type="number" min="1" step="1" required value={option.capacity}
@@ -249,7 +354,7 @@ export function StartingCapacitiesEditor({ options, dates, currency, onChange }:
       {dates.length > 1 ? pointsOf(options).map((point, index) => (
         <Button key={point.pointId} variant="secondary" size="sm" onClick={() => onChange([...options, {
           id: crypto.randomUUID(), pointId: point.pointId, countryCode: point.countryCode, origin: point.origin,
-          departureDate: '', capacity: '', price: '', flight: null,
+          departureDate: '', capacity: '', price: '', doublePrice: '', flight: null,
         }])}>Add date for starting point {index + 1}</Button>
       )) : null}
       <p className="field__hint">

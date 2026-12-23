@@ -44,7 +44,7 @@ public class PackageCapacityService {
      * booking is committed, so two requests for the last seat are handled one after the other.
      */
     @Transactional
-    public Booking saveIfSeatsLeft(Booking booking) {
+    public Booking saveIfSeatsLeft(Booking booking, Integer adultCount, Integer childCount) {
         TravelPackage travelPackage = travelPackageRepository.findByIdForUpdate(booking.getPackageId())
                 .filter(TravelPackage::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -66,8 +66,8 @@ public class PackageCapacityService {
             if (booking.getTravelerCount() > left) {
                 throw new SoldOutException("Not enough seats on " + date + ": " + left + " left");
             }
-            booking.setTotalAmount(travelPackage.effectivePrice(option.getPricePerPerson())
-                    .multiply(java.math.BigDecimal.valueOf(booking.getTravelerCount())));
+            booking.setTotalAmount(packageTotal(travelPackage, option.getPricePerPerson(), option.getDoublePriceTotal(),
+                    booking.getTravelerCount(), adultCount, childCount));
             booking.setCurrency(travelPackage.getCurrency());
             Map<String, Object> snapshot = new LinkedHashMap<>();
             snapshot.put("packageTitle", travelPackage.getTitle());
@@ -79,7 +79,21 @@ public class PackageCapacityService {
             snapshot.put("flightArrivalAt", option.getArrivalAt());
             snapshot.put("flightSource", option.getSource());
             snapshot.put("flightOfferId", option.getOfferId());
+            if (option.getReturnFlight() != null) {
+                TravelPackage.ReturnFlight flight = option.getReturnFlight();
+                snapshot.put("returnRoute", flight.getOrigin() + " → " + flight.getDestination());
+                snapshot.put("returnFlightName", flight.getAirline());
+                snapshot.put("returnFlightNumbers", flight.getFlightNumber());
+                snapshot.put("returnFlightDepartureAt", flight.getDepartureAt());
+                snapshot.put("returnFlightArrivalAt", flight.getArrivalAt());
+                snapshot.put("returnFlightDurationMinutes", flight.getDurationMinutes());
+                snapshot.put("returnFlightStops", flight.getStops());
+            }
             snapshot.put("originCountryCode", AirportCountries.countryOf(option.getOrigin()).orElseThrow());
+            if (adultCount != null) {
+                snapshot.put("adultCount", adultCount);
+                snapshot.put("childCount", childCount);
+            }
             booking.setSnapshotDetails(snapshot);
             return bookingRepository.save(booking);
         }
@@ -96,7 +110,45 @@ public class PackageCapacityService {
         if (booking.getTravelerCount() > left) {
             throw new SoldOutException("Not enough seats on " + date + ": " + left + " left");
         }
+        booking.setTotalAmount(packageTotal(travelPackage, travelPackage.getPricePerPerson(), travelPackage.getDoublePriceTotal(),
+                booking.getTravelerCount(), adultCount, childCount));
+        booking.setCurrency(travelPackage.getCurrency());
+        if (adultCount != null) {
+            Map<String, Object> snapshot = new LinkedHashMap<>();
+            snapshot.put("packageTitle", travelPackage.getTitle());
+            snapshot.put("city", travelPackage.getDestination());
+            snapshot.put("adultCount", adultCount);
+            snapshot.put("childCount", childCount);
+            booking.setSnapshotDetails(snapshot);
+        } else if (booking.getSnapshotDetails() != null) {
+            Map<String, Object> snapshot = new LinkedHashMap<>(booking.getSnapshotDetails());
+            snapshot.remove("adultCount");
+            snapshot.remove("childCount");
+            booking.setSnapshotDetails(snapshot);
+        }
         return bookingRepository.save(booking);
+    }
+
+    private java.math.BigDecimal packageTotal(TravelPackage pkg, java.math.BigDecimal singlePrice,
+            java.math.BigDecimal doublePrice, int travelers, Integer adults, Integer children) {
+        java.math.BigDecimal amount;
+        if (adults == null && children == null && doublePrice == null) {
+            amount = pkg.effectivePrice(singlePrice).multiply(java.math.BigDecimal.valueOf(travelers));
+        } else {
+            if (adults == null || children == null || adults < 1 || adults > 2 || children < 0
+                    || adults + children != travelers) {
+                throw new BadRequestException("Choose one or two adults and a valid number of children");
+            }
+            java.math.BigDecimal total = adults == 1 ? pkg.effectivePrice(singlePrice)
+                    : doublePrice == null ? pkg.effectivePrice(singlePrice).multiply(java.math.BigDecimal.valueOf(2))
+                    : pkg.effectivePrice(doublePrice);
+            amount = total.multiply(java.math.BigDecimal.valueOf(travelers))
+                    .divide(java.math.BigDecimal.valueOf(adults), 2, java.math.RoundingMode.HALF_UP);
+        }
+        if (amount.signum() <= 0 || amount.compareTo(new java.math.BigDecimal("10000000000")) >= 0) {
+            throw new BadRequestException("The package total is outside the supported price range");
+        }
+        return amount;
     }
 
     /** Fills in how many seats each departure of a package still has. */

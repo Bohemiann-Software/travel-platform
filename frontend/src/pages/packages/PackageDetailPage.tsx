@@ -52,16 +52,13 @@ function packageEndDate(departureDate: string, durationDays: number): string {
   return endDate.toISOString().slice(0, 10)
 }
 
-function isPositiveInteger(value: number): boolean {
-  return Number.isSafeInteger(value) && value > 0
-}
-
 export function PackageDetailPage() {
   const { packageId = '' } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [travelerCountInput, setTravelerCountInput] = useState(
-    () => searchParams.get('travelers') ?? '1',
-  )
+  const [adultCountInput, setAdultCountInput] = useState(() =>
+    searchParams.get('adults') ?? (Number(searchParams.get('travelers')) >= 2 ? '2' : '1'))
+  const [childCountInput, setChildCountInput] = useState(() =>
+    searchParams.get('children') ?? String(Math.max(0, Number(searchParams.get('travelers') ?? '1') - 2)))
   const { isAuthenticated, status } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -127,7 +124,7 @@ export function PackageDetailPage() {
     && option.departureDate === searchParams.get('departure'))
   const startingRoutes = [...new Set(options.map((option) =>
     [option.flight.origin, option.flight.destination].filter(Boolean).join(' → ')).filter(Boolean))]
-  const visiblePackage = withStartingFlight(packageItem, selectedOption?.flight ?? null)
+  const visiblePackage = withStartingFlight(packageItem, selectedOption?.flight ?? null, selectedOption?.returnFlight ?? null)
   const itinerary = getPackageItinerary(visiblePackage)
   const stops = packageStops(itinerary)
   const mapStops = stops.flatMap((stop) =>
@@ -138,19 +135,32 @@ export function PackageDetailPage() {
     : (legacyMismatch ? [] : packageItem.departures ?? [])
       .filter((departure) => departure.departureDate > today)
       .sort((first, second) => first.departureDate.localeCompare(second.departureDate))
-      .map((departure) => ({ ...departure, optionKey: undefined, flight: undefined, pricePerPerson: undefined }))
+      .map((departure) => ({ ...departure, optionKey: undefined, flight: undefined, pricePerPerson: undefined,
+        doublePriceTotal: undefined }))
   const selectedDepartureDate = searchParams.get('departure')
   const selectedDeparture = departures.find(
     (departure) => departure.departureDate === selectedDepartureDate
       && (!hasStartingOptions || departure.optionKey === selectedOption?.key),
   )
-  const travelerCount = Number(travelerCountInput)
-  const validTravelerCount = isPositiveInteger(travelerCount)
+  const adultCount = Number(adultCountInput)
+  const childCount = Number(childCountInput)
+  const travelerCount = adultCount + childCount
+  const validTravelerCount = (adultCount === 1 || adultCount === 2) && childCountInput !== ''
+    && Number.isSafeInteger(childCount) && childCount >= 0 && travelerCount <= 32767
   const remainingCapacity = selectedDeparture?.remainingCapacity
-  const displayPrice = selectedOption?.pricePerPerson ?? (hasStartingOptions
-    ? options.reduce<number | null>((lowest, option) =>
-      lowest === null || option.pricePerPerson < lowest ? option.pricePerPerson : lowest, null)
-    : packageItem.pricePerPerson)
+  const totalFor = (single: number, double: number | null | undefined) => {
+    const adults = adultCount === 2 ? 2 : 1
+    const count = validTravelerCount ? travelerCount : adults
+    const base = adults === 1 ? single : double ?? single * 2
+    return Math.round(Math.round(base * 100) * count / adults) / 100
+  }
+  const displayPrice = selectedOption ? totalFor(selectedOption.pricePerPerson, selectedOption.doublePriceTotal)
+    : hasStartingOptions
+      ? options.reduce<number | null>((lowest, option) => {
+        const total = totalFor(option.pricePerPerson, option.doublePriceTotal)
+        return lowest === null || total < lowest ? total : lowest
+      }, null)
+      : totalFor(packageItem.pricePerPerson, packageItem.doublePriceTotal)
   const canBook =
     Boolean(selectedDeparture) &&
     (!hasStartingOptions || Boolean(selectedOption)) &&
@@ -168,16 +178,18 @@ export function PackageDetailPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const updateTravelerCount = (value: string) => {
-    setTravelerCountInput(value)
+  const updateTravelerCounts = (adults: string, children: string) => {
+    setAdultCountInput(adults)
+    setChildCountInput(children)
     const next = new URLSearchParams(searchParams)
-    if (value) next.set('travelers', value)
-    else next.delete('travelers')
+    next.delete('travelers')
+    next.set('adults', adults)
+    next.set('children', children)
     setSearchParams(next, { replace: true })
   }
 
   const bookPackage = async () => {
-    if (!selectedDeparture || !canBook) return
+    if (!selectedDeparture || !canBook || displayPrice === null) return
     if (!isAuthenticated) {
       navigate(`/login?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`)
       return
@@ -190,9 +202,11 @@ export function PackageDetailPage() {
         packageId: packageItem.id,
         ...(selectedOption?.key ? { startingOptionKey: selectedOption.key } : {}),
         travelerCount,
+        adultCount,
+        childCount,
         serviceStartDate: selectedDeparture.departureDate,
         serviceEndDate: packageEndDate(selectedDeparture.departureDate, packageItem.durationDays),
-        totalAmount: (selectedOption?.pricePerPerson ?? packageItem.pricePerPerson) * travelerCount,
+        totalAmount: displayPrice,
         currency: packageItem.currency,
         snapshotDetails: {
           packageTitle: packageItem.title,
@@ -280,7 +294,8 @@ export function PackageDetailPage() {
                           {departure.flight ? (
                             <span className="dep-card__seats">
                               {departure.flight.origin} → {departure.flight.destination} · {departure.flight.airline}
-                              {' · '}{departure.pricePerPerson} {packageItem.currency} per person
+                              {' · '}{departure.pricePerPerson} {packageItem.currency} for 1 adult
+                              {' · '}{departure.doublePriceTotal ?? (departure.pricePerPerson ?? 0) * 2} {packageItem.currency} for 2 adults
                             </span>
                           ) : null}
                         </label>
@@ -301,7 +316,7 @@ export function PackageDetailPage() {
             <PackageDays
               pkg={visiblePackage}
               startDate={selectedDeparture?.departureDate ?? departures[0]?.departureDate ?? null}
-              travelers={Math.max(1, Number(travelerCountInput) || 1)}
+              travelers={validTravelerCount ? travelerCount : 1}
             />
           ) : null}
 
@@ -394,7 +409,7 @@ export function PackageDetailPage() {
                 <>
                   {hasStartingOptions && !selectedOption ? <span>From </span> : null}
                   <PriceTag
-                    amount={displayPrice * (validTravelerCount ? travelerCount : 1)}
+                    amount={displayPrice}
                     currency={packageItem.currency}
                     unit={
                       validTravelerCount
@@ -409,29 +424,38 @@ export function PackageDetailPage() {
               <>
                 {packageItem.discountPercent && (selectedOption?.originalPricePerPerson ?? (!hasStartingOptions ? packageItem.originalPricePerPerson : null)) ? (
                   <strong className="booking-rail__deal">
-                    {packageItem.discountPercent}% off: was {packageItem.currency} {(selectedOption?.originalPricePerPerson ?? packageItem.originalPricePerPerson)?.toFixed(2)} per person.
+                    {packageItem.discountPercent}% off is included in the total.
                   </strong>
                 ) : null}{' '}
+                Each child pays the selected adult price per person and uses one seat.
                 The final price and remaining capacity are confirmed when your booking is created.
               </>
             }
             action={
               <>
-                <FormField id="package-travelers" label="Travellers">
+                <FormField id="package-adults" label="Adults">
+                  <select id="package-adults" className="select" value={adultCountInput}
+                    onChange={(event) => updateTravelerCounts(event.target.value, childCountInput)}>
+                    <option value="1">1 adult</option>
+                    <option value="2">2 adults</option>
+                  </select>
+                </FormField>
+                <FormField id="package-children" label="Children">
                   <Input
-                    id="package-travelers"
+                    id="package-children"
                     type="number"
-                    min={1}
-                    max={remainingCapacity ?? undefined}
+                    min={0}
+                    max={Math.min(32767 - adultCount, remainingCapacity == null
+                      ? 32767 : Math.max(0, remainingCapacity - adultCount))}
                     step={1}
                     required
-                    value={travelerCountInput}
-                    onChange={(event) => updateTravelerCount(event.target.value)}
+                    value={childCountInput}
+                    onChange={(event) => updateTravelerCounts(adultCountInput, event.target.value)}
                   />
                 </FormField>
                 {!validTravelerCount ? (
                   <p className="field__hint" role="alert">
-                    Enter at least one traveller.
+                    Choose one or two adults and a valid number of children.
                   </p>
                 ) : selectedDeparture &&
                     remainingCapacity !== undefined &&

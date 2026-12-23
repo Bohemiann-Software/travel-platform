@@ -177,7 +177,7 @@ public class PackageService {
             travelPackage.setStartingOptions(request.getStartingOptions().stream()
                     .map(option -> {
                         PackageRequest.FlightRequest flight = option.getFlight();
-                        return new TravelPackage.StartingOption(
+                        TravelPackage.StartingOption result = new TravelPackage.StartingOption(
                                 option.getKey() == null ? java.util.UUID.randomUUID().toString() : option.getKey(),
                                 option.getDepartureDate(), option.getCapacity(), option.getPricePerPerson(),
                                 flight.getSource().trim(), flight.getOfferId().trim(),
@@ -186,6 +186,9 @@ public class PackageService {
                                 blankToNull(flight.getAirline()), blankToNull(flight.getFlightNumber()),
                                 flight.getDepartureAt(), blankToNull(flight.getArrivalAt()),
                                 flight.getDurationMinutes(), flight.getStops());
+                        result.setReturnFlight(toReturnFlight(option.getReturnFlight()));
+                        result.setDoublePriceTotal(option.getDoublePriceTotal());
+                        return result;
                     })
                     .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)));
             if (!request.getStartingOptions().isEmpty()) {
@@ -427,6 +430,7 @@ public class PackageService {
                 throw new BadRequestException("Each starting option needs a date, price, capacity and flight");
             }
             PackageRequest.FlightRequest flight = option.getFlight();
+            PackageRequest.FlightRequest returnFlight = option.getReturnFlight();
             if (!dates.contains(option.getDepartureDate())
                     || !hasText(flight.getSource()) || !hasText(flight.getOfferId())
                     || AirportCountries.countryOf(flight.getOrigin()).isEmpty()
@@ -440,6 +444,25 @@ public class PackageService {
                 java.time.LocalDateTime.parse(flight.getDepartureAt());
             } catch (java.time.format.DateTimeParseException ex) {
                 throw new BadRequestException("Starting flight departure time must be a valid local date and time");
+            }
+            if (existing == null && returnFlight == null) {
+                throw new BadRequestException("Each new starting option needs a return flight");
+            }
+            if (returnFlight != null) {
+                LocalDate returnDate = option.getDepartureDate().plusDays(request.getDurationDays() - 1L);
+                if (!hasText(returnFlight.getSource()) || !hasText(returnFlight.getOfferId())
+                        || AirportCountries.countryOf(returnFlight.getOrigin()).isEmpty()
+                        || !hasText(returnFlight.getDestination())
+                        || !returnFlight.getDestination().trim().equalsIgnoreCase(flight.getOrigin().trim())
+                        || !hasText(returnFlight.getDepartureAt())
+                        || !returnFlight.getDepartureAt().startsWith(returnDate + "T")) {
+                    throw new BadRequestException("The return flight must arrive at the starting airport and depart on the last day");
+                }
+                try {
+                    java.time.LocalDateTime.parse(returnFlight.getDepartureAt());
+                } catch (java.time.format.DateTimeParseException ex) {
+                    throw new BadRequestException("Return flight departure time must be a valid local date and time");
+                }
             }
             String routeKey = flight.getOrigin().trim().toUpperCase(Locale.ROOT) + ":" + option.getDepartureDate();
             if (!airportDates.add(routeKey)) {
@@ -461,7 +484,8 @@ public class PackageService {
                         || !java.util.Objects.equals(previous.getFlightNumber(), blankToNull(flight.getFlightNumber()))
                         || !java.util.Objects.equals(previous.getArrivalAt(), blankToNull(flight.getArrivalAt()))
                         || !java.util.Objects.equals(previous.getDurationMinutes(), flight.getDurationMinutes())
-                        || !java.util.Objects.equals(previous.getStops(), flight.getStops())) {
+                        || !java.util.Objects.equals(previous.getStops(), flight.getStops())
+                        || !java.util.Objects.equals(previous.getReturnFlight(), toReturnFlight(returnFlight))) {
                     throw new BadRequestException("A booked starting flight cannot be changed");
                 }
             }
@@ -483,6 +507,16 @@ public class PackageService {
                 throw new BadRequestException("Total starting option capacity is too large on " + date);
             }
         }
+    }
+
+    private TravelPackage.ReturnFlight toReturnFlight(PackageRequest.FlightRequest flight) {
+        if (flight == null) return null;
+        return new TravelPackage.ReturnFlight(flight.getSource().trim(), flight.getOfferId().trim(),
+                flight.getOrigin().trim().toUpperCase(Locale.ROOT),
+                flight.getDestination().trim().toUpperCase(Locale.ROOT),
+                blankToNull(flight.getAirline()), blankToNull(flight.getFlightNumber()),
+                flight.getDepartureAt(), blankToNull(flight.getArrivalAt()),
+                flight.getDurationMinutes(), flight.getStops());
     }
 
     private boolean hasText(String value) {

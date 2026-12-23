@@ -278,7 +278,7 @@ class BookingServiceTest {
     @DisplayName("create accepts a package booking with a package id")
     void create_packageWithPackageId_ok() {
         when(bookingNumberGenerator.next()).thenReturn("PRN-AAAA");
-        when(packageCapacityService.saveIfSeatsLeft(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(packageCapacityService.saveIfSeatsLeft(any(Booking.class), any(), any())).thenAnswer(inv -> inv.getArgument(0));
 
         BookingResponse response = bookingService.create(CreateBookingRequest.builder()
                 .itemType(BookingItemType.PACKAGE).packageId(4L).travelerCount(2)

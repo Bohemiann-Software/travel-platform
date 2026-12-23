@@ -171,7 +171,8 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('textbox', { name: /Package name/ }), 'Rome in four days')
     await user.type(screen.getByRole('textbox', { name: /Destination/ }), 'Rome')
     await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '4')
-    await user.type(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ }), '612')
+    await user.type(screen.getByRole('spinbutton', { name: /Single adult total \(EUR\)/ }), '612')
+    await user.type(screen.getByRole('spinbutton', { name: /Two adults total \(EUR\)/ }), '1000')
     await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Four days in Rome')
     fireEvent.change(screen.getByLabelText(/Departure date 1/), {
       target: { value: '2030-01-15' },
@@ -194,6 +195,7 @@ describe('AdminPackageForm', () => {
       target: { value: '2030-01-15' },
     })
     await user.click(screen.getByRole('button', { name: 'Search flights' }))
+    expect(await screen.findByRole('list', { name: 'Flight search results 1' })).toHaveTextContent('120 EUR per person')
     await user.click(await screen.findByRole('button', { name: 'Select flight' }))
     await user.click(screen.getByRole('button', { name: 'Add hotel' }))
     fireEvent.change(screen.getByLabelText(/Check-out 2/), { target: { value: '2030-01-16' } })
@@ -232,6 +234,7 @@ describe('AdminPackageForm', () => {
       coverImageUrl: null,
       durationDays: 4,
       pricePerPerson: 612,
+      doublePriceTotal: 1000,
       currency: 'EUR',
       flightOrigin: 'IST',
       flightDestination: 'FCO',
@@ -310,15 +313,21 @@ describe('AdminPackageForm', () => {
         fireEvent.change(screen.getByLabelText(/Departure date 1/), { target: { value: '2030-01-15' } })
       }
       expect(screen.getByLabelText(new RegExp(`Starting departure date ${index}`))).toHaveValue('2030-01-15')
-      await user.type(screen.getByLabelText(new RegExp(`Price per person ${index}`)), price)
+      await user.type(screen.getByLabelText(new RegExp(`Single adult total ${index}`)), price)
+      await user.type(screen.getByLabelText(new RegExp(`Two adults total ${index}`)), String(Number(price) * 2))
       await user.type(screen.getByLabelText(new RegExp(`Maximum travelers ${index}`)), capacity)
       await user.click(screen.getByRole('button', { name: 'Add flight' }))
       await user.selectOptions(screen.getByLabelText(/Flight type/), screen.getByRole('option', { name: new RegExp(`Starting point:.*${origin}`) }))
       await user.click(screen.getByRole('button', { name: 'Continue' }))
-      const row = within(screen.getByRole('heading', { name: `Starting flight ${index}` }).closest('.booking-rail')!)
+      const row = within(screen.getByRole('heading', { name: `Starting flight ${index}` }).closest('.package-itinerary__item')!)
       await user.type(row.getByLabelText(/Arrival airport/), 'FCO')
       await user.click(row.getByRole('button', { name: 'Search starting flights' }))
       await user.click(await row.findByRole('button', { name: 'Select starting flight' }))
+      const returnRow = within(screen.getByRole('heading', { name: `Return flight ${index}` }).closest('.package-itinerary__item')!)
+      await user.type(returnRow.getByLabelText(/Return departure airport/), 'FCO')
+      await user.click(returnRow.getByRole('button', { name: 'Search return flights' }))
+      expect(await returnRow.findByRole('list', { name: `Return flight results ${index}` })).toHaveTextContent('120 EUR per person')
+      await user.click(returnRow.getByRole('button', { name: 'Select return flight' }))
     }
 
     await user.click(screen.getByRole('button', { name: 'Add flight' }))
@@ -330,7 +339,14 @@ describe('AdminPackageForm', () => {
     await user.click(screen.getByRole('button', { name: 'Search flights' }))
     await user.click(await screen.findByRole('button', { name: 'Select flight' }))
 
-    const firstStartingFlight = within(screen.getByRole('heading', { name: 'Starting flight 1' }).closest('.booking-rail')!)
+    const firstReturn = within(screen.getByRole('heading', { name: 'Return flight 1' }).closest('.package-itinerary__item')!)
+    await user.click(firstReturn.getByRole('button', { name: 'Remove selected return flight' }))
+    await user.click(screen.getByRole('button', { name: 'Save package' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a return flight')
+    expect(onSaved).not.toHaveBeenCalled()
+    await user.click(firstReturn.getByRole('button', { name: 'Select return flight' }))
+
+    const firstStartingFlight = within(screen.getByRole('heading', { name: 'Starting flight 1' }).closest('.package-itinerary__item')!)
     await user.click(firstStartingFlight.getByRole('button', { name: 'Remove selected flight' }))
     expect(screen.getByText(/Selected: SVO → FCO/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save package' }))
@@ -346,8 +362,10 @@ describe('AdminPackageForm', () => {
       pricePerPerson: 500,
       departures: [{ departureDate: '2030-01-15', capacity: 8 }],
       startingOptions: [
-        { departureDate: '2030-01-15', capacity: 3, pricePerPerson: 900, flight: { origin: 'JFK', destination: 'FCO' } },
-        { departureDate: '2030-01-15', capacity: 5, pricePerPerson: 500, flight: { origin: 'SVO', destination: 'FCO' } },
+        { departureDate: '2030-01-15', capacity: 3, pricePerPerson: 900, flight: { origin: 'JFK', destination: 'FCO' },
+          returnFlight: { origin: 'FCO', destination: 'JFK', departureAt: '2030-01-18T08:30:00' } },
+        { departureDate: '2030-01-15', capacity: 5, pricePerPerson: 500, flight: { origin: 'SVO', destination: 'FCO' },
+          returnFlight: { origin: 'FCO', destination: 'SVO', departureAt: '2030-01-18T08:30:00' } },
       ],
       flights: [{ origin: 'FCO', destination: 'IST' }],
     })
@@ -498,7 +516,8 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('textbox', { name: /Package name/ }), 'Rome stay')
     await user.type(screen.getByRole('textbox', { name: /Destination/ }), 'Rome')
     await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '3')
-    await user.type(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ }), '500')
+    await user.type(screen.getByRole('spinbutton', { name: /Single adult total \(EUR\)/ }), '500')
+    await user.type(screen.getByRole('spinbutton', { name: /Two adults total \(EUR\)/ }), '1000')
     await user.upload(screen.getByLabelText('Upload package picture'), new File(['image'], 'cover.png', { type: 'image/png' }))
     expect(await screen.findByAltText('Package picture preview')).toHaveAttribute('src', expect.stringContaining('/uploads/package.jpg'))
     fireEvent.change(screen.getByLabelText(/Departure date 1/), {
@@ -515,6 +534,7 @@ describe('AdminPackageForm', () => {
     await user.click(screen.getByRole('button', { name: 'Increase Adults 1' }))
     await user.click(await screen.findByRole('button', { name: 'Search hotels' }))
     expect(await screen.findByRole('list', { name: 'Hotel search results 1' })).toHaveTextContent('Provider Rome Hotel')
+    expect(screen.getByRole('list', { name: 'Hotel search results 1' })).toHaveTextContent('200 EUR total · 100 EUR per night')
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(await screen.findByRole('button', { name: 'Add and select' }))
 
@@ -586,7 +606,8 @@ describe('AdminPackageForm', () => {
 
     const title = await screen.findByRole('textbox', { name: /Package name/ })
     expect(title).toHaveValue('Rome in four days')
-    expect(screen.getByRole('spinbutton', { name: /Price per person \(USD\)/ })).toHaveValue(612)
+    expect(screen.getByRole('spinbutton', { name: /Single adult total \(USD\)/ })).toHaveValue(612)
+    expect(screen.getByRole('spinbutton', { name: /Two adults total \(USD\)/ })).toHaveValue(1224)
     expect(screen.getByLabelText(/Departure date 1/)).toHaveValue('2030-01-15')
     expect(screen.getByRole('spinbutton', { name: /Maximum travelers 1/ })).toHaveValue(20)
 
@@ -730,7 +751,8 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('textbox', { name: /Package name/ }), 'Rome in four days')
     await user.type(screen.getByRole('textbox', { name: /Destination/ }), 'Rome')
     await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '4')
-    await user.type(screen.getByRole('spinbutton', { name: /Price per person \(EUR\)/ }), '612')
+    await user.type(screen.getByRole('spinbutton', { name: /Single adult total \(EUR\)/ }), '612')
+    await user.type(screen.getByRole('spinbutton', { name: /Two adults total \(EUR\)/ }), '1000')
     fireEvent.change(screen.getByLabelText(/Departure date 1/), {
       target: { value: '2030-01-15' },
     })

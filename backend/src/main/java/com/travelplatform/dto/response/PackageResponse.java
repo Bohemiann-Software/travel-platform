@@ -21,6 +21,8 @@ public class PackageResponse {
     private Short durationDays;
     /** What one traveller pays (the discount is already taken off). */
     private BigDecimal pricePerPerson;
+    private BigDecimal doublePriceTotal;
+    private BigDecimal originalDoublePriceTotal;
     /** The price before the discount; only given when the package has a discount. */
     private BigDecimal originalPricePerPerson;
     private String currency;
@@ -129,8 +131,11 @@ public class PackageResponse {
         private LocalDate departureDate;
         private Integer capacity;
         private BigDecimal pricePerPerson;
+        private BigDecimal doublePriceTotal;
+        private BigDecimal originalDoublePriceTotal;
         private BigDecimal originalPricePerPerson;
         private Flight flight;
+        private Flight returnFlight;
         @Setter
         private Integer remainingCapacity;
     }

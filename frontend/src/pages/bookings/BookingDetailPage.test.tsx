@@ -107,6 +107,27 @@ describe('BookingDetailPage', () => {
     expect(await screen.findByText('Hotel booking')).toBeInTheDocument()
   })
 
+  it('shows the booked return flight from the saved snapshot', async () => {
+    const savedBooking = booking({
+      itemType: 'PACKAGE', packageId: 5,
+      snapshotDetails: {
+        packageTitle: 'Lisbon trip', route: 'JFK → LIS', flightNumbers: 'US1',
+        adultCount: 2, childCount: 1,
+        returnRoute: 'LIS → JFK', returnFlightNumbers: 'US2', returnFlightDepartureAt: '2099-03-19T15:00:00',
+      },
+    })
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
+      const path = new URL(String(input)).pathname
+      return Promise.resolve(path === '/api/v1/bookings/7' ? jsonResponse(savedBooking) : jsonResponse({
+        id: 5, title: 'Lisbon trip', destination: 'Lisbon', durationDays: 4, pricePerPerson: 100,
+        currency: 'EUR', flights: [], hotels: [], activities: [],
+      }))
+    }))
+    renderPage()
+    expect(await screen.findByText(/LIS → JFK · US2 · 2099-03-19 15:00:00/)).toBeInTheDocument()
+    expect(screen.getByText('2 adults · 1 child')).toBeInTheDocument()
+  })
+
   it('lets a booking waiting for payment be paid or cancelled', async () => {
     stubApi(
       () => jsonResponse(PAYABLE),

@@ -4,6 +4,7 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Embeddable;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -73,6 +74,9 @@ public class TravelPackage {
 
     @Column(name = "price_per_person", nullable = false, precision = 10, scale = 2)
     private BigDecimal pricePerPerson;
+
+    @Column(name = "double_price_total", precision = 12, scale = 2)
+    private BigDecimal doublePriceTotal;
 
     @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "currency", nullable = false, length = 3)
@@ -387,6 +391,8 @@ public class TravelPackage {
         private Integer capacity;
         @Column(name = "price_per_person", nullable = false, precision = 10, scale = 2)
         private BigDecimal pricePerPerson;
+        @Column(name = "double_price_total", precision = 12, scale = 2)
+        private BigDecimal doublePriceTotal;
         @Column(name = "offer_source", nullable = false, length = 30)
         private String source;
         @Column(name = "offer_id", nullable = false, length = 255)
@@ -406,6 +412,46 @@ public class TravelPackage {
         @Column(name = "duration_minutes")
         private Integer durationMinutes;
         @Column(name = "stops")
+        private Integer stops;
+
+        @Embedded
+        private ReturnFlight returnFlight;
+
+        public StartingOption(String key, LocalDate departureDate, Integer capacity, BigDecimal pricePerPerson,
+                              String source, String offerId, String origin, String destination, String airline,
+                              String flightNumber, String departureAt, String arrivalAt, Integer durationMinutes,
+                              Integer stops) {
+            this(key, departureDate, capacity, pricePerPerson, null, source, offerId, origin, destination, airline,
+                    flightNumber, departureAt, arrivalAt, durationMinutes, stops, null);
+        }
+    }
+
+    @Embeddable
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @EqualsAndHashCode
+    public static class ReturnFlight {
+        @Column(name = "return_source", length = 30)
+        private String source;
+        @Column(name = "return_offer_id", length = 255)
+        private String offerId;
+        @Column(name = "return_origin", length = 3)
+        private String origin;
+        @Column(name = "return_destination", length = 3)
+        private String destination;
+        @Column(name = "return_airline", length = 120)
+        private String airline;
+        @Column(name = "return_flight_number", length = 255)
+        private String flightNumber;
+        @Column(name = "return_departure_at", length = 40)
+        private String departureAt;
+        @Column(name = "return_arrival_at", length = 40)
+        private String arrivalAt;
+        @Column(name = "return_duration_minutes")
+        private Integer durationMinutes;
+        @Column(name = "return_stops")
         private Integer stops;
     }
 }

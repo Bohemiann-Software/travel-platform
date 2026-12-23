@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { getBooking } from '../../api/bookings'
 import { getPackageById, withStartingFlight } from '../../api/packages'
 import { PackageDays } from '../packages/PackageDays'
+import { bookingFlights } from '../packages/package-booking-flights'
 import { ReviewSection } from '../reviews/ReviewSection'
 import {
   Button,
@@ -70,12 +71,7 @@ export function BookingDetailPage() {
     booking.itemType === 'HOTEL' && source && externalId
       ? `/hotels/${encodeURIComponent(source)}/${encodeURIComponent(externalId)}?checkIn=${booking.serviceStartDate}&checkOut=${booking.serviceEndDate}&adults=${Math.max(1, booking.travelerCount)}`
       : null
-  const [flightOrigin, flightDestination] = (booking.snapshotDetails?.route ?? '').split(' → ')
-  const startingFlight = booking.itemType === 'PACKAGE' && flightOrigin && flightDestination
-    ? { origin: flightOrigin, destination: flightDestination, airline: booking.snapshotDetails?.flightName,
-      flightNumber: booking.snapshotDetails?.flightNumbers, departureAt: booking.snapshotDetails?.flightDepartureAt,
-      arrivalAt: booking.snapshotDetails?.flightArrivalAt }
-    : null
+  const { startingFlight, returnFlight } = bookingFlights(booking.itemType === 'PACKAGE' ? booking.snapshotDetails : null)
 
   return (
     <>
@@ -107,6 +103,15 @@ export function BookingDetailPage() {
                   </dd>
                 </>
               ) : null}
+              {booking.itemType === 'PACKAGE' && booking.snapshotDetails?.returnRoute ? (
+                <>
+                  <dt>Return flight</dt>
+                  <dd>{booking.snapshotDetails.returnRoute}
+                    {booking.snapshotDetails.returnFlightNumbers ? ` · ${booking.snapshotDetails.returnFlightNumbers}` : ''}
+                    {booking.snapshotDetails.returnFlightDepartureAt ? ` · ${booking.snapshotDetails.returnFlightDepartureAt.replace('T', ' ')}` : ''}
+                  </dd>
+                </>
+              ) : null}
               {room ? (
                 <>
                   <dt>Room</dt>
@@ -114,7 +119,9 @@ export function BookingDetailPage() {
                 </>
               ) : null}
               <dt>Travellers</dt>
-              <dd>{booking.travelerCount}</dd>
+              <dd>{booking.snapshotDetails?.adultCount != null && booking.snapshotDetails.childCount != null
+                ? `${booking.snapshotDetails.adultCount} ${booking.snapshotDetails.adultCount === 1 ? 'adult' : 'adults'} · ${booking.snapshotDetails.childCount} ${booking.snapshotDetails.childCount === 1 ? 'child' : 'children'}`
+                : booking.travelerCount}</dd>
               <dt>Created</dt>
               <dd>{formatDate(booking.createdAt.slice(0, 10))}</dd>
               {expiredReason(booking) ? (
@@ -132,7 +139,7 @@ export function BookingDetailPage() {
             </dl>
           </section>
           {packageData.data ? (
-            <PackageDays pkg={withStartingFlight(packageData.data, startingFlight)} startDate={booking.serviceStartDate} travelers={Math.max(1, booking.travelerCount)} />
+            <PackageDays pkg={withStartingFlight(packageData.data, startingFlight, returnFlight)} startDate={booking.serviceStartDate} travelers={Math.max(1, booking.travelerCount)} />
           ) : packageId !== null && packageData.loading ? (
             <Skeleton lines={4} height={18} />
           ) : null}
