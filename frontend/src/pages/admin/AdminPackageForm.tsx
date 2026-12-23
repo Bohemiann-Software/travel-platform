@@ -800,7 +800,7 @@ function PackageEditor({
   }
 
   const setHotelField = (index: number, field: keyof HotelDraft, value: string) => {
-    if (['hotelId', 'searchCity', 'searchCheckIn', 'searchCheckOut', 'searchAdults', 'searchRooms'].includes(field)) {
+    if (['hotelId', 'searchCity', 'searchCheckIn', 'searchCheckOut', 'searchAdults', 'searchRooms', 'nights'].includes(field)) {
       setHotelSearches((current) => ({
         ...current,
         [index]: {
@@ -817,17 +817,17 @@ function PackageEditor({
       items: current.items.map((item, row) => {
         if (row !== index || item.kind !== 'hotel') return item
         const next = { ...item, [field]: value }
-        if (['hotelId', 'searchCity', 'searchCheckIn', 'searchCheckOut', 'searchRooms'].includes(field)) {
+        if (['hotelId', 'searchCity', 'searchCheckIn', 'searchCheckOut', 'searchRooms', 'nights'].includes(field)) {
           next.singleQuote = null
           next.doubleQuote = null
         }
         if (field === 'searchCheckOut') {
           const days = (Date.parse(`${value}T00:00:00Z`) - Date.parse(`${item.searchCheckIn}T00:00:00Z`)) / 86400000
           next.nights = Number.isSafeInteger(days) && days > 0 ? String(days) : ''
-        } else if (field === 'searchCheckIn') {
+        } else if (field === 'searchCheckIn' || field === 'nights') {
           const nights = Number(next.nights)
           const checkout = new Date(Date.parse(`${next.searchCheckIn}T00:00:00Z`) + nights * 86400000)
-          next.searchCheckOut = next.searchCheckIn && Number.isSafeInteger(nights) && nights > 0
+          next.searchCheckOut = next.searchCheckIn && Number.isSafeInteger(nights) && nights > 0 && nights <= 32767
             && !Number.isNaN(checkout.valueOf()) && checkout.getUTCFullYear() <= 9999
             ? checkout.toISOString().slice(0, 10) : ''
         }
@@ -935,20 +935,20 @@ function PackageEditor({
   const searchHotelForItem = async (index: number, item: HotelDraft, page = 0) => {
     const departureDate = item.searchCheckIn
     const nights = Number(item.nights)
-    if (
-      !item.searchCity.trim()
-      || !departureDate
-      || !item.searchCheckOut
-      || item.searchCheckOut <= departureDate
-      || !Number.isSafeInteger(nights)
-      || nights < 1
-    ) {
+    const invalidStay = 'Enter a hotel city and a check-out date after check-in.'
+    const error = !item.searchCity.trim() || !departureDate
+      || (item.searchCheckOut !== '' && item.searchCheckOut <= departureDate)
+      ? invalidStay
+      : !Number.isSafeInteger(nights) || nights < 1 || nights > 32767
+        ? 'Enter a whole number of nights between 1 and 32767.'
+        : !item.searchCheckOut ? invalidStay : null
+    if (error) {
       setHotelSearches((current) => ({
         ...current,
         [index]: {
           loading: false,
           selectingId: null,
-          error: 'Enter a hotel city and a check-out date after check-in.',
+          error,
           query: null,
           results: [],
         },
@@ -1715,15 +1715,18 @@ function PackageEditor({
                           <FormField
                             id={`hotel-nights-${itemNumber - 1}`}
                             label={`Nights ${itemNumber}`}
-                            hint="Calculated from the check-in and check-out dates."
+                            hint="Changing nights updates check-out; changing check-out updates nights."
+                            required
                           >
                             <Input
                               id={`hotel-nights-${itemNumber - 1}`}
                               type="number"
                               min="1"
+                              max="32767"
                               step="1"
                               value={item.nights}
-                              readOnly
+                              required
+                              onChange={(event) => setHotelField(index, 'nights', event.target.value)}
                             />
                           </FormField>
                         </div>
@@ -1761,7 +1764,7 @@ function PackageEditor({
                           />
                         </div>
                         <p className="field__hint">
-                          Search and select the same hotel for 1 and 2 adults separately.
+                          Set Adults to 1, search and select a hotel. Then set Adults to 2, search again and select the same hotel.
                           {' '}1 adult: {item.singleQuote ? `${item.singleQuote.amount} ${item.singleQuote.currency}` : 'not selected'}.
                           {' '}2 adults: {item.doubleQuote ? `${item.doubleQuote.amount} ${item.doubleQuote.currency}` : 'not selected'}.
                         </p>

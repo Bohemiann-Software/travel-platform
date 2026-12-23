@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ApiError } from '../../api/client'
 import { searchAirports, searchFlights, type Airport, type FlightOffer, type FlightSearchResult } from '../../api/flights'
 import type { FlightCost, PackageFlight } from '../../api/packages'
 import { Button, FormField, Input } from '../../components'
@@ -24,6 +25,14 @@ export interface StartingOptionDraft {
 interface EditorProps {
   options: StartingOptionDraft[]
   onChange: (options: StartingOptionDraft[]) => void
+}
+
+function flightSearchError(cause: unknown): string {
+  if (cause instanceof ApiError) {
+    const details = Object.values(cause.fieldErrors)
+    return details.length ? details.join(' · ') : cause.message
+  }
+  return cause instanceof Error ? cause.message : 'Could not search flights.'
 }
 
 function pointsOf(options: StartingOptionDraft[]): StartingOptionDraft[] {
@@ -134,6 +143,10 @@ export function StartingFlightEditor({ option, index, onChange }: {
       setError('Choose a starting airport, arrival airport and departure date.')
       return
     }
+    if (option.origin === destination) {
+      setError('The starting and arrival airports must be different.')
+      return
+    }
     setError('')
     setResults(null)
     setLoading(true)
@@ -143,7 +156,7 @@ export function StartingFlightEditor({ option, index, onChange }: {
         cabinClass: 'ECONOMY', airlines: [], departureTimes: [], sort: 'PRICE_ASC', page: 0, size: 8,
       }))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not search flights.')
+      setError(flightSearchError(cause))
     } finally {
       setLoading(false)
     }
@@ -178,6 +191,7 @@ export function StartingFlightEditor({ option, index, onChange }: {
         <AirportInput id={`${prefix}-destination`} value={destination} onChange={(value) => {
           setDestination(value)
           setResults(null)
+          setError('')
           onChange({ ...option, flight: null, flightCost: null })
         }} />
       </FormField>
@@ -233,6 +247,10 @@ export function StartingReturnFlightEditor({ option, index, returnDate, onChange
       setError('Choose a return airport, starting airport, departure date and package duration.')
       return
     }
+    if (origin === option.origin) {
+      setError(`Return departure airport must differ from the starting airport (${option.origin}). Choose the airport you are flying home from.`)
+      return
+    }
     setError('')
     setResults(null)
     setLoading(true)
@@ -242,7 +260,7 @@ export function StartingReturnFlightEditor({ option, index, returnDate, onChange
         cabinClass: 'ECONOMY', airlines: [], departureTimes: [], sort: 'PRICE_ASC', page: 0, size: 8,
       }))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not search flights.')
+      setError(flightSearchError(cause))
     } finally {
       setLoading(false)
     }
@@ -273,10 +291,12 @@ export function StartingReturnFlightEditor({ option, index, returnDate, onChange
       <p>To: {option.origin ? `${countryName(option.countryCode)} · ${option.origin}` : 'Choose a starting point above'}
         {' · '}{returnDate || 'Choose a departure date and duration'}
       </p>
-      <FormField id={`${prefix}-origin`} label={`Return departure airport ${index + 1}`} required>
+      <FormField id={`${prefix}-origin`} label={`Return departure airport ${index + 1}`} required
+        hint="Choose the airport you are flying home from, not the starting airport shown above.">
         <AirportInput id={`${prefix}-origin`} value={origin} onChange={(value) => {
           setOrigin(value)
           setResults(null)
+          setError('')
           onChange({ ...option, returnFlight: null, returnFlightCost: null })
         }} />
       </FormField>
