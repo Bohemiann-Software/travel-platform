@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { adminApi } from '../../api/admin'
+import { ApiError } from '../../api/client'
 import { RouteMap } from '../../components/map/RouteMap'
 import { PictureUpload } from './PictureUpload'
 import {
@@ -47,6 +48,7 @@ import type {
 } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
 import { AirportInput } from '../flights/AirportInput'
+import { countryOfCity } from '../flights/airport-coordinates'
 import { PackageDays } from '../packages/PackageDays'
 import { defaultStay } from '../hotels/hotel-search-params'
 import { assetUrl } from '../../lib/assets'
@@ -958,6 +960,7 @@ function PackageEditor({
 
     const query: HotelSearchQuery = {
       city: item.searchCity.trim(),
+      countryCode: countryOfCity(item.searchCity) ?? undefined,
       checkIn: departureDate,
       checkOut: item.searchCheckOut,
       adults: Number(item.searchAdults),
@@ -986,12 +989,14 @@ function PackageEditor({
         },
       }))
     } catch (error) {
+      const details = error instanceof ApiError ? Object.values(error.fieldErrors) : []
       setHotelSearches((current) => current[index]?.query !== query ? current : ({
         ...current,
         [index]: {
           loading: false,
           selectingId: null,
-          error: error instanceof Error ? error.message : 'Could not search hotels.',
+          error: details.length ? details.join(' · ')
+            : error instanceof Error ? error.message : 'Could not search hotels.',
           query,
           results: [],
         },
@@ -1820,7 +1825,7 @@ function PackageEditor({
                               onChange={(page) => void searchHotelForItem(index, item, page - 1)}
                             />
                           </>
-                        ) : hotelSearches[index]?.query && !hotelSearches[index].loading ? (
+                        ) : hotelSearches[index]?.query && !hotelSearches[index].loading && !hotelSearches[index].error ? (
                           <p className="field__hint">No hotels found for this stay.</p>
                         ) : null}
                         <PlaceFields
