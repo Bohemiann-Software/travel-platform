@@ -48,9 +48,9 @@ import type {
 } from '../../api/packages'
 import { useAsync } from '../../hooks/useAsync'
 import { AirportInput } from '../flights/AirportInput'
-import { countryOfCity } from '../flights/airport-coordinates'
 import { PackageDays } from '../packages/PackageDays'
 import { defaultStay } from '../hotels/hotel-search-params'
+import { countryOfCity } from '../flights/airport-coordinates'
 import { assetUrl } from '../../lib/assets'
 import {
   StartingCapacitiesEditor, StartingFlightEditor, StartingReturnFlightEditor, StartingPointsFields, type StartingOptionDraft,
@@ -934,6 +934,20 @@ function PackageEditor({
     }))
   }
 
+  const searchHotelOccupancy = (index: number, item: HotelDraft, adults: 1 | 2) => {
+    const next = { ...item, searchAdults: String(adults) }
+    setDraft((current) => ({
+      ...current,
+      items: current.items.map((existing, row) =>
+        row === index && existing.kind === 'hotel' ? { ...existing, searchAdults: String(adults) } : existing),
+    }))
+    setHotelSearches((current) => ({
+      ...current,
+      [index]: { loading: false, selectingId: null, error: null, query: null, results: [] },
+    }))
+    void searchHotelForItem(index, next)
+  }
+
   const searchHotelForItem = async (index: number, item: HotelDraft, page = 0) => {
     const departureDate = item.searchCheckIn
     const nights = Number(item.nights)
@@ -1775,14 +1789,32 @@ function PackageEditor({
                         </p>
                         <div className="form-field">
                           <span className="field__label">Find a hotel</span>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => void searchHotelForItem(index, item)}
-                            disabled={hotelSearches[index]?.loading || Boolean(hotelSearches[index]?.selectingId)}
-                          >
-                            {hotelSearches[index]?.loading ? 'Searching…' : 'Search hotels'}
-                          </Button>
+                          <div className="admin-actions">
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              onClick={() => void searchHotelForItem(index, item)}
+                              disabled={hotelSearches[index]?.loading || Boolean(hotelSearches[index]?.selectingId)}
+                            >
+                              {hotelSearches[index]?.loading ? 'Searching…' : 'Search hotels'}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              onClick={() => searchHotelOccupancy(index, item, 1)}
+                              disabled={hotelSearches[index]?.loading || Boolean(hotelSearches[index]?.selectingId)}
+                            >
+                              Search for 1 adult
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              onClick={() => searchHotelOccupancy(index, item, 2)}
+                              disabled={hotelSearches[index]?.loading || Boolean(hotelSearches[index]?.selectingId)}
+                            >
+                              Search for 2 adults
+                            </Button>
+                          </div>
                           <span className="field__hint">
                             Search by city, dates and guests to select a hotel.
                           </span>
