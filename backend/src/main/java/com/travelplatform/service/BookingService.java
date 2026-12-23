@@ -67,7 +67,7 @@ public class BookingService {
         validateDates(request);
 
         Long userId = currentUserProvider.currentUserId();
-        // The price comes from the server side, once, so a retry cannot end up with a different one.
+        // Package pricing is finalized under the capacity lock; other quotes are reused on retries.
         Quote quote = bookingPriceResolver.quote(request);
         Long hotelId = resolveHotelId(request);
         Map<String, Object> fareConditions = fareConditionsLookup.forBooking(request);
@@ -77,7 +77,7 @@ public class BookingService {
                 continue;
             }
             try {
-                return bookingMapper.toResponse(save(newBooking(request, hotelId, userId, number, quote, fareConditions)));
+                return bookingMapper.toResponse(save(newBooking(request, hotelId, userId, number, quote, fareConditions), request));
             } catch (DataIntegrityViolationException e) {
                 // Only a number taken in the meantime is worth a retry; any other constraint error is real.
                 if (!bookingRepository.existsByBookingNumber(number)) {
@@ -131,9 +131,9 @@ public class BookingService {
     }
 
     /** A package booking is saved only if its departure still has seats. */
-    private Booking save(Booking booking) {
+    private Booking save(Booking booking, CreateBookingRequest request) {
         return booking.getItemType() == BookingItemType.PACKAGE
-                ? packageCapacityService.saveIfSeatsLeft(booking)
+                ? packageCapacityService.saveIfSeatsLeft(booking, request.getAdultCount(), request.getChildCount())
                 : bookingRepository.save(booking);
     }
 

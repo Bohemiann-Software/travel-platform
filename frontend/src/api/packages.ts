@@ -80,9 +80,12 @@ export interface PackageStartingOption {
   departureDate: string
   capacity: number
   pricePerPerson: number
+  doublePriceTotal?: number | null
+  originalDoublePriceTotal?: number | null
   originalPricePerPerson?: number | null
   remainingCapacity?: number | null
   flight: PackageFlight
+  returnFlight?: PackageFlight | null
 }
 
 export interface PackageResponse {
@@ -93,6 +96,8 @@ export interface PackageResponse {
   coverImageUrl?: string | null
   durationDays: number
   pricePerPerson: number
+  doublePriceTotal?: number | null
+  originalDoublePriceTotal?: number | null
   currency: string
   flightOrigin?: string | null
   /** Two-letter code of the country the first flight starts in, when its airport is known. */
@@ -123,6 +128,7 @@ export interface PackageRequest {
   coverImageUrl?: string | null
   durationDays: number
   pricePerPerson: number
+  doublePriceTotal?: number | null
   currency: string
   flightOrigin?: string | null
   flightDestination?: string | null
@@ -167,11 +173,13 @@ export function getPackageFlights(
   return []
 }
 
-export function withStartingFlight(packageItem: PackageResponse, flight: PackageFlight | null): PackageResponse {
+export function withStartingFlight(packageItem: PackageResponse, flight: PackageFlight | null, returnFlight: PackageFlight | null = null): PackageResponse {
   if (!flight) return packageItem
+  const flights = getPackageFlights(packageItem)
   return {
     ...packageItem,
-    flights: [{ ...flight, displayOrder: -1 }, ...getPackageFlights(packageItem)],
+    flights: [{ ...flight, displayOrder: -1 }, ...flights,
+      ...(returnFlight ? [{ ...returnFlight, displayOrder: Number.MAX_SAFE_INTEGER }] : [])],
   }
 }
 

@@ -1,0 +1,10 @@
+ALTER TABLE package_starting_options ADD COLUMN return_source VARCHAR(30);
+ALTER TABLE package_starting_options ADD COLUMN return_offer_id VARCHAR(255);
+ALTER TABLE package_starting_options ADD COLUMN return_origin VARCHAR(3);
+ALTER TABLE package_starting_options ADD COLUMN return_destination VARCHAR(3);
+ALTER TABLE package_starting_options ADD COLUMN return_airline VARCHAR(120);
+ALTER TABLE package_starting_options ADD COLUMN return_flight_number VARCHAR(255);
+ALTER TABLE package_starting_options ADD COLUMN return_departure_at VARCHAR(40);
+ALTER TABLE package_starting_options ADD COLUMN return_arrival_at VARCHAR(40);
+ALTER TABLE package_starting_options ADD COLUMN return_duration_minutes INTEGER;
+ALTER TABLE package_starting_options ADD COLUMN return_stops INTEGER;

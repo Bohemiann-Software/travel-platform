@@ -91,6 +91,27 @@ class PackageCapacityIntegrationTest {
     }
 
     @Test
+    void packagePricesAdultsAndChildrenOnTheServerAndCountsAllSeats() throws Exception {
+        TravelPackage travelPackage = packageRepository.findById(packageId).orElseThrow();
+        travelPackage.setDoublePriceTotal(new BigDecimal("801.01"));
+        packageRepository.saveAndFlush(travelPackage);
+        String body = """
+                {"itemType":"PACKAGE","packageId":%d,"travelerCount":3,"adultCount":2,"childCount":1,
+                 "serviceStartDate":"%s","serviceEndDate":"%s","totalAmount":1,"currency":"EUR"}
+                """.formatted(packageId, FIRST, FIRST.plusDays(4));
+        mockMvc.perform(post("/api/v1/bookings").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content(body.replace("\"childCount\":1", "\"childCount\":0")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/bookings").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.totalAmount").value(1201.52))
+                .andExpect(jsonPath("$.data.snapshotDetails.adultCount").value(2))
+                .andExpect(jsonPath("$.data.snapshotDetails.childCount").value(1));
+        assertRemaining(FIRST, SEATS - 3);
+    }
+
+    @Test
     @DisplayName("a booking takes seats on its own departure date only")
     void booking_takesSeatsOfItsDateOnly() throws Exception {
         book(FIRST, 8).andExpect(status().isCreated());
@@ -236,15 +257,30 @@ class PackageCapacityIntegrationTest {
                 {"source":"duffel","offerId":"offer-1","origin":"JFK","destination":"IST",
                  "airline":"Airline","flightNumber":"US1","departureAt":"%sT08:00:00"}
                 """.formatted(FIRST);
+        String returnFlight = """
+                {"source":"duffel","offerId":"return-1","origin":"IST","destination":"JFK",
+                 "airline":"Airline","flightNumber":"US2","departureAt":"%sT08:00:00"}
+                """.formatted(FIRST.plusDays(4));
         String body = """
                 {"title":"Starting points","destination":"Istanbul","durationDays":5,
                  "pricePerPerson":800,"currency":"EUR",
                  "departures":[{"departureDate":"%s","capacity":99}],
-                 "startingOptions":[{"departureDate":"%s","capacity":2,"pricePerPerson":900,"flight":%s}]}
-                """.formatted(FIRST, FIRST, flight);
+                 "startingOptions":[{"departureDate":"%s","capacity":2,"pricePerPerson":900,"doublePriceTotal":1500,"flight":%s,"returnFlight":%s}]}
+                """.formatted(FIRST, FIRST, flight, returnFlight);
+        mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace(",\"returnFlight\":" + returnFlight, "")))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace(FIRST.plusDays(4).toString(), FIRST.plusDays(3).toString())))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace("\"destination\":\"JFK\"", "\"destination\":\"SVO\"")))
+                .andExpect(status().isBadRequest());
         String response = mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.startingOptions[0].countryCode").value("US"))
+                .andExpect(jsonPath("$.data.startingOptions[0].returnFlight.destination").value("JFK"))
+                .andExpect(jsonPath("$.data.startingOptions[0].doublePriceTotal").value(1500))
                 .andExpect(jsonPath("$.data.pricePerPerson").value(900))
                 .andExpect(jsonPath("$.data.departures[0].capacity").value(2))
                 .andReturn().getResponse().getContentAsString();
@@ -256,13 +292,16 @@ class PackageCapacityIntegrationTest {
                  "pricePerPerson":950,"currency":"EUR",
                  "departures":[{"departureDate":"%s","capacity":3}],
                  "startingOptions":[{"key":"%s","departureDate":"%s","capacity":3,
-                  "pricePerPerson":950,"flight":%s}]}
-                """.formatted(FIRST, key, FIRST, flight);
+                  "pricePerPerson":950,"doublePriceTotal":1500,"flight":%s,"returnFlight":%s}]}
+                """.formatted(FIRST, key, FIRST, flight, returnFlight);
         mockMvc.perform(put("/api/v1/packages/" + packageId).contentType(MediaType.APPLICATION_JSON).content(update))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.startingOptions[0].key").value(key))
                 .andExpect(jsonPath("$.data.startingOptions[0].pricePerPerson").value(950));
-        bookOption(key, FIRST, 1).andExpect(status().isCreated());
+        bookOption(key, FIRST, 2).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.totalAmount").value(1500))
+                .andExpect(jsonPath("$.data.snapshotDetails.returnRoute").value("IST → JFK"))
+                .andExpect(jsonPath("$.data.snapshotDetails.returnFlightNumbers").value("US2"));
 
         String removeOptions = """
                 {"title":"Updated","destination":"Istanbul","durationDays":5,"pricePerPerson":950,
@@ -273,6 +312,33 @@ class PackageCapacityIntegrationTest {
         mockMvc.perform(put("/api/v1/packages/" + packageId).contentType(MediaType.APPLICATION_JSON)
                         .content(update.replace("offer-1", "other-flight")))
                 .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/v1/packages/" + packageId).contentType(MediaType.APPLICATION_JSON)
+                        .content(update.replace("return-1", "other-return")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "timezone-admin@example.com", roles = "ADMIN")
+    void returnFlightLocalTimeIsNotComparedWithAnotherAirportsTimeZone() throws Exception {
+        userRepository.save(User.builder().email("timezone-admin@example.com").passwordHash("!")
+                .firstName("Admin").lastName("User").build());
+        String body = """
+                {"title":"Starting points","destination":"New York","durationDays":1,
+                 "pricePerPerson":900,"currency":"EUR",
+                 "departures":[{"departureDate":"%s","capacity":2}],
+                 "startingOptions":[{"departureDate":"%s","capacity":2,"pricePerPerson":900,
+                   "flight":{"source":"duffel","offerId":"out","origin":"IST","destination":"JFK",
+                     "departureAt":"%sT23:30:00"},
+                   "returnFlight":{"source":"duffel","offerId":"back","origin":"JFK","destination":"IST",
+                     "departureAt":"%sT20:00:00"}}]}
+                """.formatted(FIRST, FIRST, FIRST, FIRST);
+        mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace("T20:00:00", "T25:00:00")))
+                .andExpect(status().isBadRequest());
+        String response = mockMvc.perform(post("/api/v1/packages").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        savedPackages.add(((Number) JsonPath.read(response, "$.data.id")).longValue());
     }
 
     @Test
@@ -359,11 +425,11 @@ class PackageCapacityIntegrationTest {
         String body = """
                 {
                   "itemType": "PACKAGE", "packageId": %d, "startingOptionKey": "%s",
-                  "travelerCount": %d, "serviceStartDate": "%s", "serviceEndDate": "%s",
+                  "travelerCount": %d, "adultCount": %d, "childCount": %d, "serviceStartDate": "%s", "serviceEndDate": "%s",
                   "totalAmount": 1.00, "currency": "TRY",
                   "snapshotDetails": {"route": "forged"}
                 }
-                """.formatted(packageId, key, travellers, departure, departure.plusDays(4));
+                """.formatted(packageId, key, travellers, Math.min(2, travellers), Math.max(0, travellers - 2), departure, departure.plusDays(4));
         return mockMvc.perform(post("/api/v1/bookings")
                 .header(HttpHeaders.AUTHORIZATION, bearer(userToken))
                 .contentType(MediaType.APPLICATION_JSON).content(body));

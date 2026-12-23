@@ -110,6 +110,24 @@ describe('HomePage', () => {
     expect(screen.getByRole('link', { name: 'Browse packages' })).toHaveAttribute('href', '/packages')
   })
 
+  it('explains unavailable package details without showing the backend error', async () => {
+    const fetchMock = stubHomeApi({ bookings: [booking] })
+    fetchMock.mockImplementation((input) => {
+      const { pathname } = new URL(String(input))
+      if (pathname === '/api/v1/auth/me') return Promise.resolve(response({ id: 8, firstName: 'Ada', roles: ['ROLE_USER'] }))
+      if (pathname === '/api/v1/bookings') return Promise.resolve(response([booking]))
+      if (pathname === '/api/v1/packages/5') return Promise.resolve(new Response(
+        JSON.stringify({ success: false, message: 'Package not found with id: 5' }),
+        { status: 404, headers: { 'Content-Type': 'application/json' } },
+      ))
+      return Promise.resolve(response([]))
+    })
+    renderHome()
+    expect(await screen.findByText('Trip details unavailable')).toBeInTheDocument()
+    expect(screen.queryByText('Package not found with id: 5')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View booking' })).toHaveAttribute('href', '/bookings/40')
+  })
+
   it('lays the booked trip out day by day and shows the plan of the chosen day', async () => {
     const user = userEvent.setup()
     stubHomeApi({ bookings: [booking] })
@@ -126,6 +144,22 @@ describe('HomePage', () => {
     await user.click(within(week).getByRole('button', { name: /^Monday 11 May/ }))
     expect(screen.getByRole('region', { name: /^Plan for Monday 11 May/ })).toHaveTextContent('Tram 28 tour')
     expect(screen.getByRole('link', { name: /View package/ })).toHaveAttribute('href', '/packages/5')
+  })
+
+  it('shows the starting and return flights saved with the booking', async () => {
+    const user = userEvent.setup()
+    stubHomeApi({ bookings: [{
+      ...booking,
+      snapshotDetails: {
+        route: 'JFK → LIS', flightDepartureAt: '2099-05-10T09:00:00',
+        returnRoute: 'LIS → JFK', returnFlightDepartureAt: '2099-05-13T16:00:00',
+      },
+    }] })
+    renderHome()
+    const week = await screen.findByRole('region', { name: 'Your week' })
+    expect(screen.getByRole('region', { name: /^Plan for Sunday 10 May/ })).toHaveTextContent('Flight JFK → LIS')
+    await user.click(within(week).getByRole('button', { name: /^Wednesday 13 May/ }))
+    expect(screen.getByRole('region', { name: /^Plan for Wednesday 13 May/ })).toHaveTextContent('Flight LIS → JFK')
   })
 
   it('moves the week by seven days without limit, also past the end of the trip', async () => {

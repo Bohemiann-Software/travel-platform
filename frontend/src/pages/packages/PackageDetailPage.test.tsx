@@ -214,16 +214,14 @@ describe('PackageDetailPage', () => {
     renderPage()
 
     await user.click(await screen.findByRole('radio', { name: /2030-01-15/ }))
-    const travelerInput = screen.getByRole('spinbutton', { name: 'Travellers' })
-    await user.clear(travelerInput)
-    await user.type(travelerInput, '2')
+    await user.selectOptions(screen.getByLabelText('Adults'), '2')
 
     expect(await screen.findByText('Only 1 seat is left on this departure.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Book this package' })).toBeDisabled()
 
-    await user.clear(travelerInput)
-    await user.type(travelerInput, '0')
-    expect(await screen.findByText('Enter at least one traveller.')).toBeInTheDocument()
+    const children = screen.getByRole('spinbutton', { name: 'Children' })
+    await user.clear(children)
+    expect(await screen.findByText('Choose one or two adults and a valid number of children.')).toBeInTheDocument()
   })
 
   it('creates a package booking for the selected departure and continues to checkout', async () => {
@@ -265,6 +263,8 @@ describe('PackageDetailPage', () => {
       itemType: 'PACKAGE',
       packageId: 12,
       travelerCount: 2,
+      adultCount: 2,
+      childCount: 0,
       serviceStartDate: '2030-01-15',
       serviceEndDate: '2030-01-18',
       totalAmount: 1224,
@@ -273,12 +273,42 @@ describe('PackageDetailPage', () => {
     })
   })
 
+  it('uses the two-adult total to price children and sends the party breakdown', async () => {
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const pathname = new URL(String(input)).pathname
+      if (pathname === '/api/v1/auth/me') return Promise.resolve(jsonResponse({
+        id: 1, email: 'ada@example.com', firstName: 'Ada', lastName: 'Traveller', roles: ['ROLE_USER'],
+      }))
+      if (pathname === '/api/v1/packages/12') return Promise.resolve(jsonResponse(packageItem({ doublePriceTotal: 801.01 })))
+      if (pathname === '/api/v1/reviews') return Promise.resolve(jsonResponse(reviewResponse()))
+      if (pathname === '/api/v1/bookings' && init?.method === 'POST') return Promise.resolve(jsonResponse({ id: 77 }, 201))
+      return Promise.resolve(jsonResponse(null, 404))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderPage('/packages/12?departure=2030-01-15', true)
+    await screen.findByRole('button', { name: 'Book this package' })
+    await user.selectOptions(screen.getByLabelText('Adults'), '2')
+    const children = screen.getByRole('spinbutton', { name: 'Children' })
+    await user.clear(children)
+    await user.type(children, '1')
+    expect(screen.getByText(/1,201\.52/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Book this package' }))
+    await screen.findByText('checkout page')
+    const request = fetchMock.mock.calls.find(([input, init]) =>
+      new URL(String(input)).pathname === '/api/v1/bookings' && init?.method === 'POST')
+    expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({
+      adultCount: 2, childCount: 1, travelerCount: 3, totalAmount: 1201.52,
+    })
+  })
+
   it('only offers matching starting flights and books the chosen flight and price', async () => {
     const item = packageItem({
       flights: [], flightOrigin: null, flightDestination: null, airline: null,
       startingOptions: [
         { key: 'us-key', countryCode: 'US', departureDate: '2030-01-15', capacity: 4, remainingCapacity: 3,
-          pricePerPerson: 900, flight: { origin: 'JFK', destination: 'FCO', airline: 'US Air', flightNumber: 'US1' } },
+          pricePerPerson: 900, flight: { origin: 'JFK', destination: 'FCO', airline: 'US Air', flightNumber: 'US1' },
+          returnFlight: { origin: 'FCO', destination: 'JFK', airline: 'US Air', flightNumber: 'US2' } },
         { key: 'us-second', countryCode: 'US', departureDate: '2030-01-20', capacity: 4, remainingCapacity: 2,
           pricePerPerson: 1200, flight: { origin: 'SFO', destination: 'FCO', airline: 'US Air', flightNumber: 'US2' } },
         { key: 'tr-key', countryCode: 'TR', departureDate: '2030-01-15', capacity: 8, remainingCapacity: 7,
@@ -312,6 +342,7 @@ describe('PackageDetailPage', () => {
     expect(rows[0]).toHaveTextContent('Starting flight JFK → FCO · US Air · US1')
     expect(rows[1]).toHaveTextContent('Hotel del Corso')
     expect(rows[2]).toHaveTextContent('Food walk')
+    expect(rows[rows.length - 1]).toHaveTextContent('Flight FCO → JFK · US Air · US2')
     await user.click(screen.getByRole('radio', { name: /2030-01-20 · SFO to FCO/ }))
     expect(included.getAllByRole('listitem')[0]).toHaveTextContent('Starting flight SFO → FCO · US Air · US2')
     await user.click(screen.getByRole('radio', { name: /2030-01-15 · JFK to FCO/ }))
@@ -367,13 +398,12 @@ describe('PackageDetailPage', () => {
     renderPage()
 
     await user.click(await screen.findByRole('radio', { name: /2030-01-15/ }))
-    await user.clear(screen.getByRole('spinbutton', { name: 'Travellers' }))
-    await user.type(screen.getByRole('spinbutton', { name: 'Travellers' }), '2')
+    await user.selectOptions(screen.getByLabelText('Adults'), '2')
     await user.click(screen.getByRole('button', { name: 'Book this package' }))
 
     const location = await screen.findByTestId('location')
     const next = new URLSearchParams(location.textContent?.split('?')[1]).get('next')
-    expect(next).toBe('/packages/12?departure=2030-01-15&travelers=2')
+    expect(next).toBe('/packages/12?departure=2030-01-15&adults=2&children=0')
   })
 
   it('shows the backend not-found message and a link back to packages', async () => {

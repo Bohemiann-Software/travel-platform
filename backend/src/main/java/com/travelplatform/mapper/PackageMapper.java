@@ -28,6 +28,7 @@ public class PackageMapper {
                 .coverImageUrl(request.getCoverImageUrl())
                 .durationDays(request.getDurationDays())
                 .pricePerPerson(request.getPricePerPerson())
+                .doublePriceTotal(request.getDoublePriceTotal())
                 .currency(request.getCurrency())
                 .flightOrigin(firstFlight == null ? null : firstFlight.getOrigin())
                 .flightDestination(firstFlight == null ? null : firstFlight.getDestination())
@@ -51,6 +52,7 @@ public class PackageMapper {
         travelPackage.setCoverImageUrl(request.getCoverImageUrl());
         travelPackage.setDurationDays(request.getDurationDays());
         travelPackage.setPricePerPerson(request.getPricePerPerson());
+        travelPackage.setDoublePriceTotal(request.getDoublePriceTotal());
         travelPackage.setCurrency(request.getCurrency());
         travelPackage.setFlightOrigin(firstFlight == null ? null : firstFlight.getOrigin());
         travelPackage.setFlightDestination(firstFlight == null ? null : firstFlight.getDestination());
@@ -85,6 +87,10 @@ public class PackageMapper {
                 .coverImageUrl(travelPackage.getCoverImageUrl())
                 .durationDays(travelPackage.getDurationDays())
                 .pricePerPerson(travelPackage.effectivePricePerPerson())
+                .doublePriceTotal(travelPackage.getDoublePriceTotal() == null
+                        ? travelPackage.effectivePricePerPerson().multiply(java.math.BigDecimal.valueOf(2))
+                        : travelPackage.effectivePrice(travelPackage.getDoublePriceTotal()))
+                .originalDoublePriceTotal(travelPackage.getDoublePriceTotal())
                 .originalPricePerPerson(
                         travelPackage.getDiscountPercent() != null && travelPackage.getDiscountPercent() > 0
                                 ? travelPackage.getPricePerPerson() : null)
@@ -120,6 +126,10 @@ public class PackageMapper {
                                         .departureDate(option.getDepartureDate())
                                         .capacity(option.getCapacity())
                                         .pricePerPerson(travelPackage.effectivePrice(option.getPricePerPerson()))
+                                        .doublePriceTotal(option.getDoublePriceTotal() == null
+                                                ? travelPackage.effectivePrice(option.getPricePerPerson()).multiply(java.math.BigDecimal.valueOf(2))
+                                                : travelPackage.effectivePrice(option.getDoublePriceTotal()))
+                                        .originalDoublePriceTotal(option.getDoublePriceTotal())
                                         .originalPricePerPerson(travelPackage.getDiscountPercent() == null
                                                 ? null : option.getPricePerPerson())
                                         .flight(PackageResponse.Flight.builder()
@@ -134,6 +144,7 @@ public class PackageMapper {
                                                 .durationMinutes(option.getDurationMinutes())
                                                 .stops(option.getStops())
                                                 .build())
+                                        .returnFlight(toReturnFlightResponse(option.getReturnFlight()))
                                         .build())
                                 .sorted(java.util.Comparator.comparing(PackageResponse.StartingOption::getDepartureDate)
                                         .thenComparing(PackageResponse.StartingOption::getKey))
@@ -218,6 +229,16 @@ public class PackageMapper {
                                 .sorted(java.util.Comparator.comparing(PackageResponse.Day::getDayNumber))
                                 .toList())
                 .build();
+    }
+
+    private PackageResponse.Flight toReturnFlightResponse(TravelPackage.ReturnFlight flight) {
+        if (flight == null) return null;
+        return PackageResponse.Flight.builder()
+                .source(flight.getSource()).offerId(flight.getOfferId())
+                .origin(flight.getOrigin()).destination(flight.getDestination())
+                .airline(flight.getAirline()).flightNumber(flight.getFlightNumber())
+                .departureAt(flight.getDepartureAt()).arrivalAt(flight.getArrivalAt())
+                .durationMinutes(flight.getDurationMinutes()).stops(flight.getStops()).build();
     }
 
     /** The photo addresses kept one on each line, as a list. */

@@ -50,7 +50,8 @@ it('uses the selected country and airport as the flight origin and sets capacity
   expect(screen.queryByRole('option', { name: /Moscow.*SVO/ })).not.toBeInTheDocument()
   await user.selectOptions(screen.getByLabelText(/Starting airport 1/), 'JFK')
   await user.selectOptions(screen.getByLabelText(/Starting departure date 1/), '2030-01-15')
-  await user.type(screen.getByLabelText(/Price per person 1/), '900')
+  await user.type(screen.getByLabelText(/Single adult total 1/), '900')
+  await user.type(screen.getByLabelText(/Two adults total 1/), '1500')
   await user.type(screen.getByLabelText(/Maximum travelers 1/), '4')
 
   const flights = screen.getByRole('region', { name: 'Flight editor' })
@@ -60,6 +61,7 @@ it('uses the selected country and airport as the flight origin and sets capacity
   await user.click(within(flights).getByRole('button', { name: 'Search starting flights' }))
   const results = await within(flights).findByRole('list', { name: 'Starting flight results 1' })
   expect(results).toHaveTextContent('JFK → IST')
+  expect(results).toHaveTextContent('500 EUR per person')
   const select = within(results).getByRole('button', { name: 'Select starting flight' })
   expect(select).toHaveClass('btn--secondary')
   await user.click(select)

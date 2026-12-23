@@ -13,7 +13,7 @@ export function PackagePrice({ packageItem }: { packageItem: PackageResponse }) 
         </s>
       ) : null}
       {packageItem.startingOptions?.length ? <span>From </span> : null}
-      <PriceTag amount={packageItem.pricePerPerson} currency={packageItem.currency} unit="per person" />
+      <PriceTag amount={packageItem.pricePerPerson} currency={packageItem.currency} unit="for 1 adult" />
     </span>
   )
 }

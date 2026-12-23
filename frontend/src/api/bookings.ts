@@ -17,6 +17,8 @@ export interface FareConditions {
 }
 
 export interface BookingSnapshot {
+  adultCount?: number
+  childCount?: number
   hotelName?: string
   packageTitle?: string
   city?: string
@@ -41,6 +43,13 @@ export interface BookingSnapshot {
   flightNumbers?: string
   flightDepartureAt?: string
   flightArrivalAt?: string
+  returnRoute?: string
+  returnFlightName?: string
+  returnFlightNumbers?: string
+  returnFlightDepartureAt?: string
+  returnFlightArrivalAt?: string
+  returnFlightDurationMinutes?: number
+  returnFlightStops?: number
   originCountryCode?: string
 }
 
@@ -74,6 +83,8 @@ export interface CreateBookingRequest {
   startingOptionKey?: string | null
   externalOfferId?: string | null
   travelerCount: number
+  adultCount?: number
+  childCount?: number
   serviceStartDate: string
   serviceEndDate: string
   totalAmount: number

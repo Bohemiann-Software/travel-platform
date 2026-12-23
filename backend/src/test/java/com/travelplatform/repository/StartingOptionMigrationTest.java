@@ -31,6 +31,22 @@ class StartingOptionMigrationTest {
                      origin, destination, departure_at)
                     VALUES (1, 'key', DATE '2030-01-15', 2, 900, 'duffel', 'offer', 'JFK', 'IST', '2030-01-15T08:00:00')
                     """);
+            ScriptUtils.executeSqlScript(connection,
+                    new ClassPathResource("db/migration/V202612231700__package_starting_return_flights.sql"));
+            try (var rows = statement.executeQuery(
+                    "SELECT offer_id, return_offer_id FROM package_starting_options WHERE option_key = 'key'")) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getString(1)).isEqualTo("offer");
+                assertThat(rows.getString(2)).isNull();
+            }
+            ScriptUtils.executeSqlScript(connection,
+                    new ClassPathResource("db/migration/V202612231800__package_double_prices.sql"));
+            try (var rows = statement.executeQuery(
+                    "SELECT price_per_person, double_price_total FROM package_starting_options WHERE option_key = 'key'")) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getBigDecimal(1)).isEqualByComparingTo("900");
+                assertThat(rows.getBigDecimal(2)).isNull();
+            }
         }
     }
 }
