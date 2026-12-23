@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { isPaymentProfileComplete } from '../api/types'
 import { useAuth } from '../auth/auth-context'
 import { Badge, PageHeader, Skeleton } from '../components'
@@ -18,6 +18,7 @@ export function ProfilePage() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const newAccount = Boolean((useLocation().state as { newAccount?: boolean } | null)?.newAccount)
   const nextPath = safeInternalPath(searchParams.get('next'))
 
   if (!user) {
@@ -41,11 +42,15 @@ export function ProfilePage() {
             <Link className="btn btn--secondary btn--sm" to={nextPath}>
               Back to checkout
             </Link>
+          ) : newAccount ? (
+            <Link className="btn btn--secondary btn--sm" to="/">
+              Skip for now
+            </Link>
           ) : undefined
         }
       />
 
-      <ProfileSections key={user.id}>
+      <ProfileSections key={user.id} onPreferencesSaved={newAccount ? () => navigate('/', { replace: true }) : undefined}>
         <ProfileForm
           user={user}
           showEmail

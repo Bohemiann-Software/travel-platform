@@ -35,7 +35,8 @@ export function RegisterPage() {
     try {
       await register({ ...form, phoneNumber: form.phoneNumber || undefined })
       showToast('Welcome! Your account is ready.', 'success')
-      navigate('/', { replace: true })
+      // the first suggestions need the preferences, so a new traveller is asked for them once and may skip it
+      navigate('/profile?tab=preferences', { replace: true, state: { newAccount: true } })
     } catch (cause) {
       if (cause instanceof ApiError) {
         setFieldErrors(cause.fieldErrors)

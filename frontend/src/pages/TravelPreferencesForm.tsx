@@ -24,7 +24,7 @@ function addCity(cities: string[], input: string) {
   return [...cities, city]
 }
 
-export function TravelPreferencesForm({ initial }: { initial: TravelPreferences }) {
+export function TravelPreferencesForm({ initial, onSaved }: { initial: TravelPreferences; onSaved?: () => void }) {
   const { showToast } = useToast()
   const [draft, setDraft] = useState(initial)
   const [city, setCity] = useState('')
@@ -56,6 +56,7 @@ export function TravelPreferencesForm({ initial }: { initial: TravelPreferences 
       setDraft(saved)
       setCity('')
       showToast('Travel preferences saved.', 'success')
+      onSaved?.()
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : 'Could not save your preferences. Please try again.')
     } finally {
