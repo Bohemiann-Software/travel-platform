@@ -484,6 +484,44 @@ describe('AdminPackageForm', () => {
     expect(nights).toHaveValue(5)
   })
 
+  it('searches New York with the inferred country code and displays hotels', async () => {
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+      const url = new URL(String(input))
+      if (url.pathname !== '/api/v1/hotels/search') throw new Error(`Unexpected request: ${url.pathname}`)
+      const content = url.searchParams.get('countryCode') === 'US' ? [{
+        hotelId: 7, source: 'MOCK', externalId: 'ny-hotel', name: 'New York Hotel', city: 'New York',
+        offer: { totalAmount: 200, nightlyAmount: 100, currency: 'EUR' },
+      }] : []
+      return Promise.resolve(jsonResponse({ content, totalPages: 1, fallbackData: false }))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderForm()
+
+    await user.click(screen.getByRole('button', { name: 'Add hotel' }))
+    await user.type(screen.getByRole('textbox', { name: /Hotel city 1/ }), 'New York')
+    await user.click(screen.getByRole('button', { name: 'Search hotels' }))
+    const results = await screen.findByRole('list', { name: 'Hotel search results 1' })
+    expect(results).toHaveTextContent('New York Hotel')
+    expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('countryCode')).toBe('US')
+    await user.click(within(results).getByRole('button', { name: 'Select hotel' }))
+    expect(screen.getByText(/Selected: New York Hotel/)).toBeInTheDocument()
+  })
+
+  it('shows hotel search validation details without claiming there were no results', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      jsonResponse({ city: 'The provider could not search this city' }, 400, 'Validation failed for one or more fields'),
+    ))
+    const user = userEvent.setup()
+    renderForm()
+
+    await user.click(screen.getByRole('button', { name: 'Add hotel' }))
+    await user.type(screen.getByRole('textbox', { name: /Hotel city 1/ }), 'New York')
+    await user.click(screen.getByRole('button', { name: 'Search hotels' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The provider could not search this city')
+    expect(screen.queryByText('No hotels found for this stay.')).not.toBeInTheDocument()
+  })
+
   it('stores a searched hotel before adding its generated local ID to the package', async () => {
     const newHotel = {
       hotelId: null,
@@ -579,7 +617,7 @@ describe('AdminPackageForm', () => {
     )
     expect(hotelSearchCall).toBeDefined()
     expect(new URL(String(hotelSearchCall?.[0])).searchParams.get('city')).toBe('Rome')
-    expect(new URL(String(hotelSearchCall?.[0])).searchParams.has('countryCode')).toBe(false)
+    expect(new URL(String(hotelSearchCall?.[0])).searchParams.get('countryCode')).toBe('IT')
     const selectionCall = fetchMock.mock.calls.find(([input]) =>
       new URL(String(input)).pathname === '/api/v1/admin/hotels/select',
     )
@@ -589,6 +627,7 @@ describe('AdminPackageForm', () => {
       externalId: 'rome-provider-1',
       search: {
         city: 'Rome',
+        countryCode: 'IT',
         checkIn: '2030-01-15',
         checkOut: '2030-01-17',
         adults: 1,
