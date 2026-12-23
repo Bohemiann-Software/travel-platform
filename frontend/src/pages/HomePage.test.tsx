@@ -1,10 +1,11 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setToken } from '../api/client'
 import { AuthProvider } from '../auth/AuthProvider'
 import { ToastProvider } from '../components'
+import { writeOriginCountry } from '../lib/origin-country'
 import { HomePage } from './HomePage'
 
 function response(data: unknown, status = 200) {
@@ -179,7 +180,7 @@ describe('HomePage', () => {
     expect(within(week).getByRole('button', { name: /^Sunday 10 May/ })).toBeInTheDocument()
   })
 
-  it('shows the suggested packages, or the best rated ones when there are no suggestions', async () => {
+  it('shows the suggested packages', async () => {
     stubHomeApi({
       packages: [lisbon, { ...lisbon, id: 6, title: 'Quiet one', ourRating: { average: 3, count: 2 } }],
       recommendations: [{ id: 6, personalised: true, title: 'Quiet one', destination: 'Lisbon' }],
@@ -192,5 +193,48 @@ describe('HomePage', () => {
       'href',
       '/profile?tab=preferences',
     )
+  })
+
+  it('does not suggest a package the backend left out, because it is sold out or booked', async () => {
+    stubHomeApi({ packages: [lisbon], recommendations: [] })
+    renderHome()
+
+    expect(await screen.findByRole('region', { name: 'All packages' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Popular packages' })).not.toBeInTheDocument()
+  })
+
+  describe('with a start country', () => {
+    const from = (id: number, title: string, originCountryCode: string) => ({ ...lisbon, id, title, originCountryCode })
+    const suggest = (id: number, personalised = true) => ({ id, personalised, title: '', destination: 'Lisbon' })
+
+    beforeEach(() => writeOriginCountry('DE'))
+    afterEach(() => writeOriginCountry(''))
+
+    it('keeps the best suggestions that start there, however far down the list they are', async () => {
+      const elsewhere = [11, 12, 13, 14].map((id) => from(id, `From Rome ${id}`, 'IT'))
+      const fetchMock = stubHomeApi({
+        packages: [...elsewhere, from(6, 'From Berlin', 'DE'), from(7, 'Also from Berlin', 'DE')],
+        recommendations: [...elsewhere.map((item) => suggest(item.id)), suggest(7)],
+      })
+      renderHome()
+
+      const picked = await screen.findByRole('region', { name: 'Picked for you' })
+      expect(within(picked).getAllByRole('link', { name: /From|from/ })).toHaveLength(1)
+      expect(within(picked).getByRole('link', { name: /Also from Berlin/ })).toBeInTheDocument()
+      const asked = fetchMock.mock.calls.map(([url]) => new URL(String(url))).find((url) => url.pathname.endsWith('/recommendations/packages'))
+      expect(asked?.searchParams.get('limit')).toBe('50')
+    })
+
+    it('does not call packages personal when none of the personal suggestions start there', async () => {
+      stubHomeApi({
+        packages: [from(11, 'From Rome', 'IT'), from(6, 'From Berlin', 'DE')],
+        recommendations: [suggest(11), suggest(6, false)],
+      })
+      renderHome()
+
+      const popular = await screen.findByRole('region', { name: 'Popular packages' })
+      expect(within(popular).getByRole('link', { name: /From Berlin/ })).toBeInTheDocument()
+      expect(screen.queryByText('Picked for you')).not.toBeInTheDocument()
+    })
   })
 })

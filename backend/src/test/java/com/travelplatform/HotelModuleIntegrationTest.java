@@ -1,6 +1,8 @@
 package com.travelplatform;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.travelplatform.entity.Hotel;
+import com.travelplatform.repository.HotelRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +32,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * because nothing maps it, an envelope field a page reads and the backend
  * stopped sending.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        // a search writes hotels, so it gets a database that no other test reads
+        properties = "spring.datasource.url=jdbc:h2:mem:hotelmodule;DB_CLOSE_DELAY=-1;MODE=PostgreSQL")
 @ActiveProfiles("test")
 class HotelModuleIntegrationTest {
 
@@ -39,6 +43,9 @@ class HotelModuleIntegrationTest {
 
     @Autowired
     private TestRestTemplate rest;
+
+    @Autowired
+    private HotelRepository hotels;
 
     private String searchUrl(String query) {
         return "/api/v1/hotels/search?city=Istanbul&countryCode=TR"
@@ -77,6 +84,25 @@ class HotelModuleIntegrationTest {
         // the two ratings stay in two fields, whatever the page decides to show
         assertThat(first.has("ourRating")).isTrue();
         assertThat(first.has("providerRating")).isTrue();
+    }
+
+    @Test
+    @DisplayName("the hotels of a search are in the catalog of the recommendations shortly after, each one once")
+    void searchFillsTheCatalog() throws InterruptedException {
+        JsonNode content = null;
+        for (int search = 0; search < 2; search++) {
+            content = get(searchUrl(""), HttpStatus.OK).get("data").get("content");
+        }
+
+        String id = content.get(content.size() - 1).get("externalId").asText();
+        Hotel stored = null;
+        for (long end = System.nanoTime() + 5_000_000_000L; stored == null && System.nanoTime() < end; Thread.sleep(50)) {
+            stored = hotels.findBySourceAndExternalId("MOCK", id).orElse(null);
+        }
+        assertThat(stored).isNotNull();
+        assertThat(stored.getStars()).isNotNull();
+        assertThat(stored.getPriceLevel()).isGreaterThan((short) 1);
+        assertThat(hotels.findAll()).extracting(Hotel::getExternalId).doesNotHaveDuplicates();
     }
 
     @Test

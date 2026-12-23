@@ -22,9 +22,9 @@ import java.util.Set;
 /**
  * Locally stored hotel record.
  *
- * Hotels live in the external provider; a row is written here only when the
- * hotel is first needed locally: on a booking, a review or a package that uses
- * it (ER v1.3, decision 2). It is identified by the provider it came from plus
+ * Hotels live in the external provider. A row is written here when the hotel
+ * is shown on a search page, so the recommendations have hotels to rank, or
+ * when a booking or a package uses it (ER v1.4, section 7). It is identified by the provider it came from plus
  * the provider's own identifier.
  */
 @Getter

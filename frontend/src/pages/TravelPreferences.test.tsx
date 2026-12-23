@@ -34,6 +34,7 @@ function renderProfile(preferences = vi.fn(async (init: RequestInit) =>
       return response({ id: 7, email: 'ada@example.org', firstName: 'Ada', lastName: 'Smith', roles: ['ROLE_USER'] })
     }
     if (pathname === path) return preferences(init)
+    if (pathname === `${path}/cities`) return response(['Paris', 'Rome'])
     return response(null, 404, 'Not found')
   })
   render(
@@ -77,6 +78,19 @@ describe('Travel preferences on the profile', () => {
     expect(screen.getByLabelText('Wi-Fi')).toBeChecked()
     expect(requests).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('link', { name: 'Back to checkout' })).toHaveAttribute('href', '/checkout/7')
+  })
+
+  it('suggests the known cities and says which city is not known', async () => {
+    const user = userEvent.setup()
+    renderProfile(vi.fn(async (init: RequestInit) =>
+      init.method === 'PUT' ? response(null, 400, 'Unknown city: asdf') : response(saved)))
+    await openPreferences(user)
+    const cities = await screen.findByLabelText('Preferred cities')
+    await waitFor(() => expect(document.querySelectorAll('#known-cities option')).toHaveLength(2))
+    expect(cities).toHaveAttribute('list', 'known-cities')
+    await user.type(cities, 'asdf')
+    await user.click(screen.getByRole('button', { name: 'Save preferences' }))
+    expect(await screen.findByText('Unknown city: asdf')).toBeVisible()
   })
 
   it('sends all four fields, trims cities, avoids duplicates and includes an unfinished city on save', async () => {

@@ -302,7 +302,7 @@ Hotels and packages have no style column, so a travel style changes rankings onl
 | **ER diagram** | The entity-relationship description of the database; migrations are the implementation source of truth. |
 | **Flyway migration** | A versioned SQL script that changes the database schema; named `V<yyyyMMddHHmm>__<module>_<description>.sql`. A migration may change until it is merged into `main`; after that it is never edited and a new one is added. |
 | **PostgreSQL** | The relational database; Docker Compose provides a local instance and deployment configures a database separately. |
-| **Uploaded image storage** | Files stored on the backend disk and served under `/uploads/`. The repository's Render configuration does not provide a persistent disk, so files may be lost on redeploy. |
+| **Uploaded image storage** | Pictures stored in the database table `uploaded_pictures` and served under `/uploads/`, so they survive a redeploy. |
 | **Persistent volume** | Storage that keeps the database data when a container is recreated. |
 | **Backup / Restore** | Copying database data and restoring it to a clean database. A scheduled backup and successful restore remain to be verified. |
 | **Docker Compose** | A local development tool for PostgreSQL and Mailpit, with an optional full-stack backend profile. |

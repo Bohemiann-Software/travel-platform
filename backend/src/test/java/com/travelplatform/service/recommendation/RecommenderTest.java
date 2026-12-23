@@ -4,6 +4,8 @@ import com.travelplatform.entity.TravelStyle;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -187,6 +189,39 @@ class RecommenderTest {
         }
 
         @Test
+        @DisplayName("items with nothing in common are filled in by popularity and not marked as personal")
+        void noSimilarityIsFilledWithPopularItems() {
+            UserProfile user = preferences(Set.of("Rome"), null, null, Set.of());
+            List<Recommendation> result = recommender.recommendHotels(user,
+                    List.of(hotel(1, "Oslo", 3, 5), hotel(2, "Paris", 3, 3), hotel(3, "Rome", 3, 3)),
+                    Map.of(2L, 7.0), 10);
+            assertThat(result).extracting(Recommendation::id).containsExactly(3L, 2L, 1L);
+            assertThat(result).extracting(Recommendation::personalised).containsExactly(true, false, false);
+            assertThat(recommender.recommendHotels(user, List.of(hotel(1, "Oslo", 3, 5)), Map.of(), 10))
+                    .noneMatch(Recommendation::personalised);
+        }
+
+        @Test
+        @DisplayName("popularity is read only when there is room left after the personal matches")
+        void popularityIsReadOnlyWhenNeeded() {
+            UserProfile user = preferences(Set.of("Rome"), null, null, Set.of());
+            assertThat(recommender.recommendHotels(user, List.of(hotel(1, "Rome", 3, 3), hotel(2, "Oslo", 3, 3)),
+                    () -> { throw new AssertionError("not needed"); }, 1)).hasSize(1);
+        }
+
+        @ParameterizedTest
+        @CsvSource({"Diyarbakır,Diyarbakir", "Tromso,Tromsø", "'Rome, Italy',Rome", "İSTANBUL,istanbul"})
+        @DisplayName("the same city matches in other spellings and with a country after a comma")
+        void citySpellings(String preferred, String stored) {
+            assertThat(recommender.recommendHotels(preferences(Set.of(preferred), null, null, Set.of()),
+                    List.of(hotel(1, "Oslo", null, null), hotel(2, stored, null, null)), Map.of(), 1))
+                    .singleElement().satisfies(r -> {
+                        assertThat(r.id()).isEqualTo(2L);
+                        assertThat(r.score()).isEqualTo(1);
+                    });
+        }
+
+        @Test
         @DisplayName("travel style RELAX prefers spa and pool hotels")
         void travelStyleHints() {
             UserProfile user = preferences(Set.of(), null, TravelStyle.RELAX, Set.of());
@@ -319,6 +354,16 @@ class RecommenderTest {
                     packages, Map.of(), 10)).isEmpty();
             assertThat(recommender.recommendPackages(preferences(Set.of(), null, null, Set.of()),
                     packages, Map.of(), 10)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("packages with nothing in common follow the matches, most popular first")
+        void noSimilarityIsFilledWithPopularPackages() {
+            List<Recommendation> result = recommender.recommendPackages(preferences(Set.of("Rome"), null, null, Set.of()),
+                    List.of(pkg(1, "Oslo", "800", 1, true), pkg(2, "Paris", "800", 1, true),
+                            pkg(3, "Rome", "800", 1, true)), Map.of(2L, 4.0), 10);
+            assertThat(result).extracting(Recommendation::id).containsExactly(3L, 2L, 1L);
+            assertThat(result).extracting(Recommendation::personalised).containsExactly(true, false, false);
         }
 
         @Test

@@ -4,6 +4,7 @@ import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.entity.BookingStatus;
 import com.travelplatform.entity.Hotel;
+import com.travelplatform.entity.TravelPackage;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -37,23 +38,42 @@ public class RecommendationRepository {
     }
 
     public record PackageRow(long id, String title, String destination, BigDecimal pricePerPerson,
-                             String currency, int durationDays, boolean active, Long hotelId) {}
+                             String currency, int durationDays, boolean active, Long hotelId, Short discountPercent) {
 
-    /** Retain past trips for history, but only offer packages with a future departure, as in D-04. */
+        /** What a traveller pays, as on the package page. */
+        public BigDecimal effectivePricePerPerson() {
+            return TravelPackage.effectivePrice(pricePerPerson, discountPercent);
+        }
+    }
+
+    /**
+     * Retain past trips for history, but only offer packages with a free seat on a future departure. Seats are counted
+     * as in PackageCapacityService: per starting flight when the package has them, otherwise per date.
+     */
     public List<PackageRow> packages(LocalDate today) {
         boolean available = db.sql("""
                 SELECT count(*) FROM information_schema.tables
-                WHERE table_schema = current_schema AND lower(table_name) IN ('packages', 'package_hotels', 'package_departures')
-                """).query(Integer.class).single() == 3;
+                WHERE table_schema = current_schema AND lower(table_name) IN
+                      ('packages', 'package_hotels', 'package_departures', 'package_starting_options')
+                """).query(Integer.class).single() == 4;
         if (!available) {
             return List.of();
         }
         return db.sql("""
                 SELECT p.id, p.title, p.destination, p.price_per_person, p.currency, p.duration_days,
-                       (p.active AND EXISTS (
+                       (p.active AND (EXISTS (
+                           SELECT 1 FROM package_starting_options o
+                           WHERE o.package_id = p.id AND o.departure_date > :today AND o.capacity > (
+                               SELECT COALESCE(SUM(b.traveler_count), 0) FROM bookings b
+                               WHERE b.package_id = p.id AND b.starting_option_key = o.option_key
+                                 AND b.status IN ('PENDING_PAYMENT','CONFIRMED','COMPLETED'))
+                       ) OR (NOT EXISTS (SELECT 1 FROM package_starting_options o WHERE o.package_id = p.id) AND EXISTS (
                            SELECT 1 FROM package_departures d
-                           WHERE d.package_id = p.id AND d.departure_date > :today
-                       )) AS active, ph.hotel_id
+                           WHERE d.package_id = p.id AND d.departure_date > :today AND d.capacity > (
+                               SELECT COALESCE(SUM(b.traveler_count), 0) FROM bookings b
+                               WHERE b.package_id = p.id AND b.service_start_date = d.departure_date
+                                 AND b.status IN ('PENDING_PAYMENT','CONFIRMED','COMPLETED'))
+                       )))) AS active, ph.hotel_id, p.discount_percent
                 FROM packages p LEFT JOIN package_hotels ph ON ph.package_id = p.id
                 """).param("today", today).query(PackageRow.class).list();
     }

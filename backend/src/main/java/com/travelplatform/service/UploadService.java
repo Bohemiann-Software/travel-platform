@@ -1,41 +1,57 @@
 package com.travelplatform.service;
 
+import com.travelplatform.entity.UploadedPicture;
 import com.travelplatform.exception.BadRequestException;
+import com.travelplatform.exception.ResourceNotFoundException;
+import com.travelplatform.repository.UploadedPictureRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.time.Clock;
 import java.util.UUID;
 
 /**
- * Keeps the pictures an admin uploads (hotel and activity photos, slides) in a folder on the server's disk and
- * hands back the address they are served from. The kind of file is read from its first bytes, not from its name,
- * so a script renamed to .jpg is refused. On a host whose disk is wiped at each deploy the folder (UPLOADS_DIR) must
- * point at a persistent disk, or the pictures are gone with the next deploy.
+ * Keeps the uploaded pictures (packages, activities, slides) in the database and hands back the address they are
+ * served from. They are not files, because the server's disk is wiped at each deploy. The kind of picture is read from
+ * its first bytes, not from its name, so a script renamed to .jpg is refused. The database is small and also holds the
+ * bookings, so there is a limit on each picture, on the pictures of one traveller and on all of them together.
  */
 @Service
 public class UploadService {
 
-    /** The address under which the folder is served. */
+    /** The address under which the pictures are served. */
     public static final String URL_PREFIX = "/uploads/";
 
-    private final Path directory;
+    private final UploadedPictureRepository pictures;
+    private final CurrentUserProvider currentUser;
+    private final Clock clock;
     private final long maxBytes;
+    private final long maxPerTraveller;
+    private final long maxTotalBytes;
 
     public UploadService(
-            @Value("${app.uploads.dir:./uploads}") String directory,
-            @Value("${app.uploads.max-bytes:8388608}") long maxBytes) {
-        this.directory = Path.of(directory).toAbsolutePath().normalize();
+            UploadedPictureRepository pictures,
+            CurrentUserProvider currentUser,
+            Clock clock,
+            @Value("${app.uploads.max-bytes}") long maxBytes,
+            @Value("${app.uploads.max-per-traveller}") long maxPerTraveller,
+            @Value("${app.uploads.max-total-bytes}") long maxTotalBytes) {
+        this.pictures = pictures;
+        this.currentUser = currentUser;
+        this.clock = clock;
         this.maxBytes = maxBytes;
+        this.maxPerTraveller = maxPerTraveller;
+        this.maxTotalBytes = maxTotalBytes;
     }
 
-    public Path directory() {
-        return directory;
+    /** Stores a traveller's picture, if they have not reached their limit. */
+    public String storeForTraveller(MultipartFile file) {
+        if (pictures.countByOwnerId(currentUser.currentUserId()) >= maxPerTraveller) {
+            throw new BadRequestException("You can upload " + maxPerTraveller + " pictures at most");
+        }
+        return store(file);
     }
 
     /** Stores a picture and returns its address, such as /uploads/6f2c….jpg. */
@@ -46,24 +62,29 @@ public class UploadService {
         if (file.getSize() > maxBytes) {
             throw new BadRequestException("The picture is too big: " + (maxBytes / 1024 / 1024) + " MB at most");
         }
+        byte[] data;
         try {
-            byte[] head;
-            try (InputStream in = file.getInputStream()) {
-                head = in.readNBytes(16);
-            }
-            String extension = extensionOf(head);
-            if (extension == null) {
-                throw new BadRequestException("Only JPEG, PNG, WebP and GIF pictures can be uploaded");
-            }
-            Files.createDirectories(directory);
-            String name = UUID.randomUUID() + "." + extension;
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, directory.resolve(name), StandardCopyOption.REPLACE_EXISTING);
-            }
-            return URL_PREFIX + name;
+            data = file.getBytes();
         } catch (IOException ex) {
-            throw new IllegalStateException("The picture could not be saved", ex);
+            throw new IllegalStateException("The picture could not be read", ex);
         }
+        String extension = extensionOf(data);
+        if (extension == null) {
+            throw new BadRequestException("Only JPEG, PNG, WebP and GIF pictures can be uploaded");
+        }
+        if (pictures.totalBytes() + data.length > maxTotalBytes) {
+            throw new BadRequestException("There is no room for more pictures right now");
+        }
+        String name = UUID.randomUUID() + "." + extension;
+        String contentType = "image/" + (extension.equals("jpg") ? "jpeg" : extension);
+        pictures.save(new UploadedPicture(
+                name, contentType, data, data.length, currentUser.currentUserId(), clock.instant()));
+        return URL_PREFIX + name;
+    }
+
+    public UploadedPicture load(String name) {
+        return pictures.findById(name)
+                .orElseThrow(() -> new ResourceNotFoundException("Picture not found: " + name));
     }
 
     /** jpg, png, webp or gif by the first bytes of the file; null for anything else. */

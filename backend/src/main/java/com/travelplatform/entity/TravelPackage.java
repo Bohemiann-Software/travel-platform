@@ -123,6 +123,11 @@ public class TravelPackage {
     }
 
     public BigDecimal effectivePrice(BigDecimal price) {
+        return effectivePrice(price, discountPercent);
+    }
+
+    /** The one discount rule, also for readers that do not load the entity. */
+    public static BigDecimal effectivePrice(BigDecimal price, Short discountPercent) {
         if (discountPercent == null || discountPercent <= 0) {
             return price;
         }

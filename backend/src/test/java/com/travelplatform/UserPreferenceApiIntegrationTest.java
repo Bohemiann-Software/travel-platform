@@ -2,6 +2,7 @@ package com.travelplatform;
 
 import com.travelplatform.config.JwtUtils;
 import com.travelplatform.entity.Amenity;
+import com.travelplatform.entity.Hotel;
 import com.travelplatform.entity.User;
 import com.travelplatform.repository.AmenityRepository;
 import com.travelplatform.repository.UserRepository;
@@ -22,7 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -115,6 +118,20 @@ class UserPreferenceApiIntegrationTest {
     }
 
     @Test
+    void citiesOfAirportsHotelsAndPackagesAreKnownHoweverTheyAreWritten() throws Exception {
+        String goreme = "{\"preferredCities\":[\"goreme\",\"IZMIR\",\"rome, italy\"]}";
+        save(goreme).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", startsWith("Unknown city: goreme.")));
+
+        entityManager.persist(Hotel.builder().source("LOCAL").externalId("known-city").name("Cave Inn")
+                .city("Göreme").country("TR").build());
+        save(goreme).andExpect(status().isOk());
+        mvc.perform(get(PATH + "/cities").header("Authorization", token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasItems("Göreme", "İzmir", "Rome")));
+        mvc.perform(get(PATH + "/cities")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void replacingPreferencesCanRemoveIndividualChoicesOrClearAll() throws Exception {
         save(FULL).andExpect(status().isOk());
         save("""
@@ -145,7 +162,7 @@ class UserPreferenceApiIntegrationTest {
     @ValueSource(strings = {
             "{\"budgetLevel\":0}", "{\"budgetLevel\":6}", "{\"budgetLevel\":2.5}",
             "{\"travelStyle\":\"UNKNOWN\"}", "{\"travelStyle\":1}",
-            "{\"preferredCities\":[\"   \"]}", "{\"preferredCities\":[null]}",
+            "{\"preferredCities\":[\"Rome\",\"asdf\"]}", "{\"preferredCities\":[\"   \"]}", "{\"preferredCities\":[null]}",
             "{\"preferredAmenities\":[\"UNKNOWN\",\"WIFI\"]}", "{\"preferredAmenities\":[null]}"
     })
     void invalidReplacementPreservesExistingPreferences(String badInput) throws Exception {

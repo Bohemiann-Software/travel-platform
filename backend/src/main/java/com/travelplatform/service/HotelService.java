@@ -9,13 +9,11 @@ import com.travelplatform.dto.response.HotelOfferResponse;
 import com.travelplatform.dto.response.HotelSearchResponse;
 import com.travelplatform.dto.response.HotelSummaryResponse;
 import com.travelplatform.dto.response.RatingResponse;
-import com.travelplatform.entity.Amenity;
 import com.travelplatform.entity.Hotel;
 import com.travelplatform.entity.ReviewStatus;
 import com.travelplatform.exception.BadRequestException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.mapper.HotelMapper;
-import com.travelplatform.repository.AmenityRepository;
 import com.travelplatform.repository.HotelRepository;
 import com.travelplatform.repository.ReviewRepository;
 import com.travelplatform.service.gateway.HotelProvider;
@@ -35,8 +33,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -70,7 +66,8 @@ public class HotelService {
     private final HotelProvider provider;
     private final MockHotelProvider fallbackProvider;
     private final HotelRepository hotelRepository;
-    private final AmenityRepository amenityRepository;
+    private final HotelCatalogService catalog;
+    private final SearchedHotelRecorder searchedHotels;
     private final ReviewRepository reviewRepository;
     private final HotelMapper hotelMapper;
     private final HotelPriceLevelCalculator priceLevelCalculator;
@@ -88,12 +85,13 @@ public class HotelService {
     public HotelService(HotelProvider provider,
                         MockHotelProvider fallbackProvider,
                         HotelRepository hotelRepository,
-                        AmenityRepository amenityRepository,
+                        HotelCatalogService catalog,
+                        SearchedHotelRecorder searchedHotels,
                         ReviewRepository reviewRepository,
                         HotelMapper hotelMapper,
                         HotelPriceLevelCalculator priceLevelCalculator,
                         HotelProperties properties) {
-        this(provider, fallbackProvider, hotelRepository, amenityRepository, reviewRepository, hotelMapper,
+        this(provider, fallbackProvider, hotelRepository, catalog, searchedHotels, reviewRepository, hotelMapper,
                 priceLevelCalculator, properties, Clock.systemUTC());
     }
 
@@ -101,7 +99,8 @@ public class HotelService {
     HotelService(HotelProvider provider,
                  MockHotelProvider fallbackProvider,
                  HotelRepository hotelRepository,
-                 AmenityRepository amenityRepository,
+                 HotelCatalogService catalog,
+                 SearchedHotelRecorder searchedHotels,
                  ReviewRepository reviewRepository,
                  HotelMapper hotelMapper,
                  HotelPriceLevelCalculator priceLevelCalculator,
@@ -110,7 +109,8 @@ public class HotelService {
         this.provider = provider;
         this.fallbackProvider = fallbackProvider;
         this.hotelRepository = hotelRepository;
-        this.amenityRepository = amenityRepository;
+        this.catalog = catalog;
+        this.searchedHotels = searchedHotels;
         this.reviewRepository = reviewRepository;
         this.hotelMapper = hotelMapper;
         this.priceLevelCalculator = priceLevelCalculator;
@@ -178,6 +178,16 @@ public class HotelService {
                     ratings.get(offer.externalId()),
                     amenities.getOrDefault(offer.externalId(), Set.of()),
                     nights));
+        }
+
+        // seeded hotels that stand in for a provider that is down do not belong in the catalog
+        if (!result.fallbackData()) {
+            Map<String, Short> catalogLevels = comparedPriceLevels(result.offers(), nights);
+            searchedHotels.record(pageOffers.stream()
+                    .map(offer -> new HotelCatalogService.Entry(offer,
+                            amenities.getOrDefault(offer.externalId(), Set.of()),
+                            catalogLevels.get(offer.externalId())))
+                    .toList());
         }
 
         return HotelSearchResponse.builder()
@@ -280,71 +290,85 @@ public class HotelService {
         }
 
         HotelSearchQuery query = toQuery(request);
-        HotelOffer offer = offersFor(query).offers().stream()
+        List<HotelOffer> offers = offersFor(query).offers();
+        HotelOffer offer = offers.stream()
                 .filter(candidate -> candidate.source().equalsIgnoreCase(source.trim())
                         && candidate.externalId().equals(externalId.trim()))
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "The selected hotel is no longer available for these dates"));
-        Short priceLevel = priceLevels(List.of(offer), query.nights()).get(offer.externalId());
+        Short priceLevel = comparedPriceLevels(offers, query.nights()).get(offer.externalId());
         Hotel hotel = ensureStored(offer, priceLevel);
         return hotelMapper.toSummaryResponse(hotel, ratingFor(hotel));
     }
 
     /**
-     * Writes the hotel record if it is not stored yet and returns it.
+     * Writes the hotel record if it is not stored yet, completes it if it is, and returns it. The booking and the
+     * package module need {@code hotels.id}.
      *
-     * A hotel exists locally only once it is really needed: on a booking, a
-     * review or a package that uses it (ER v1.3, decision 2). This is the entry
-     * point for those modules — the booking API needs {@code hotels.id} for a
-     * {@code HOTEL} booking.
+     * @param priceLevel level compared with other hotels, or null when there was nothing to compare with
      */
     @Transactional
     public Hotel ensureStored(HotelOffer offer, Short priceLevel) {
         Objects.requireNonNull(offer, "offer");
-        return hotelRepository.findBySourceAndExternalId(offer.source(), offer.externalId())
-                .orElseGet(() -> {
-                    Set<String> codes = offer.amenityCodes() == null || offer.amenityCodes().isEmpty()
-                            ? amenitiesFor(List.of(offer)).getOrDefault(offer.externalId(), Set.of())
-                            : offer.amenityCodes();
-                    return hotelRepository.save(Hotel.builder()
-                            .source(offer.source())
-                            .externalId(offer.externalId())
-                            .name(offer.name())
-                            .city(offer.city() == null ? "" : offer.city())
-                            .country(offer.country() == null ? "" : offer.country())
-                            .address(offer.address())
-                            .stars(offer.stars())
-                            .priceLevel(priceLevel)
-                            .mainPhotoUrl(offer.mainPhotoUrl())
-                            .thumbnailUrl(offer.thumbnailUrl())
-                            .amenities(resolveAmenities(codes))
-                            .build());
-                });
+        Set<String> codes = amenitiesFor(List.of(offer)).getOrDefault(offer.externalId(), Set.of());
+        return catalog.store(new HotelCatalogService.Entry(offer, codes, priceLevel));
     }
 
     /**
-     * Writes the hotel record if it is not stored yet and returns it, from the
-     * few facts a booking keeps about the hotel it was made for.
+     * The hotel record for a booking, which only carries what the traveller saw: source, provider id, name and city.
      *
-     * The booking does not carry the provider offer, only what the traveller saw
-     * (source, provider id, name, city), which is all the local record needs for
-     * reviews and for "my bookings". Country, stars and photos are left empty and
-     * stay with the provider.
+     * Stars, amenities and price level are what the recommendations compare, so they are read from the search the
+     * traveller came from or else from the provider. When neither knows the hotel, it is stored with its name and
+     * city alone: a booking never waits for a complete record.
+     *
+     * Not @Transactional on purpose: the provider may be slow, and no database connection should wait for it.
+     *
+     * @param stay dates, guests, rooms and currency of the booking, with the city the traveller saw
      */
-    @Transactional
-    public Hotel ensureStored(String source, String externalId, String name, String city) {
+    public Hotel ensureStoredForBooking(String source, String externalId, String name, HotelSearchQuery stay) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(externalId, "externalId");
         Objects.requireNonNull(name, "name");
-        return hotelRepository.findBySourceAndExternalId(source, externalId)
-                .orElseGet(() -> hotelRepository.save(Hotel.builder()
-                        .source(source)
-                        .externalId(externalId)
-                        .name(name)
-                        .city(city == null ? "" : city)
-                        .country("")
-                        .build()));
+        Optional<Hotel> stored = hotelRepository.findWithAmenitiesBySourceAndExternalId(source, externalId);
+        if (stored.isPresent() && stored.get().getStars() != null && !stored.get().getAmenities().isEmpty()) {
+            return stored.get();
+        }
+
+        HotelOffer seen = new HotelOffer(source, externalId, name, stay.city(), null, null, null, null, null,
+                null, null, Set.of(), null);
+        Optional<CachedMatch> searched = cachedOfferFor(source, externalId, stay);
+        Optional<HotelOffer> offer = searched.map(CachedMatch::offer)
+                .or(() -> bookedOffer(source, externalId, stay));
+        if (offer.isPresent()) {
+            Short level = searched.map(match -> comparedPriceLevels(match.searched(), stay.nights())
+                    .get(match.offer().externalId())).orElse(null);
+            return ensureStored(withSeenTexts(offer.get(), seen), level);
+        }
+        return stored.orElseGet(() -> catalog.store(new HotelCatalogService.Entry(seen, Set.of(), null)));
+    }
+
+    /** The hotel at the provider it was booked from. Any failure only costs the details, never the booking. */
+    private Optional<HotelOffer> bookedOffer(String source, String externalId, HotelSearchQuery stay) {
+        try {
+            return provider.findRoomOffers(externalId, stay).stream()
+                    .filter(candidate -> source.equalsIgnoreCase(candidate.source()))
+                    .findFirst();
+        } catch (RuntimeException e) {
+            log.warn("The details of hotel {}:{} could not be read for a booking: {}",
+                    source, externalId, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /** The provider's facts, under the identity of the booking and with its name and city where those are missing. */
+    private static HotelOffer withSeenTexts(HotelOffer offer, HotelOffer seen) {
+        return new HotelOffer(seen.source(), seen.externalId(),
+                offer.name() == null || offer.name().isBlank() ? seen.name() : offer.name(),
+                offer.city() == null || offer.city().isBlank() ? seen.city() : offer.city(),
+                offer.country(), offer.address(), offer.stars(), offer.providerRating(), offer.providerReviewCount(),
+                offer.mainPhotoUrl(), offer.thumbnailUrl(), offer.amenityCodes(), offer.room(),
+                offer.latitude(), offer.longitude());
     }
 
     // ------------------------------------------------------------------ internals
@@ -419,7 +443,7 @@ public class HotelService {
                 if (offer.externalId() != null
                         && offer.externalId().equalsIgnoreCase(externalId)
                         && (source == null || source.isBlank() || offer.source().equalsIgnoreCase(source))) {
-                    return Optional.of(new CachedMatch(offer, cached.fallbackData()));
+                    return Optional.of(new CachedMatch(offer, cached.offers(), cached.fallbackData()));
                 }
             }
         }
@@ -530,6 +554,18 @@ public class HotelService {
         return byExternalId;
     }
 
+    /**
+     * Price levels to keep in the catalog. A level says how expensive a hotel is compared with the others of its
+     * city, so it is taken from the whole search, without the traveller's filters, and a hotel that is the only one
+     * with a price gets none: compared with itself it would always be the cheapest.
+     */
+    private Map<String, Short> comparedPriceLevels(List<HotelOffer> offers, long nights) {
+        long priced = offers.stream()
+                .filter(offer -> offer.room() != null && offer.room().nightlyAmount(nights) != null)
+                .count();
+        return priced < 2 ? Map.of() : priceLevels(offers, nights);
+    }
+
     private Map<String, Hotel> storedHotels(List<HotelOffer> offers) {
         Map<String, Hotel> stored = new HashMap<>();
         for (HotelOffer offer : offers) {
@@ -571,19 +607,6 @@ public class HotelService {
 
     private static RatingResponse noRating() {
         return RatingResponse.builder().average(null).count(0).build();
-    }
-
-    private Set<Amenity> resolveAmenities(Set<String> codes) {
-        if (codes == null || codes.isEmpty()) {
-            return new HashSet<>();
-        }
-        List<String> normalized = codes.stream()
-                .filter(Objects::nonNull)
-                .map(code -> code.trim().toUpperCase(Locale.ROOT))
-                .distinct()
-                .toList();
-        // codes with no match in the seeded reference list are ignored (ER v1.3)
-        return new LinkedHashSet<>(amenityRepository.findByCodeIn(normalized));
     }
 
     private Comparator<HotelOffer> comparator(HotelSortOption sort,
@@ -655,6 +678,6 @@ public class HotelService {
                                 Instant expiresAt, boolean fallbackData) {
     }
 
-    private record CachedMatch(HotelOffer offer, boolean fallbackData) {
+    private record CachedMatch(HotelOffer offer, List<HotelOffer> searched, boolean fallbackData) {
     }
 }

@@ -31,18 +31,17 @@ public class AdminUploadController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Upload a picture; the answer holds the address it is served from")
     public ResponseEntity<ApiResponse<Map<String, String>>> upload(@RequestParam("file") MultipartFile file) {
-        return stored(file);
+        return stored(uploadService.store(file));
     }
 
     /** A signed-in traveller's pictures, for the activities of their own package. */
     @PostMapping(value = "/uploads", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Upload a picture as a signed-in user")
     public ResponseEntity<ApiResponse<Map<String, String>>> uploadAsUser(@RequestParam("file") MultipartFile file) {
-        return stored(file);
+        return stored(uploadService.storeForTraveller(file));
     }
 
-    private ResponseEntity<ApiResponse<Map<String, String>>> stored(MultipartFile file) {
-        String url = uploadService.store(file);
+    private ResponseEntity<ApiResponse<Map<String, String>>> stored(String url) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(Map.of("url", url)));
     }
 }

@@ -1,6 +1,7 @@
 package com.travelplatform.service.recommendation;
 
 import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -25,9 +26,10 @@ import java.util.regex.Pattern;
  * with only one of the two uses it alone. Price, stars and trip length are learned only from bookings of the same
  * kind (hotels for hotels, packages for packages); city and amenities from both.
  *
- * <p>Already booked items and inactive packages are never recommended. Equal scores are ordered by id. A user whose
- * vector is empty (no usable preferences, no bookings) gets the cold-start fallback: most popular first, then (for
- * hotels) most stars, then id.
+ * <p>Already booked items and inactive packages are never recommended. Equal scores are ordered by id. Items that
+ * have nothing in common with the user are not personal: when there are fewer matches than the limit, the rest is
+ * filled with the popular order (most popular first, then for hotels most stars, then id), marked as not
+ * personalised. A user whose vector is empty (no usable preferences, no bookings) gets that order alone.
  */
 public final class Recommender {
 
@@ -78,16 +80,8 @@ public final class Recommender {
         user.bookedPackages().forEach(p -> addToHistory(history, sharedBlocks(p.destination(), p.amenityCodes())));
         Map<String, Double> userVector = userVector(user, history);
 
-        if (userVector.isEmpty()) {
-            Map<Long, Double> popularity = fallback.get();
-            Comparator<HotelFeatures> order = Comparator
-                    .comparingDouble((HotelFeatures h) -> popularity.getOrDefault(h.id(), 0.0)).reversed()
-                    .thenComparing(HotelFeatures::stars, Comparator.nullsLast(Comparator.reverseOrder()))
-                    .thenComparingLong(HotelFeatures::id);
-            return open.stream().sorted(order).limit(limit)
-                    .map(h -> new Recommendation(h.id(), popularity.getOrDefault(h.id(), 0.0), false)).toList();
-        }
-        return rank(open, HotelFeatures::id, h -> itemVector(hotelBlocks(h)), userVector, limit);
+        return rank(open, HotelFeatures::id, h -> itemVector(hotelBlocks(h)), userVector, limit, fallback,
+                Comparator.comparing(HotelFeatures::stars, Comparator.nullsLast(Comparator.reverseOrder())));
     }
 
     public List<Recommendation> recommendPackages(UserProfile user, List<PackageFeatures> candidates,
@@ -113,26 +107,36 @@ public final class Recommender {
         user.bookedHotels().forEach(h -> addToHistory(history, sharedBlocks(h.city(), h.amenityCodes())));
         Map<String, Double> userVector = userVector(user, history);
 
-        if (userVector.isEmpty()) {
-            Map<Long, Double> popularity = fallback.get();
-            Comparator<PackageFeatures> order = Comparator
-                    .comparingDouble((PackageFeatures p) -> popularity.getOrDefault(p.id(), 0.0)).reversed()
-                    .thenComparingLong(PackageFeatures::id);
-            return open.stream().sorted(order).limit(limit)
-                    .map(p -> new Recommendation(p.id(), popularity.getOrDefault(p.id(), 0.0), false)).toList();
-        }
-        return rank(open, PackageFeatures::id, p -> itemVector(packageBlocks(p, levels)), userVector, limit);
+        return rank(open, PackageFeatures::id, p -> itemVector(packageBlocks(p, levels)), userVector, limit, fallback,
+                (a, b) -> 0);
     }
 
     private static <T> List<Recommendation> rank(List<T> items, Function<T, Long> id,
                                                  Function<T, Map<String, Double>> vector,
-                                                 Map<String, Double> userVector, int limit) {
+                                                 Map<String, Double> userVector, int limit,
+                                                 Supplier<Map<Long, Double>> fallback, Comparator<T> equallyPopular) {
         var similarity = Vectors.cosineTo(userVector);
-        return items.stream()
+        List<Recommendation> result = new ArrayList<>(items.stream()
                 .map(item -> new Recommendation(id.apply(item), round(similarity.applyAsDouble(vector.apply(item))), true))
+                .filter(match -> match.score() > 0)
                 .sorted(Comparator.comparingDouble(Recommendation::score).reversed().thenComparingLong(Recommendation::id))
                 .limit(limit)
-                .toList();
+                .toList());
+        if (result.size() == limit || result.size() == items.size()) {
+            return List.copyOf(result);
+        }
+
+        Set<Long> matched = ids(result, Recommendation::id);
+        Map<Long, Double> popularity = fallback.get();
+        Comparator<T> order = Comparator.comparingDouble((T item) -> popularity.getOrDefault(id.apply(item), 0.0))
+                .reversed().thenComparing(equallyPopular).thenComparing(id);
+        items.stream()
+                .filter(item -> !matched.contains(id.apply(item)))
+                .sorted(order)
+                .limit(limit - result.size())
+                .map(item -> new Recommendation(id.apply(item), popularity.getOrDefault(id.apply(item), 0.0), false))
+                .forEach(result::add);
+        return List.copyOf(result);
     }
 
     /** Six decimals, so that floating-point noise cannot break a tie between equal items. */
@@ -246,13 +250,18 @@ public final class Recommender {
         return days <= 3 ? "SHORT" : days <= 7 ? "MEDIUM" : "LONG";
     }
 
-    /** "  İstanbul " and "istanbul" give the same key: trimmed, accents removed, lower case. */
-    private static String cityKey(String city) {
+    /**
+     * "  İstanbul " and "istanbul" give the same key: accents removed, lower case. The letters ı and ø have no accent
+     * to remove and are replaced. A country after a comma does not count: "Rome, Italy" is "Rome".
+     */
+    public static String cityKey(String city) {
         if (city == null || city.isBlank()) {
             return null;
         }
-        String plain = MARKS.matcher(Normalizer.normalize(city.strip(), Normalizer.Form.NFD)).replaceAll("");
-        return plain.isBlank() ? null : "city:" + plain.toLowerCase(Locale.ROOT);
+        String name = city.split(",", 2)[0].strip();
+        String plain = MARKS.matcher(Normalizer.normalize(name, Normalizer.Form.NFD)).replaceAll("")
+                .toLowerCase(Locale.ROOT).replace('ı', 'i').replace('ø', 'o');
+        return plain.isBlank() ? null : "city:" + plain;
     }
 
     private static String amenityKey(String code) {
