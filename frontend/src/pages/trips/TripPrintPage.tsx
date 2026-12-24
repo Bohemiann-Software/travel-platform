@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { Button, EmptyState, ErrorMessage, PageHeader, Skeleton } from '../../components'
+import { BrandMark, Button, EmptyState, ErrorMessage, PageHeader, Skeleton } from '../../components'
 import type { ItineraryItemResponse, TripResponse } from '../../api/trips'
 import { getTrip } from '../../api/trips'
 import { useAsync } from '../../hooks/useAsync'
@@ -76,6 +76,10 @@ export function TripPrintPage() {
 
   return (
     <main className="trip-print">
+      <p className="trip-print__brand">
+        <BrandMark className="trip-print__mark" />
+        Shahrud
+      </p>
       <header className="trip-print__header">
         <div>
           <h1>{trip.title}</h1>

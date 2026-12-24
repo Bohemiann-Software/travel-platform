@@ -1,5 +1,6 @@
 package com.travelplatform;
 
+import com.travelplatform.service.pricing.BookingPriceResolver;
 import com.jayway.jsonpath.JsonPath;
 import com.travelplatform.config.JwtUtils;
 import com.travelplatform.entity.Payment;
@@ -59,6 +60,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class RefundApiIntegrationTest {
 
+    // the offers here are made up, so no provider could price them
+    @MockBean
+    private BookingPriceResolver bookingPriceResolver;
+
     @Autowired
     private MockMvc mockMvc;
     @Autowired
@@ -82,6 +87,7 @@ class RefundApiIntegrationTest {
 
     @BeforeEach
     void signIn() {
+        TrustedPrices.stub(bookingPriceResolver);
         token = tokenForNewUser();
     }
 
@@ -156,6 +162,51 @@ class RefundApiIntegrationTest {
         mockMvc.perform(as(token, get("/api/v1/bookings/" + bookingId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value(expected));
+    }
+
+    private void asAdmin(long bookingId, String action, int expectedStatus) throws Exception {
+        mockMvc.perform(as(adminToken(), post("/api/v1/admin/bookings/" + bookingId + "/" + action)))
+                .andExpect(status().is(expectedStatus));
+    }
+
+    @Test
+    @DisplayName("an admin cancels a paid booking the traveler no longer can, and the whole price goes back")
+    void adminCancel_refundsInFull() throws Exception {
+        long bookingId = createHotel("{\"refundable\":false}");
+        long paymentId = pay(bookingId);
+        cancel(token, bookingId, 409);
+
+        asAdmin(bookingId, "cancel", 204);
+
+        assertBookingStatus(bookingId, "CANCELLED");
+        assertThat(payment(paymentId).getStatus()).isEqualTo(PaymentStatus.REFUNDED);
+        assertThat(payment(paymentId).getRefundAmount()).isEqualByComparingTo("900.00");
+        asAdmin(bookingId, "cancel", 409);
+    }
+
+    @Test
+    @DisplayName("an admin cancels an unpaid booking, and there is nothing to refund")
+    void adminCancel_unpaid() throws Exception {
+        long bookingId = createFlight(10);
+
+        asAdmin(bookingId, "cancel", 204);
+
+        assertBookingStatus(bookingId, "CANCELLED");
+        assertThat(paymentRepository.findByBookingId(bookingId)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("an admin can complete a confirmed booking only")
+    void adminComplete_onlyConfirmed() throws Exception {
+        long bookingId = createFlight(10);
+        asAdmin(bookingId, "complete", 409);
+        assertBookingStatus(bookingId, "PENDING_PAYMENT");
+        pay(bookingId);
+
+        asAdmin(bookingId, "complete", 204);
+
+        assertBookingStatus(bookingId, "COMPLETED");
+        asAdmin(bookingId, "cancel", 409);
     }
 
     @Test

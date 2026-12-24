@@ -13,7 +13,7 @@ class AdminRefundRetryTest {
     @Test
     void missingGatewayCannotReportASuccessfulRetry() {
         var beans = new StaticListableBeanFactory();
-        var controller = new AdminController(null, beans.getBeanProvider(AdminRefundRetry.class));
+        var controller = new AdminController(null, beans.getBeanProvider(AdminRefundRetry.class), null, null);
         assertThat(controller.retry(7).getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
     }
 
@@ -22,7 +22,7 @@ class AdminRefundRetryTest {
         var beans = new StaticListableBeanFactory();
         var retry = mock(AdminRefundRetry.class);
         beans.addBean("paymentRetry", retry);
-        var controller = new AdminController(null, beans.getBeanProvider(AdminRefundRetry.class));
+        var controller = new AdminController(null, beans.getBeanProvider(AdminRefundRetry.class), null, null);
         assertThat(controller.retry(7).getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
         verify(retry).retry(7);
     }

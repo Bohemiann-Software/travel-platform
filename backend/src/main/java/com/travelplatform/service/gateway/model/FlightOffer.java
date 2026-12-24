@@ -20,5 +20,13 @@ public record FlightOffer(
         String currency,
         Instant expiresAt,
         List<FlightSlice> slices,
-        FlightConditions conditions) {
+        FlightConditions conditions,
+        /** How many travellers the price is for; null when the source does not say. */
+        Integer passengerCount) {
+
+    /** The same offer from a source whose prices are not for a certain number of travellers. */
+    public FlightOffer withoutPassengerCount() {
+        return new FlightOffer(offerId, provider, airlineName, airlineCode, totalAmount, baseAmount, taxAmount,
+                currency, expiresAt, slices, conditions, null);
+    }
 }

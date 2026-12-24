@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { GeoJSONSource, Map as MlMap, Marker as MlMarker } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { greatCircle, type LatLon } from '../../lib/geo'
@@ -69,6 +69,7 @@ export function RouteMap({
   const onLegRef = useRef(onLegClick)
   const onMapClickRef = useRef(onMapClick)
   const picking = Boolean(onMapClick)
+  const [expanded, setExpanded] = useState(false)
   useEffect(() => {
     onSelectRef.current = onSelect
     onLegRef.current = onLegClick
@@ -246,7 +247,40 @@ export function RouteMap({
     }
   }, [selectedId, signature])
 
-  return <div ref={box} className="route-map" role="img" aria-label={description} style={{ height }} />
+  // the big view: Escape closes it, and the page behind does not scroll while it is open
+  useEffect(() => {
+    if (!expanded) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExpanded(false)
+    }
+    window.addEventListener('keydown', onKey)
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = before
+    }
+  }, [expanded])
+
+  // the box changed size: let the map measure it again
+  useEffect(() => {
+    const timer = window.setTimeout(() => mapRef.current?.resize(), 60)
+    return () => window.clearTimeout(timer)
+  }, [expanded])
+
+  const drawn = pins.length > 0 || Boolean(center)
+  return (
+    <div className="route-map-slot" style={{ height }}>
+      <div className={`route-map-frame${expanded ? ' route-map-frame--expanded' : ''}`}>
+        <div ref={box} className="route-map" role="img" aria-label={description} />
+        {drawn ? (
+          <button type="button" className="route-map__expand" onClick={() => setExpanded((open) => !open)}>
+            {expanded ? 'Shrink map' : 'Expand map'}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  )
 }
 
 function pinElement(pin: MapPin): HTMLElement {

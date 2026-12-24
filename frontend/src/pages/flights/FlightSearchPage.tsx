@@ -135,7 +135,7 @@ export function FlightSearchPage() {
     })
 
   const choose = (offer: FlightOffer) => {
-    chooseFlight(offer, (query.adults ?? 1) + (query.children ?? 0))
+    chooseFlight(offer, (query.adults ?? 1) + (query.children ?? 0) + (query.infants ?? 0))
     if (searchParams.get('plan') === 'own') {
       navigate('/plan')
       return

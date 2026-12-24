@@ -83,20 +83,44 @@ public class BookingCancellationService {
             throw new InvalidBookingStateException("This booking can no longer be cancelled");
         }
 
-        boolean refundDue = decision.refundAmount().signum() > 0;
+        return bookingMapper.toResponse(cancelPaid(bookingId, payment, decision.refundAmount()));
+    }
+
+    /**
+     * An administrator cancels any open booking. The traveler's refund rules do not apply: whatever was paid
+     * goes back in full.
+     */
+    public void cancelByAdmin(Long bookingId) {
+        Booking booking = anyBooking(bookingId);
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            notifyCancelled(bookingTransitioner.apply(bookingId, BookingStatus.CANCELLED), BigDecimal.ZERO);
+            return;
+        }
+        Payment payment = paidPayment(bookingId)
+                .orElseThrow(() -> new InvalidBookingStateException("This booking has no payment to refund"));
+        cancelPaid(bookingId, payment, payment.getAmount());
+    }
+
+    private Booking cancelPaid(Long bookingId, Payment payment, BigDecimal refundAmount) {
+        boolean refundDue = refundAmount.signum() > 0;
         Booking cancelled = transactionTemplate.execute(status -> {
             Booking changed = bookingTransitioner.apply(bookingId, BookingStatus.CANCELLED);
-            if (refundDue && !refundService.claim(payment.getId(), decision.refundAmount())) {
+            if (refundDue && !refundService.claim(payment.getId(), refundAmount)) {
                 log.warn("Payment {} of booking {} could not be claimed for a refund", payment.getId(),
                         changed.getBookingNumber());
             }
             return changed;
         });
-        notifyCancelled(cancelled, refundDue ? decision.refundAmount() : BigDecimal.ZERO);
+        notifyCancelled(cancelled, refundDue ? refundAmount : BigDecimal.ZERO);
         if (refundDue) {
             refundService.execute(payment.getId());
         }
-        return bookingMapper.toResponse(cancelled);
+        return cancelled;
+    }
+
+    private Booking anyBooking(Long bookingId) {
+        return bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + bookingId));
     }
 
     private Booking ownBooking(Long bookingId) {

@@ -43,6 +43,12 @@ public class DuffelOfferMapper {
         return result;
     }
 
+    /** How many travellers the offer is priced for, or null when the answer does not list them. */
+    private static Integer passengerCount(JsonNode offer) {
+        int count = offer.path("passengers").size();
+        return count > 0 ? count : null;
+    }
+
     /** Maps a single offer object (the content of "data" in a get-offer response). */
     public FlightOffer mapOffer(JsonNode offer) {
         try {
@@ -61,7 +67,8 @@ public class DuffelOfferMapper {
                     required(offer, "total_currency"),
                     Instant.parse(required(offer, "expires_at")),
                     List.copyOf(slices),
-                    mapConditions(offer));
+                    mapConditions(offer),
+                    passengerCount(offer));
         } catch (DateTimeException | NumberFormatException ex) {
             throw new ProviderUnavailableException("Unexpected data in the flight provider response", ex);
         }
