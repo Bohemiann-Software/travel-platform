@@ -158,4 +158,14 @@ class FlightPriceProviderTest {
                 .isInstanceOf(InvalidBookingStateException.class)
                 .hasMessageContaining("2027-02-10");
     }
+
+    @Test
+    void theQuoteSaysUntilWhenTheFareIsHeld() {
+        offerCosts("117.64", 1);
+        org.mockito.Mockito.lenient().when(offers.expiresAt())
+                .thenReturn(java.time.Instant.parse("2027-01-01T10:30:00Z"));
+
+        assertThat(provider.quote(request("117.64", "EUR", 1)).heldUntil())
+                .isEqualTo(java.time.Instant.parse("2027-01-01T10:30:00Z"));
+    }
 }
