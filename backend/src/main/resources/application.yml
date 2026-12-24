@@ -74,6 +74,7 @@ app:
 
 booking:
   payment-window-minutes: 1440 # minutes a booking waits for payment before it expires (24 hours)
+  package-payment-window-minutes: 60 # a waiting package booking holds seats, so it is held briefly
 
 payment:
   # mock = no network, every checkout succeeds (default, used by tests and CI)

@@ -155,6 +155,13 @@ describe('BookingsPage', () => {
     expect(screen.getAllByText(/Pay by/)).toHaveLength(1)
   })
 
+  it('does not promise 24 hours when a payment time ran out, as packages are held for less', async () => {
+    stubApi([[booking(1, { status: 'EXPIRED', statusReason: 'PAYMENT_TIME_EXPIRED' })]])
+    renderPage()
+
+    expect(await screen.findByText('The time to pay ran out.')).toBeInTheDocument()
+  })
+
   it('opens the actions of a booking when its row is pressed', async () => {
     stubApi([[PAYABLE, CANCELLED]])
     renderPage()

@@ -7,8 +7,11 @@ import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.service.FlightService;
 import lombok.RequiredArgsConstructor;
+import com.travelplatform.dto.response.FlightSliceResponse;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -42,7 +45,26 @@ public class FlightPriceProvider implements PriceProvider {
         if (!PriceCheck.matches(request, offer.totalAmount(), offer.currency())) {
             throw PriceCheck.changed(offer.totalAmount(), offer.currency());
         }
+        requireTheFlightsDates(request, offer);
         return new Quote(offer.totalAmount(), offer.currency(), fareTerms(offer.conditions()), Map.of());
+    }
+
+    /**
+     * The booking's dates decide until when it can be cancelled and refunded, so they have to be the flight's
+     * own local dates, not whatever the request says.
+     */
+    private static void requireTheFlightsDates(CreateBookingRequest request, FlightOfferResponse offer) {
+        List<FlightSliceResponse> slices = offer.slices();
+        if (slices == null || slices.isEmpty() || slices.get(0).departingAtLocal() == null
+                || slices.get(slices.size() - 1).arrivingAtLocal() == null) {
+            return;
+        }
+        LocalDate departs = slices.get(0).departingAtLocal().toLocalDate();
+        LocalDate arrives = slices.get(slices.size() - 1).arrivingAtLocal().toLocalDate();
+        if (!departs.equals(request.getServiceStartDate()) || !arrives.equals(request.getServiceEndDate())) {
+            throw new InvalidBookingStateException("This flight leaves on " + departs + " and lands on " + arrives
+                    + ". Search again and choose it from the results.");
+        }
     }
 
     private static Map<String, Object> fareTerms(FlightConditionsResponse conditions) {

@@ -187,8 +187,14 @@ export function SummaryPage() {
         navigate(keptId ? `/my-packages/${keptId}` : '/bookings')
         return
       }
-      const { paymentPageUrl } = await startPayments(made.map((booking) => booking.id))
-      window.location.assign(paymentPageUrl)
+      try {
+        const { paymentPageUrl } = await startPayments(made.map((booking) => booking.id))
+        window.location.assign(paymentPageUrl)
+      } catch {
+        // the bookings are made and the plan is spent: show them, so they can be paid from there
+        showToast('Your booking is saved, but the payment could not be started. Pay it from here.', 'error')
+        navigate(keptId ? `/my-packages/${keptId}` : '/bookings')
+      }
     } catch (error) {
       showToast(
         error instanceof Error ? error.message : 'It could not be booked. The price may have changed: choose again.',

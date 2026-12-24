@@ -144,7 +144,7 @@ describe('PaymentResultPage', () => {
     renderPage(RETURNED('failed'))
     await heading('Payment did not go through')
 
-    expect(screen.getByText(/price is held until/i)).toBeInTheDocument()
+    expect(screen.getByText(/price is held until \d{1,2} [A-Z][a-z]{2}\D+\d\d:\d\d/i)).toBeInTheDocument()
     expect(screen.getByText('To pay')).toBeInTheDocument()
     expect(screen.queryByText('Total paid')).not.toBeInTheDocument()
   })
