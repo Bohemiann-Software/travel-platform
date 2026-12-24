@@ -146,8 +146,12 @@ describe('PackageDetailPage', () => {
       name: /2030-01-15 · 18 of 20 seats available/,
     })
     expect(departureOption).not.toBeChecked()
+    const rail = screen.getByRole('complementary', { name: 'Your package' })
+    expect(within(rail).getByText('Starting from')).toBeInTheDocument()
     await user.click(departureOption)
     expect(departureOption).toBeChecked()
+    expect(within(rail).getByText('Total')).toBeInTheDocument()
+    expect(within(rail).queryByText('Starting from')).not.toBeInTheDocument()
     expect(screen.getByText('Departure · 2030-01-15 · 18 seats left')).toBeInTheDocument()
     expect(screen.getByText('Four days among Rome’s historic sights.')).toBeInTheDocument()
 
@@ -161,7 +165,6 @@ describe('PackageDetailPage', () => {
       '4Day 3 · Colosseum tour, Rome · 90 min',
     ])
 
-    const rail = screen.getByRole('complementary', { name: 'Your package' })
     expect(within(rail).getByText(/USD\s*612\.00/)).toBeInTheDocument()
     expect(await screen.findByText('A wonderful city break.')).toBeInTheDocument()
     expect(screen.getByLabelText('Average rating')).toHaveTextContent('4.5')
@@ -333,6 +336,10 @@ describe('PackageDetailPage', () => {
     renderPage('/packages/12', true, 'US')
 
     await screen.findByRole('radio', { name: /2030-01-15 · JFK to FCO/ })
+    const rail = within(screen.getByRole('complementary', { name: 'Your package' }))
+    expect(rail.getByText('Starting from')).toBeInTheDocument()
+    expect(rail.getByText(/USD\s*900\.00/)).toBeInTheDocument()
+    expect(rail.queryByText('From')).not.toBeInTheDocument()
     const included = within(screen.getByRole('region', { name: 'What is included' }))
     let rows = included.getAllByRole('listitem')
     expect(rows[0]).toHaveTextContent('Starting flight · JFK → FCO, SFO → FCO · Choose a departure')
@@ -340,6 +347,8 @@ describe('PackageDetailPage', () => {
     expect(rows[2]).toHaveTextContent('Food walk')
     expect(within(rows[0]).queryByText(/IST → FCO/)).not.toBeInTheDocument()
     await user.click(await screen.findByRole('radio', { name: /2030-01-15 · JFK to FCO/ }))
+    expect(rail.getByText('Total')).toBeInTheDocument()
+    expect(rail.queryByText('Starting from')).not.toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: /IST to FCO/ })).not.toBeInTheDocument()
     rows = included.getAllByRole('listitem')
     expect(rows[0]).toHaveTextContent('Starting flight JFK → FCO · US Air · US1')
@@ -347,6 +356,7 @@ describe('PackageDetailPage', () => {
     expect(rows[2]).toHaveTextContent('Food walk')
     expect(rows[rows.length - 1]).toHaveTextContent('Flight FCO → JFK · US Air · US2')
     await user.click(screen.getByRole('radio', { name: /2030-01-20 · SFO to FCO/ }))
+    expect(rail.getByText(/USD\s*1,200\.00/)).toBeInTheDocument()
     expect(included.getAllByRole('listitem')[0]).toHaveTextContent('Starting flight SFO → FCO · US Air · US2')
     await user.click(screen.getByRole('radio', { name: /2030-01-15 · JFK to FCO/ }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Book this package' })).toBeEnabled())
