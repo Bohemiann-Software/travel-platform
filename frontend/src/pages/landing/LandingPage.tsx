@@ -3,7 +3,7 @@ import { getLandingSlides } from '../../api/landing'
 import { searchPackages, type PackageResponse } from '../../api/packages'
 import { assetUrl } from '../../lib/assets'
 import { useAsync } from '../../hooks/useAsync'
-import { RatingSummary } from '../../components'
+import { BrandMark, RatingSummary } from '../../components'
 import { HeroCarousel } from './HeroCarousel'
 import { OriginCountryPicker } from '../packages/OriginCountryPicker'
 import { packagesFrom, useOriginCountry } from '../../lib/origin-country'
@@ -239,6 +239,7 @@ function LandingFooter() {
   return (
     <footer className="landing-footer">
       <p>
+        <BrandMark className="landing-footer__mark" />
         <strong>Shahrud</strong> · Student project, sample data
       </p>
       <nav aria-label="Footer">

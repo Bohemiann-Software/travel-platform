@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/auth-context'
 import { Button } from '../form/Button'
+import { BrandMark } from './BrandMark'
 
 /**
  * The four places the design flow puts in the bar, in its order: the search
@@ -69,9 +70,7 @@ export function Navbar() {
     <nav className="navbar" aria-label="Main">
       <div className="navbar__inner">
         <Link className="navbar__brand" to="/" onClick={close}>
-          <span className="navbar__mark" aria-hidden="true">
-            S
-          </span>
+          <BrandMark className="navbar__mark" />
           Shahrud
         </Link>
 
