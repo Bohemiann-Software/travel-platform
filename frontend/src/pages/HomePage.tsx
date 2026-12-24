@@ -4,6 +4,7 @@ import { listBookings } from '../api/bookings'
 import { ApiError } from '../api/client'
 import { getPackageById, isSoldOut, searchPackages, withStartingFlight, type PackageResponse } from '../api/packages'
 import { countryName, packagesFrom, useOriginCountry } from '../lib/origin-country'
+import { getPreferences, type TravelPreferences } from '../api/preferences'
 import { getRecommendations } from '../api/recommendations'
 import { useAsync } from '../hooks/useAsync'
 import { EmptyState, ErrorMessage, Skeleton } from '../components'
@@ -18,6 +19,7 @@ import {
   todayInIstanbul,
   type DayEntry,
 } from './home/trip-week'
+import './home/home-prefs-bar.css'
 
 const WEEK = 7
 const ICON: Record<DayEntry['kind'], string> = { flight: '✈', hotel: '🏨', activity: '★' }
@@ -246,6 +248,38 @@ function HomeTrip() {
   )
 }
 
+/** True when the traveller has not chosen anything yet (a new account, or preferences never filled in). */
+function preferencesAreEmpty(preferences: TravelPreferences): boolean {
+  return (
+    preferences.budgetLevel == null &&
+    preferences.travelStyle == null &&
+    preferences.preferredCities.length === 0 &&
+    preferences.preferredAmenities.length === 0
+  )
+}
+
+/**
+ * Asks a traveller with no preferences to fill them in, so the suggestions can be personal from the start. It is
+ * not shown while the preferences load, when they could not be loaded, or once anything has been chosen.
+ */
+function PreferencesPrompt() {
+  const preferences = useAsync(getPreferences, [])
+  if (!preferences.data || !preferencesAreEmpty(preferences.data)) return null
+  return (
+    <aside className="home-prefs-bar" aria-label="Personalise your suggestions">
+      <span className="home-prefs-bar__icon" aria-hidden="true">
+        ★
+      </span>
+      <p className="home-prefs-bar__text">
+        <strong>Get suggestions made for you.</strong> Tell us your budget, style and favourite places.
+      </p>
+      <Link className="home-prefs-bar__go" to="/profile?tab=preferences">
+        Fill in preferences
+      </Link>
+    </aside>
+  )
+}
+
 function byRating(first: PackageResponse, second: PackageResponse) {
   return (second.ourRating?.average ?? 0) - (first.ourRating?.average ?? 0)
 }
@@ -274,6 +308,7 @@ export function HomePage() {
       <h1 className="visually-hidden">Home</h1>
       <WhereTo />
       <HomeTrip />
+      <PreferencesPrompt />
       {noneFrom && !packages.loading && !packages.error ? (
         <p className="origin-note" role="status">
           No package starts in {countryName(fromCountry)} yet.{' '}
