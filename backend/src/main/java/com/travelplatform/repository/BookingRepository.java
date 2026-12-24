@@ -36,6 +36,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     boolean existsByBookingNumber(String bookingNumber);
 
+    boolean existsByUserIdAndPackageIdAndStatusIn(Long userId, Long packageId, Collection<BookingStatus> statuses);
+
     /** For the admin's search box: any part of the reference. */
     Page<Booking> findByBookingNumberContainingIgnoreCase(String part, Pageable pageable);
 

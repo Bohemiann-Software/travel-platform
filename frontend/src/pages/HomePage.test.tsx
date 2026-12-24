@@ -110,7 +110,7 @@ describe('HomePage', () => {
     expect(screen.getByRole('link', { name: 'Browse packages' })).toHaveAttribute('href', '/packages')
   })
 
-  it('explains unavailable package details without showing the backend error', async () => {
+  it('leaves a trip whose package cannot be opened off the calendar', async () => {
     const fetchMock = stubHomeApi({ bookings: [booking] })
     fetchMock.mockImplementation((input) => {
       const { pathname } = new URL(String(input))
@@ -123,9 +123,9 @@ describe('HomePage', () => {
       return Promise.resolve(response([]))
     })
     renderHome()
-    expect(await screen.findByText('Trip details unavailable')).toBeInTheDocument()
+    expect(await screen.findByText('No trip booked yet')).toBeInTheDocument()
+    expect(screen.queryByText('Trip details unavailable')).not.toBeInTheDocument()
     expect(screen.queryByText('Package not found with id: 5')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View booking' })).toHaveAttribute('href', '/bookings/40')
   })
 
   it('lays the booked trip out day by day and shows the plan of the chosen day', async () => {

@@ -114,6 +114,13 @@ export interface PackageComponentCosts {
   hotels: HotelCost[]
 }
 
+/** True when every departure still to come has no seat left. An unknown seat count is not sold out. */
+export function isSoldOut(item: PackageResponse, today = new Date().toLocaleDateString('en-CA')): boolean {
+  const dates = item.startingOptions?.length ? item.startingOptions : (item.departures ?? [])
+  const upcoming = dates.filter((date) => date.departureDate > today)
+  return upcoming.length > 0 && upcoming.every((date) => date.remainingCapacity === 0)
+}
+
 export interface PackageResponse {
   id: number
   title: string
@@ -252,7 +259,8 @@ export function searchPackages(query: PackageSearchQuery = {}): Promise<PackageR
 }
 
 export function getPackageById(id: number): Promise<PackageResponse> {
-  return api.get<PackageResponse>(`/packages/${id}`, { auth: false })
+  // the token goes along: a traveller can still open a booked package that is off sale
+  return api.get<PackageResponse>(`/packages/${id}`)
 }
 
 export async function getPackageComponentCosts(id: number): Promise<PackageComponentCosts | null> {

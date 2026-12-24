@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listBookings } from '../api/bookings'
 import { ApiError } from '../api/client'
-import { getPackageById, searchPackages, withStartingFlight, type PackageResponse } from '../api/packages'
+import { getPackageById, isSoldOut, searchPackages, withStartingFlight, type PackageResponse } from '../api/packages'
 import { countryName, packagesFrom, useOriginCountry } from '../lib/origin-country'
 import { getRecommendations } from '../api/recommendations'
 import { useAsync } from '../hooks/useAsync'
@@ -203,25 +203,23 @@ function TripWeek({
 function HomeTrip() {
   const today = todayInIstanbul()
   const trip = useAsync(async () => {
-    const booking = pickTrip(await listBookings(), today)
-    if (!booking || booking.packageId == null) return null
-    try {
-      const packageItem = await getPackageById(booking.packageId)
-      const { startingFlight, returnFlight } = bookingFlights(booking.snapshotDetails)
-      return { booking, packageItem: withStartingFlight(packageItem, startingFlight, returnFlight) }
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) return { booking, packageItem: null }
-      throw error
+    let bookings = await listBookings()
+    for (;;) {
+      const booking = pickTrip(bookings, today)
+      if (!booking || booking.packageId == null) return null
+      try {
+        const packageItem = await getPackageById(booking.packageId)
+        const { startingFlight, returnFlight } = bookingFlights(booking.snapshotDetails)
+        return { booking, packageItem: withStartingFlight(packageItem, startingFlight, returnFlight) }
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) throw error
+        bookings = bookings.filter((other) => other.id !== booking.id)
+      }
     }
   }, [today])
 
   if (trip.error) return <ErrorMessage message={trip.error} onRetry={trip.reload} />
   if (trip.loading) return <Skeleton lines={5} height={22} />
-  if (trip.data && !trip.data.packageItem) {
-    return <EmptyState title="Trip details unavailable"
-      description="This package is no longer available. You can still view your booking."
-      action={<Link className="btn btn--secondary" to={`/bookings/${trip.data.booking.id}`}>View booking</Link>} />
-  }
   if (!trip.data) {
     return (
       <div className="home-notrip">
@@ -265,9 +263,9 @@ export function HomePage() {
   const recommended = useAsync(() => getRecommendations('packages', 4), [])
   const suggestions = (recommended.data ?? [])
     .map((item) => all.find((candidate) => candidate.id === item.id))
-    .filter((item): item is PackageResponse => item !== undefined)
+    .filter((item): item is PackageResponse => item !== undefined && !isSoldOut(item))
   const personalised = (recommended.data ?? []).some((item) => item.personalised)
-  const picked = suggestions.length > 0 ? suggestions : [...all].sort(byRating).slice(0, 4)
+  const picked = suggestions.length > 0 ? suggestions : all.filter((item) => !isSoldOut(item)).sort(byRating).slice(0, 4)
   const pickedIds = new Set(picked.map((item) => item.id))
   const rest = all.filter((item) => !pickedIds.has(item.id)).slice(0, 4)
 

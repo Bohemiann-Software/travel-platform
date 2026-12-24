@@ -2590,6 +2590,22 @@
   padding: 0 var(--space-4) var(--space-4);
 }
 
+.booking-item.has-review:not(.is-open) .booking-actions-cell {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.booking-item.has-review:not(.is-open) .booking-actions-cell > :not(.booking-review-link) {
+  display: none;
+}
+
+.booking-item .booking-actions-cell a.booking-review-link {
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-coral);
+  text-decoration: none;
+}
+
 .booking-item.is-open .booking-actions-cell {
   display: flex;
 }
