@@ -60,14 +60,16 @@ public class FlightService {
     private final FlightMapper mapper;
     private final FlightProperties properties;
     private final Clock clock;
+    private final ShownPrices shownPrices;
     private final Map<String, CachedOffers> cache = new ConcurrentHashMap<>();
 
     @Autowired
     public FlightService(FlightProvider provider,
                          MockFlightProvider fallbackProvider,
                          FlightMapper mapper,
-                         FlightProperties properties) {
-        this(provider, fallbackProvider, mapper, properties, Clock.systemUTC());
+                         FlightProperties properties,
+                         ShownPrices shownPrices) {
+        this(provider, fallbackProvider, mapper, properties, Clock.systemUTC(), shownPrices);
     }
 
     /** Visible for testing, so the cache window can be controlled. */
@@ -75,12 +77,14 @@ public class FlightService {
                   MockFlightProvider fallbackProvider,
                   FlightMapper mapper,
                   FlightProperties properties,
-                  Clock clock) {
+                  Clock clock,
+                  ShownPrices shownPrices) {
         this.provider = provider;
         this.fallbackProvider = fallbackProvider;
         this.mapper = mapper;
         this.properties = properties;
         this.clock = clock;
+        this.shownPrices = shownPrices;
     }
 
     // ------------------------------------------------------------------ search
@@ -105,6 +109,10 @@ public class FlightService {
         List<FlightOfferResponse> content = sorted.subList(from, to).stream()
                 .map(candidate -> mapper.toOfferResponse(candidate.offer(), criteria.passengerCount()))
                 .toList();
+
+        if (!result.fallbackData()) {
+            content.forEach(shownPrices::flight);
+        }
 
         String dataSource = result.offers().isEmpty() ? null : result.offers().get(0).provider();
         return new FlightSearchResponse(
@@ -133,17 +141,23 @@ public class FlightService {
     public FlightOfferResponse getOffer(String offerId, int adults, int children, int infants) {
         FlightSearchCriteria.validatePassengers(adults, children, infants);
         Optional<FlightOffer> offer;
+        boolean live = true;
         try {
             offer = provider.getOffer(offerId);
         } catch (ProviderUnavailableException unavailable) {
             log.warn("Flight provider unavailable for offer {}, trying the sample data: {}",
                     offerId, unavailable.getMessage());
             offer = fallbackProvider.getOffer(offerId);
+            live = false;
         }
-        return offer
+        FlightOfferResponse response = offer
                 .map(found -> mapper.toOfferResponse(found, adults + children + infants))
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "The flight offer was not found or is no longer available"));
+        if (live) {
+            shownPrices.flight(response);
+        }
+        return response;
     }
 
     // ------------------------------------------------------------ provider call

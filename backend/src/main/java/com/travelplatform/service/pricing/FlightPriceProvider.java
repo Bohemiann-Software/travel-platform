@@ -6,6 +6,7 @@ import com.travelplatform.dto.response.FlightOfferResponse;
 import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.service.FlightService;
+import com.travelplatform.service.ShownPrices;
 import lombok.RequiredArgsConstructor;
 import com.travelplatform.dto.response.FlightSliceResponse;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,7 @@ public class FlightPriceProvider implements PriceProvider {
     private static final int MAX_SEATS = 9;
 
     private final FlightService flightService;
+    private final ShownPrices shownPrices;
 
     @Override
     public Set<BookingItemType> itemTypes() {
@@ -36,7 +38,10 @@ public class FlightPriceProvider implements PriceProvider {
     @Override
     public Quote quote(CreateBookingRequest request) {
         int adults = Math.max(1, Math.min(request.getTravelerCount(), MAX_SEATS));
-        FlightOfferResponse offer = flightService.getOffer(request.getExternalOfferId(), adults, 0, 0);
+        // the price on the screen, if this server showed it lately; otherwise the provider's price now
+        FlightOfferResponse offer = shownPrices
+                .flight(request.getExternalOfferId(), adults, request.getTotalAmount(), request.getCurrency())
+                .orElseGet(() -> flightService.getOffer(request.getExternalOfferId(), adults, 0, 0));
         Integer pricedFor = offer.passengerCount();
         if (pricedFor != null && !pricedFor.equals(request.getTravelerCount())) {
             throw new InvalidBookingStateException("This offer is priced for " + pricedFor

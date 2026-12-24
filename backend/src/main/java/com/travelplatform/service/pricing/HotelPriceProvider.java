@@ -5,6 +5,7 @@ import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.exception.BadRequestException;
 import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.service.HotelService;
+import com.travelplatform.service.ShownPrices;
 import com.travelplatform.service.gateway.model.HotelOffer;
 import com.travelplatform.service.gateway.model.HotelSearchQuery;
 import com.travelplatform.service.gateway.model.RoomOffer;
@@ -30,6 +31,7 @@ public class HotelPriceProvider implements PriceProvider {
     private static final int MAX_ROOMS = 9;
 
     private final HotelService hotelService;
+    private final ShownPrices shownPrices;
 
     @Override
     public Set<BookingItemType> itemTypes() {
@@ -42,10 +44,16 @@ public class HotelPriceProvider implements PriceProvider {
         HotelSearchQuery stay = new HotelSearchQuery(null, null, request.getServiceStartDate(),
                 request.getServiceEndDate(), request.getTravelerCount(), rooms(snapshot), request.getCurrency());
 
-        List<RoomOffer> candidates = hotelService.liveRoomOffers(externalId(request, snapshot), stay).stream()
-                .map(HotelOffer::room)
-                .filter(room -> room != null && room.totalAmount() != null && isTheBookedRoom(room, request, snapshot))
+        String externalId = externalId(request, snapshot);
+
+        // the price on the screen, if this server showed it lately; otherwise the provider's prices now
+        List<RoomOffer> shown = bookedRoom(shownPrices.rooms(externalId, stay), request, snapshot).stream()
+                .filter(room -> room.totalAmount().compareTo(request.getTotalAmount()) == 0
+                        && PriceCheck.sameCurrency(request, room.currency()))
                 .toList();
+        List<RoomOffer> candidates = shown.isEmpty()
+                ? bookedRoom(hotelService.liveRoomOffers(externalId, stay), request, snapshot)
+                : shown;
         if (candidates.isEmpty()) {
             throw new InvalidBookingStateException("This room is no longer available. Search again.");
         }
@@ -64,6 +72,14 @@ public class HotelPriceProvider implements PriceProvider {
         terms.put("freeCancellationUntil",
                 room.freeCancellationUntil() == null ? null : room.freeCancellationUntil().toString());
         return new Quote(room.totalAmount(), room.currency(), null, terms);
+    }
+
+    private static List<RoomOffer> bookedRoom(List<HotelOffer> offers, CreateBookingRequest request,
+                                              Map<String, Object> snapshot) {
+        return offers.stream()
+                .map(HotelOffer::room)
+                .filter(room -> room != null && room.totalAmount() != null && isTheBookedRoom(room, request, snapshot))
+                .toList();
     }
 
     private static boolean isTheBookedRoom(RoomOffer room, CreateBookingRequest request, Map<String, Object> snapshot) {

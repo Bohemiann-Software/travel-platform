@@ -52,11 +52,13 @@ class FlightServiceTest {
     private FlightService service;
     private List<FlightOffer> sample;
 
+    private final ShownPrices shownPrices = mock(ShownPrices.class);
+
     @BeforeEach
     void setUp() {
         provider = mock(FlightProvider.class);
         clock = new MutableClock(Instant.parse("2026-12-09T09:12:00Z"));
-        service = new FlightService(provider, sampleProvider, mapper, properties, clock);
+        service = new FlightService(provider, sampleProvider, mapper, properties, clock, shownPrices);
         sample = sampleProvider.search(new FlightSearchCriteria("IST", "LHR", DATE, null, 1, null));
         when(provider.search(any())).thenReturn(sample);
     }
@@ -340,5 +342,17 @@ class FlightServiceTest {
         public Instant instant() {
             return now;
         }
+    }
+
+    @Test
+    @DisplayName("Remembers the prices it shows, but never those of the sample data")
+    void remembersShownPrices() {
+        FlightSearchResponse shown = service.search(request().build());
+        org.mockito.Mockito.verify(shownPrices).flight(shown.content().get(0));
+
+        org.mockito.Mockito.clearInvocations(shownPrices);
+        when(provider.search(any())).thenThrow(new com.travelplatform.service.gateway.ProviderUnavailableException("down"));
+        service.search(request().origin("SAW").build());
+        org.mockito.Mockito.verifyNoInteractions(shownPrices);
     }
 }
