@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { EmptyState } from './EmptyState'
 import { ErrorMessage } from './ErrorMessage'
-import { Skeleton } from './Skeleton'
+import { Spinner } from './Spinner'
 
 /**
  * Shared loading / error / empty / data handling for every search result list
@@ -45,10 +45,9 @@ export function ResultList<T>({
       ) : null}
       {error ? <ErrorMessage message={error} onRetry={onRetry} /> : null}
       {loading && !error ? (
-        <>
-          <Skeleton lines={4} height={18} />
-          <Skeleton lines={4} height={18} />
-        </>
+        <div className="result-list__loading">
+          <Spinner label="Waiting for results" />
+        </div>
       ) : null}
       {showEmpty ? <EmptyState title={emptyTitle} description={emptyDescription} /> : null}
       {showItems ? items.map((item) => <div key={keyOf(item)}>{renderItem(item)}</div>) : null}
