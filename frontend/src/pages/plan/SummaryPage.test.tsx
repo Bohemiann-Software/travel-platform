@@ -120,7 +120,7 @@ describe('SummaryPage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    expect(screen.getByText(/one payment/i)).toBeInTheDocument()
+    expect(screen.getByText('Pay later keeps the booking for up to 1 hour.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Pay now' }))
 
     await vi.waitFor(() => expect(posts).toHaveLength(3))

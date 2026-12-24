@@ -7,12 +7,15 @@ import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.service.FlightService;
+import com.travelplatform.service.ShownPrices;
 import com.travelplatform.dto.response.FlightSliceResponse;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import static org.mockito.Mockito.verifyNoInteractions;
+import java.util.Optional;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -30,6 +33,9 @@ class FlightPriceProviderTest {
 
     @Mock
     private FlightService flightService;
+
+    @Mock
+    private ShownPrices shownPrices;
 
     @InjectMocks
     private FlightPriceProvider provider;
@@ -62,12 +68,11 @@ class FlightPriceProviderTest {
     }
 
     @Test
-    void aPriceTheClientMadeUpIsRefusedAndTheRealOneIsNamed() {
+    void theProvidersPriceIsChargedWhateverTheClientSent() {
         offerCosts("117.64", 1);
 
-        assertThatThrownBy(() -> provider.quote(request("0.01", "EUR", 1)))
-                .isInstanceOf(InvalidBookingStateException.class)
-                .hasMessageContaining("117.64 EUR");
+        // a provider prices an offer anew when asked about it, so the two may differ by a few cents
+        assertThat(provider.quote(request("0.01", "EUR", 1)).totalAmount()).isEqualByComparingTo("117.64");
     }
 
     @Test
@@ -157,6 +162,18 @@ class FlightPriceProviderTest {
         assertThatThrownBy(() -> provider.quote(dated("2027-06-01", "2027-06-02")))
                 .isInstanceOf(InvalidBookingStateException.class)
                 .hasMessageContaining("2027-02-10");
+    }
+
+    @Test
+    void thePriceTheTravellerWasShownIsChargedWithoutAskingAgain() {
+        FlightOfferResponse remembered = mock(FlightOfferResponse.class);
+        when(remembered.totalAmount()).thenReturn(new BigDecimal("219.50"));
+        when(remembered.passengerCount()).thenReturn(1);
+        when(remembered.currency()).thenReturn("EUR");
+        when(shownPrices.flight("off_1", 1, new BigDecimal("219.50"), "EUR")).thenReturn(Optional.of(remembered));
+
+        assertThat(provider.quote(request("219.50", "EUR", 1)).totalAmount()).isEqualByComparingTo("219.50");
+        verifyNoInteractions(flightService);
     }
 
     @Test

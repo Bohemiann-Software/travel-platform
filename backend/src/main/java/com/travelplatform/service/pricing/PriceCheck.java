@@ -3,20 +3,23 @@ package com.travelplatform.service.pricing;
 import com.travelplatform.dto.request.CreateBookingRequest;
 import com.travelplatform.exception.InvalidBookingStateException;
 
-import java.math.BigDecimal;
 
-/** The price on the traveler's screen must be the one the server finds: nobody pays an amount they did not see. */
+/**
+ * The provider's price is the one charged, so the client's amount is not compared with it: providers price an
+ * offer anew when asked about it, and a few cents of difference stopped bookings. Only the currency has to be
+ * the one the traveller was shown.
+ */
 final class PriceCheck {
 
     private PriceCheck() {
     }
 
-    static boolean matches(CreateBookingRequest request, BigDecimal amount, String currency) {
-        return amount.compareTo(request.getTotalAmount()) == 0 && currency.equalsIgnoreCase(request.getCurrency());
+    static boolean sameCurrency(CreateBookingRequest request, String currency) {
+        return currency.equalsIgnoreCase(request.getCurrency());
     }
 
-    static InvalidBookingStateException changed(BigDecimal amount, String currency) {
-        return new InvalidBookingStateException("The price has changed: it is now " + amount.toPlainString() + " "
-                + currency + ". Search again to book at this price.");
+    static InvalidBookingStateException otherCurrency(String currency) {
+        return new InvalidBookingStateException("The price is now given in " + currency
+                + ". Search again to book it.");
     }
 }

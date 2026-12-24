@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "booking")
 public class BookingProperties {
 
-    /** Minutes a new booking waits for payment before it expires: 24 hours, so a trip can be planned first. */
-    private int paymentWindowMinutes = 1440;
+    /** Minutes a new booking waits for payment before it expires: one hour. */
+    private int paymentWindowMinutes = 60;
 
     /** The same for a package, which keeps seats away from everyone else while it waits: one hour. */
     private int packagePaymentWindowMinutes = 60;

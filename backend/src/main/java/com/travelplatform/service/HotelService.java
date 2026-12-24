@@ -73,6 +73,7 @@ public class HotelService {
     private final HotelPriceLevelCalculator priceLevelCalculator;
     private final HotelProperties properties;
     private final Clock clock;
+    private final ShownPrices shownPrices;
     private final Map<String, CachedOffers> cache = new ConcurrentHashMap<>();
 
     /**
@@ -90,9 +91,10 @@ public class HotelService {
                         ReviewRepository reviewRepository,
                         HotelMapper hotelMapper,
                         HotelPriceLevelCalculator priceLevelCalculator,
-                        HotelProperties properties) {
+                        HotelProperties properties,
+                        ShownPrices shownPrices) {
         this(provider, fallbackProvider, hotelRepository, catalog, searchedHotels, reviewRepository, hotelMapper,
-                priceLevelCalculator, properties, Clock.systemUTC());
+                priceLevelCalculator, properties, Clock.systemUTC(), shownPrices);
     }
 
     /** Visible for testing, so the cache window can be controlled. */
@@ -105,7 +107,8 @@ public class HotelService {
                  HotelMapper hotelMapper,
                  HotelPriceLevelCalculator priceLevelCalculator,
                  HotelProperties properties,
-                 Clock clock) {
+                 Clock clock,
+                 ShownPrices shownPrices) {
         this.provider = provider;
         this.fallbackProvider = fallbackProvider;
         this.hotelRepository = hotelRepository;
@@ -116,6 +119,7 @@ public class HotelService {
         this.priceLevelCalculator = priceLevelCalculator;
         this.properties = properties;
         this.clock = clock;
+        this.shownPrices = shownPrices;
     }
 
     // ------------------------------------------------------------------ search
@@ -183,6 +187,7 @@ public class HotelService {
         // seeded hotels that stand in for a provider that is down do not belong in the catalog
         if (!result.fallbackData()) {
             Map<String, Short> catalogLevels = comparedPriceLevels(result.offers(), nights);
+            pageOffers.forEach(offer -> shownPrices.rooms(offer.externalId(), query, List.of(offer)));
             searchedHotels.record(pageOffers.stream()
                     .map(offer -> new HotelCatalogService.Entry(offer,
                             amenities.getOrDefault(offer.externalId(), Set.of()),
@@ -241,6 +246,10 @@ public class HotelService {
         if (offers.isEmpty()) {
             throw new ResourceNotFoundException(
                     "No room option is available for hotel " + externalId + " on these dates");
+        }
+
+        if (!fallbackData) {
+            shownPrices.rooms(externalId, query, offers);
         }
 
         long nights = query.nights();

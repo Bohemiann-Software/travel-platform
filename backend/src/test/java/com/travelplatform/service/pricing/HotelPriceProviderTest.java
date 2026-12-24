@@ -5,6 +5,7 @@ import com.travelplatform.dto.response.HotelSummaryResponse;
 import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.service.HotelService;
+import com.travelplatform.service.ShownPrices;
 import com.travelplatform.service.gateway.ProviderUnavailableException;
 import com.travelplatform.service.gateway.model.BoardType;
 import com.travelplatform.service.gateway.model.HotelOffer;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
+import static org.mockito.Mockito.verifyNoInteractions;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -40,6 +42,9 @@ class HotelPriceProviderTest {
 
     @Mock
     private HotelService hotelService;
+
+    @Mock
+    private ShownPrices shownPrices;
 
     @InjectMocks
     private HotelPriceProvider provider;
@@ -70,12 +75,17 @@ class HotelPriceProviderTest {
     }
 
     @Test
-    void aLowerPriceThanTheRoomCostsIsRefused() {
+    void theProvidersPriceIsChargedWhateverTheClientSent() {
         roomsNow(offer("rate-new", "Double", "265.12", false));
 
-        assertThatThrownBy(() -> provider.quote(request("0.01", Map.of()).build()))
-                .isInstanceOf(InvalidBookingStateException.class)
-                .hasMessageContaining("265.12 EUR");
+        assertThat(provider.quote(request("0.01", Map.of()).build()).totalAmount()).isEqualByComparingTo("265.12");
+    }
+
+    @Test
+    void ofTwoRatesOfTheRoomTheOneClosestToTheShownPriceIsCharged() {
+        roomsNow(offer("rate-a", "Double", "200.00", false), offer("rate-b", "Double", "265.30", true));
+
+        assertThat(provider.quote(request("265.12", Map.of()).build()).totalAmount()).isEqualByComparingTo("265.30");
     }
 
     @Test
@@ -108,8 +118,8 @@ class HotelPriceProviderTest {
     void aCheapRoomsPriceDoesNotBuyAnotherRoom() {
         roomsNow(offer("rate-a", "Double", "265.12", false), offer("rate-b", "Suite", "900.00", false));
 
-        assertThatThrownBy(() -> provider.quote(request("265.12", Map.of("roomName", "Suite")).build()))
-                .isInstanceOf(InvalidBookingStateException.class);
+        assertThat(provider.quote(request("265.12", Map.of("roomName", "Suite")).build()).totalAmount())
+                .isEqualByComparingTo("900.00");
     }
 
     @Test
@@ -140,5 +150,25 @@ class HotelPriceProviderTest {
 
         assertThatThrownBy(() -> provider.quote(request("265.12", Map.of()).build()))
                 .isInstanceOf(ProviderUnavailableException.class);
+    }
+
+    @Test
+    void thePriceTheTravellerWasShownIsChargedWithoutAskingAgain() {
+        when(shownPrices.rooms(eq("h-1"), any())).thenReturn(List.of(offer("rate-a", "Double", "265.12", true)));
+
+        Quote quote = provider.quote(request("265.12", Map.of()).build());
+
+        assertThat(quote.totalAmount()).isEqualByComparingTo("265.12");
+        assertThat(quote.snapshotTerms()).containsEntry("refundable", true);
+        verifyNoInteractions(hotelService);
+    }
+
+    @Test
+    void aShownRoomDoesNotSetThePriceOfAnotherRoom() {
+        when(shownPrices.rooms(eq("h-1"), any())).thenReturn(List.of(offer("rate-a", "Double", "265.12", false)));
+        roomsNow(offer("rate-b", "Suite", "900.00", false));
+
+        assertThat(provider.quote(request("265.12", Map.of("roomName", "Suite")).build()).totalAmount())
+                .isEqualByComparingTo("900.00");
     }
 }

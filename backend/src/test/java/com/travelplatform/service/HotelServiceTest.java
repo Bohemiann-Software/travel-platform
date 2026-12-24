@@ -67,6 +67,8 @@ class HotelServiceTest {
     private HotelProperties properties;
     private Clock clock;
 
+    private final ShownPrices shownPrices = mock(ShownPrices.class);
+
     @BeforeEach
     void setUp() {
         seeded = new MockHotelProvider(new ObjectMapper());
@@ -84,7 +86,7 @@ class HotelServiceTest {
     private HotelService serviceWith(HotelProvider provider) {
         return new HotelService(provider, seeded, hotelRepository,
                 new HotelCatalogService(hotelRepository, amenityRepository), searchedHotels, reviewRepository,
-                new HotelMapper(), new HotelPriceLevelCalculator(), properties, clock);
+                new HotelMapper(), new HotelPriceLevelCalculator(), properties, clock, shownPrices);
     }
 
     private HotelService service() {
@@ -984,5 +986,13 @@ class HotelServiceTest {
                     .getPriceLevel()).isEqualTo(hotel.getPriceLevel());
         }
         assertThat(all).extracting(HotelSummaryResponse::getPriceLevel).doesNotHaveDuplicates();
+    }
+
+    @Test
+    @DisplayName("Remembers the rooms it shows on the search and detail screens")
+    void remembersShownPrices() {
+        service().search(request().build());
+        org.mockito.Mockito.verify(shownPrices, org.mockito.Mockito.atLeastOnce())
+                .rooms(anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList());
     }
 }
