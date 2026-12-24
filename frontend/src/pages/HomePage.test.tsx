@@ -220,7 +220,7 @@ describe('HomePage', () => {
     expect(within(week).getByRole('button', { name: /^Sunday 31 May/ })).toHaveTextContent('Free day')
     expect(screen.getByRole('region', { name: /^Plan for Sunday 31 May/ })).toHaveTextContent('outside your trip')
 
-    await user.click(within(week).getByRole('button', { name: 'Back to trip' }))
+    await user.click(within(week).getByRole('button', { name: 'Back to today' }))
     expect(within(week).getByRole('button', { name: /^Sunday 10 May/ })).toBeInTheDocument()
   })
 
