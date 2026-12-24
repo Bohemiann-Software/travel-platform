@@ -687,4 +687,25 @@ class BookingServiceTest {
         verify(bookingTransitioner).apply(8L, BookingStatus.COMPLETED);
         verify(bookingTransitioner).apply(9L, BookingStatus.COMPLETED);
     }
+
+    @Test
+    void create_flight_waitsOnlyAsLongAsTheFareIsHeld() {
+        stubSaveAndNumber();
+        when(bookingPriceResolver.quote(any())).thenReturn(new Quote(new BigDecimal("1500.00"), "TRY", null,
+                Map.of(), NOW.plusSeconds(1800)));
+
+        assertThat(bookingService.create(flightRequest().build()).getExpiresAt()).isEqualTo(NOW.plusSeconds(1800));
+    }
+
+    @Test
+    void create_flight_keepsTheUsualWindowWhenTheHoldIsLongerOrAlreadyOver() {
+        stubSaveAndNumber();
+        for (Instant heldUntil : new Instant[] {NOW.plusSeconds(3 * 86400), NOW.minusSeconds(60)}) {
+            when(bookingPriceResolver.quote(any())).thenReturn(new Quote(new BigDecimal("1500.00"), "TRY", null,
+                    Map.of(), heldUntil));
+
+            // the sample fares carry a time long gone, which must not expire a booking as it is made
+            assertThat(bookingService.create(flightRequest().build()).getExpiresAt()).isEqualTo(NOW.plusSeconds(86400));
+        }
+    }
 }

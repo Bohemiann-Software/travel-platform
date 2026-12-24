@@ -180,7 +180,7 @@ describe('FlightComparePage', () => {
             jsonResponse({ id: 1, email: 'a@b.c', firstName: 'Ada', lastName: 'T', roles: ['ROLE_USER'] }),
           )
         }
-        if (path.endsWith('/bookings')) return Promise.resolve(jsonResponse({ id: 42 }))
+        if (path.endsWith('/bookings')) return Promise.resolve(jsonResponse({ id: 42, expiresAt: '2027-01-05T12:30:00Z' }))
         return Promise.resolve(jsonResponse(path.endsWith('off_2') ? cheaperSlowerOffer() : offer()))
       }),
     )
@@ -188,7 +188,7 @@ describe('FlightComparePage', () => {
     renderPage()
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: /Choose PC 991/ }))
-    expect(await screen.findByText('Your flight is booked for 24 hours')).toBeInTheDocument()
+    expect(await screen.findByText(/The fare is held until 5 Jan, \d\d:30/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Pay now' }))
 
     expect(await screen.findByTestId('where')).toHaveTextContent('/checkout/42')
@@ -209,7 +209,7 @@ describe('FlightComparePage', () => {
             jsonResponse({ id: 1, email: 'a@b.c', firstName: 'Ada', lastName: 'T', roles: ['ROLE_USER'] }),
           )
         }
-        if (path.endsWith('/bookings')) return Promise.resolve(jsonResponse({ id: 42 }))
+        if (path.endsWith('/bookings')) return Promise.resolve(jsonResponse({ id: 42, expiresAt: '2027-01-05T12:30:00Z' }))
         return Promise.resolve(jsonResponse(path.endsWith('off_2') ? cheaperSlowerOffer() : offer()))
       }),
     )

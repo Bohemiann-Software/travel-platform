@@ -158,10 +158,17 @@ public class BookingService {
                 .currency(quote.currency())
                 .snapshotDetails(snapshot(request, quote))
                 .fareConditions(quote.fareConditions())
-                .expiresAt(now.plus(request.getItemType() == BookingItemType.PACKAGE
-                        ? bookingProperties.getPackagePaymentWindowMinutes()
-                        : bookingProperties.getPaymentWindowMinutes(), ChronoUnit.MINUTES))
+                .expiresAt(paymentDeadline(request.getItemType(), quote.heldUntil(), now))
                 .build();
+    }
+
+    /** The usual window, cut short when the provider holds the price for less: paying later would fail. */
+    private Instant paymentDeadline(BookingItemType itemType, Instant heldUntil, Instant now) {
+        Instant deadline = now.plus(itemType == BookingItemType.PACKAGE
+                ? bookingProperties.getPackagePaymentWindowMinutes()
+                : bookingProperties.getPaymentWindowMinutes(), ChronoUnit.MINUTES);
+        boolean shorter = heldUntil != null && heldUntil.isAfter(now) && heldUntil.isBefore(deadline);
+        return shorter ? heldUntil : deadline;
     }
 
     /** What the client sent, with the terms the server found written over it. */

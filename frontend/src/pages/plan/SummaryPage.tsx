@@ -74,7 +74,7 @@ function addFlightHref(choice: NonNullable<Plan['hotel']>): string {
 /**
  * The page after the choices: everything that was chosen in one place, with what each costs and the total.
  * Nothing is booked until the traveller presses "Pay now" or "Pay later"; either one makes the bookings,
- * which wait 24 hours for payment unless they are paid at once.
+ * which wait for payment (a flight only while its fare is held) unless they are paid at once.
  */
 export function SummaryPage() {
   const navigate = useNavigate()
@@ -183,7 +183,7 @@ export function SummaryPage() {
       }
       clearPlan()
       if (mode === 'later') {
-        showToast('Saved. You can pay within 24 hours.', 'success')
+        showToast('Saved. Pay it from My bookings before the time shown there.', 'success')
         navigate(keptId ? `/my-packages/${keptId}` : '/bookings')
         return
       }
@@ -299,8 +299,8 @@ export function SummaryPage() {
             <p className="summary-pay__note">The flight and the stay are paid together, in one payment.</p>
           ) : null}
           <p className="summary-pay__note">
-            Pay later keeps your booking in My bookings for 24 hours. If it is not paid by then, or the flight or
-            stay is gone, it expires.
+            Pay later keeps your booking in My bookings until the time shown there: a flight only as long as its
+            fare is held, a stay up to 24 hours. If it is not paid by then, or the flight or stay is gone, it expires.
           </p>
         </aside>
       </div>
