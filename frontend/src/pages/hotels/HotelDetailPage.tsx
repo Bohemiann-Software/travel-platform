@@ -381,7 +381,7 @@ export function HotelDetailPage() {
         </section>
       ) : null}
 
-      <section aria-labelledby="includes">
+      <section aria-labelledby="includes" className="hotel-includes">
         <h2 id="includes">What this stay includes</h2>
         {hotel.amenities.length === 0 ? (
           <p className="field__hint">
@@ -389,7 +389,7 @@ export function HotelDetailPage() {
             rather than guessed.
           </p>
         ) : (
-          <ul className="amenity-row">
+          <ul className="amenity-row amenity-row--features">
             {hotel.amenities.map((code) => (
               <li key={code}>{AMENITY_LABELS[code as keyof typeof AMENITY_LABELS] ?? code}</li>
             ))}
