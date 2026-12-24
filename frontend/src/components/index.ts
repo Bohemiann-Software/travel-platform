@@ -5,6 +5,7 @@
 
 // layout
 export { AppLayout } from './layout/AppLayout'
+export { BrandMark } from './layout/BrandMark'
 export { AdminLayout } from './layout/AdminLayout'
 export { AuthShell } from './layout/AuthShell'
 export { BackendStatus } from './layout/BackendStatus'

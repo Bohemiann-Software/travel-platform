@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/auth-context'
 import { SkipLink } from './SkipLink'
+import { BrandMark } from './BrandMark'
 
 const ADMIN_LINKS = [
   { to: '/admin', label: 'Overview', end: true },
@@ -35,9 +36,7 @@ export function AdminLayout() {
 
       <div className="admin-rail">
         <Link className="admin-rail__brand" to="/">
-          <span className="admin-rail__mark" aria-hidden="true">
-            S
-          </span>
+          <BrandMark className="admin-rail__mark" />
           <span>
             Shahrud{' '}
             <span className="admin-rail__role">Agency admin</span>
