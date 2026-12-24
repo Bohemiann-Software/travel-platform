@@ -1,5 +1,9 @@
 package com.travelplatform.service;
 
+import java.util.stream.Collectors;
+import java.util.Objects;
+import com.travelplatform.entity.User;
+import com.travelplatform.entity.Booking;
 import com.travelplatform.dto.request.ActivityRequest;
 import com.travelplatform.dto.response.ActivityResponse;
 import com.travelplatform.dto.response.AdminPage;
@@ -113,15 +117,20 @@ public class AdminService {
         return userMapper.toResponse(users.saveAndFlush(user));
     }
 
-    public AdminPage<AdminBookingResponse> bookings(int page, String search, Long userId) {
+    public AdminPage<AdminBookingResponse> bookings(int page, String search, String email) {
         var term = search == null ? "" : search.trim();
+        var address = email == null ? "" : email.trim();
         var request = AdminPage.request(page);
-        var found = userId != null
-                ? bookings.findByUserIdAndBookingNumberContainingIgnoreCase(userId, term, request)
+        var found = !address.isEmpty()
+                ? bookings.findByOwnerEmail(address, term, request)
                 : term.isEmpty()
                         ? bookings.findAll(request)
                         : bookings.findByBookingNumberContainingIgnoreCase(term, request);
-        return AdminPage.from(found.map(AdminBookingResponse::new));
+        // the owners of this page in one query
+        var emails = users.findAllById(found.stream().map(Booking::getUserId).filter(Objects::nonNull).distinct().toList())
+                .stream().collect(Collectors.toMap(User::getId, User::getEmail));
+        return AdminPage.from(found.map(booking -> new AdminBookingResponse(booking,
+                booking.getUserId() == null ? null : emails.get(booking.getUserId()))));
     }
 
     public AdminReports.Statistics statistics() {

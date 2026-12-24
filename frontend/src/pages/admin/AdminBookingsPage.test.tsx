@@ -21,15 +21,25 @@ it('searches by PRN reference a moment after typing stops', async () => {
   await waitFor(() => expect(adminApi.bookings).toHaveBeenLastCalledWith(0, 'P4S4', ''))
 })
 
-it('searches by user ID, taking digits only', async () => {
+it('searches by part of the email', async () => {
   const user = userEvent.setup()
   render(<AdminBookingsPage />)
-  await user.type(screen.getByRole('searchbox', { name: /Search by user ID/ }), '1a3')
-  await waitFor(() => expect(adminApi.bookings).toHaveBeenLastCalledWith(0, '', '13'))
+  await user.type(screen.getByRole('searchbox', { name: /Search by email/ }), 'arda')
+  await waitFor(() => expect(adminApi.bookings).toHaveBeenLastCalledWith(0, '', 'arda'))
+})
+
+it('shows who booked by email, not by ID', async () => {
+  vi.mocked(adminApi.bookings).mockResolvedValue({
+    items: [row(1, 'CONFIRMED'), { ...row(2, 'CANCELLED'), userId: null, userEmail: null }],
+    totalPages: 1,
+  })
+  render(<AdminBookingsPage />)
+  expect(await screen.findByText('arda@example.com')).toBeInTheDocument()
+  expect(screen.getByText('Deleted user')).toBeInTheDocument()
 })
 
 const row = (id: number, status: 'PENDING_PAYMENT' | 'CONFIRMED' | 'CANCELLED') => ({
-  id, status, bookingNumber: `PRN-${id}`, userId: 9, itemType: 'HOTEL' as const,
+  id, status, bookingNumber: `PRN-${id}`, userId: 9 as number | null, userEmail: 'arda@example.com' as string | null, itemType: 'HOTEL' as const,
   serviceStartDate: '2027-01-12', serviceEndDate: '2027-01-14', totalAmount: 100, currency: 'EUR',
 })
 
