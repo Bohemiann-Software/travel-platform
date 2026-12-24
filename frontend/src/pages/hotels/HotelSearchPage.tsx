@@ -6,7 +6,6 @@ import {
   DateInput,
   ErrorMessage,
   FormField,
-  Input,
   NumberStepper,
   PageHeader,
   Pagination,
@@ -22,6 +21,7 @@ import {
 } from '../../api/hotels'
 import { RouteMap, type MapPin } from '../../components/map/RouteMap'
 import { airportPlace, cityPlace, countryOfCity } from '../flights/airport-coordinates'
+import { CityInput } from './CityInput'
 import { HotelFilters } from './HotelFilters'
 import { StayRow } from './StayRow'
 import { Recommendations } from '../recommendations/Recommendations'
@@ -136,12 +136,11 @@ export function HotelSearchPage() {
       <form className="search-bar search-bar--centred-submit" onSubmit={submitStay}>
           <div className="search-bar__fields">
             <FormField id="hotel-city" label="City" required>
-              <Input
+              <CityInput
                 id="hotel-city"
                 value={draft.city}
                 placeholder="Istanbul"
-                onChange={(event) => {
-                  const nextCity = event.target.value
+                onType={(nextCity) => {
                   const inferredNext = countryOfCity(nextCity)
                   const prevInferred = countryOfCity(draft.city)
                   const shouldSyncCountry =
@@ -156,7 +155,7 @@ export function HotelSearchPage() {
                         : {}),
                   })
                 }}
-                required
+                onPick={(city, countryCode) => setDraft({ ...draft, city, countryCode })}
               />
             </FormField>
             <FormField id="hotel-checkin" label="Check-in" required>
@@ -214,7 +213,7 @@ export function HotelSearchPage() {
             />
           }
         >
-          {result.data?.fallbackData ? (
+          {!result.loading && result.data?.fallbackData ? (
             <div className="error-message" role="status" style={{ marginBottom: 'var(--space-4)' }}>
               <span>
                 The hotel provider could not be reached, so these are saved example stays, not live

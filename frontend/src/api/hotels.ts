@@ -10,6 +10,7 @@
  *  - `fallbackData: true` means the external provider could not answer and the
  *    page was served from seeded data, so the user has to be told.
  */
+import { findCountry } from './geocoding'
 import { api } from './client'
 import type { AmenityCode } from './types'
 
@@ -179,12 +180,14 @@ export function storeHotelFromSearch(
   return api.post<HotelCatalogItem>('/admin/hotels/select', selection)
 }
 
-export function searchHotels(query: HotelSearchQuery): Promise<HotelSearchResult> {
+export async function searchHotels(query: HotelSearchQuery): Promise<HotelSearchResult> {
+  // without a country the provider refuses the search and the page falls back to example stays
+  const countryCode = query.countryCode || (await findCountry(query.city))
   return api.get<HotelSearchResult>('/hotels/search', {
     auth: false,
     query: {
       city: query.city,
-      countryCode: query.countryCode,
+      countryCode,
       checkIn: query.checkIn,
       checkOut: query.checkOut,
       adults: query.adults,

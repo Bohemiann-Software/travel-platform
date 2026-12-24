@@ -222,6 +222,21 @@ describe('HotelSearchPage', () => {
     expect(await screen.findByText(/saved example stays, not live availability/)).toBeInTheDocument()
   })
 
+  it('drops the seeded data warning while the next search is still running', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(jsonResponse(result({ fallbackData: true })))
+    fetch.mockReturnValue(new Promise<Response>(() => {}))
+    vi.stubGlobal('fetch', fetch)
+    const user = userEvent.setup()
+    renderPage('/hotels?city=Istanbul&checkIn=2099-01-10&checkOut=2099-01-12&adults=2')
+    await screen.findByText(/saved example stays/)
+
+    await user.clear(screen.getByLabelText(/City/))
+    await user.type(screen.getByLabelText(/City/), 'London')
+    await user.click(screen.getByRole('button', { name: 'Search stays' }))
+
+    expect(screen.queryByText(/saved example stays/)).not.toBeInTheDocument()
+  })
+
   it('shows an empty state instead of a blank page when nothing matches', async () => {
     vi.stubGlobal(
       'fetch',
