@@ -121,13 +121,16 @@ class AdminApiIntegrationTest {
                 """;
         db.update(insert, "PRN-P4S49E", traveler.getId());
         db.update(insert, "PRN-QT246K", traveler.getId());
+        // other test classes may leave bookings behind, so the database is never assumed to be empty
+        db.update(insert, "PRN-ZZZZ99", traveler.getId());
 
         mvc.perform(get(ADMIN + "/bookings").param("search", " p4s4 ").header("Authorization", admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.items.length()").value(1))
                 .andExpect(jsonPath("$.data.items[0].bookingNumber").value("PRN-P4S49E"));
         mvc.perform(get(ADMIN + "/bookings").param("search", "  ").header("Authorization", admin))
-                .andExpect(jsonPath("$.data.items.length()").value(2));
+                .andExpect(jsonPath("$.data.items[*].bookingNumber",
+                        org.hamcrest.Matchers.hasItems("PRN-P4S49E", "PRN-QT246K", "PRN-ZZZZ99")));
     }
 
     @Test
