@@ -2859,3 +2859,84 @@ body::before {
     transition: none;
   }
 }
+
+/* Admin package form: one thing under another, with short fields side by side. */
+.package-form__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.package-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.package-form__row--numbers {
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+
+.package-form__details .discount-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.package-form__details .package-cover-preview {
+  display: block;
+  width: min(20rem, 100%);
+}
+
+.package-form__details .btn {
+  align-self: flex-start;
+}
+
+.package-form .hotel-detail__main > section + section {
+  margin-top: var(--space-8, 3rem);
+}
+
+/* buttons keep their own size; the hotel finder needs the whole width */
+.package-form__row > .btn {
+  justify-self: start;
+  align-self: end;
+}
+
+.package-form__row > .form-field:has(.admin-actions) {
+  grid-column: 1 / -1;
+}
+
+.package-form__row + .package-form__row {
+  margin-top: var(--space-3);
+}
+
+.package-form section[aria-labelledby='package-departures'] > .btn {
+  margin-top: var(--space-3);
+}
+
+/* the preview of the days brings its own heading; the form already has one */
+.package-form #pkg-days {
+  display: none;
+}
+
+/* grouped fields, notes and result lists take a full line of their own */
+.package-form__row > .package-itinerary__paired-fields,
+.package-form__row > .package-itinerary__search-details,
+.package-form__row > .package-itinerary__choices,
+.package-form__row > p {
+  grid-column: 1 / -1;
+}
+
+/* a departure stays on one line, with its Remove beside it */
+.package-form section[aria-labelledby='package-departures'] .package-form__row {
+  display: flex;
+  align-items: flex-end;
+}
+
+.package-form section[aria-labelledby='package-departures'] .package-form__row > .field {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
