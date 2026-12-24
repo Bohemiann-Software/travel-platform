@@ -57,7 +57,7 @@ class FlightControllerTest {
         return new FlightOfferResponse("off_1", "mock", "Turkish Airlines", "TK",
                 new BigDecimal("214.00"), new BigDecimal("214.00"), "EUR",
                 Instant.parse("2026-12-09T09:42:00Z"), 290, 0, List.of(),
-                new FlightConditionsResponse(1, 1, true, BigDecimal.ZERO, false, null));
+                new FlightConditionsResponse(1, 1, true, BigDecimal.ZERO, false, null), 1);
     }
 
     private static FlightSearchResponse searchResponse() {

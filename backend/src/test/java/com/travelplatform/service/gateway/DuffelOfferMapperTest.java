@@ -1,6 +1,7 @@
 package com.travelplatform.service.gateway;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travelplatform.service.gateway.model.FlightOffer;
 import com.travelplatform.service.gateway.model.FlightSegment;
@@ -143,5 +144,17 @@ class DuffelOfferMapperTest {
 
         assertThatThrownBy(() -> mapper.mapOffers(noOffers)).isInstanceOf(ProviderUnavailableException.class);
         assertThatThrownBy(() -> mapper.mapOffers(missingTimeZone)).isInstanceOf(ProviderUnavailableException.class);
+    }
+
+    @Test
+    void countsThePassengersTheOfferIsPricedFor() {
+        ObjectNode offer = sample.path("data").path("offers").path(0).deepCopy();
+        offer.putArray("passengers").addObject().put("type", "adult");
+        offer.withArray("passengers").addObject().put("type", "child");
+
+        assertThat(mapper.mapOffer(offer).passengerCount()).isEqualTo(2);
+
+        offer.remove("passengers");
+        assertThat(mapper.mapOffer(offer).passengerCount()).isNull();
     }
 }

@@ -1,5 +1,6 @@
 package com.travelplatform;
 
+import com.travelplatform.service.pricing.BookingPriceResolver;
 import com.jayway.jsonpath.JsonPath;
 import com.travelplatform.config.JwtUtils;
 import com.travelplatform.entity.PaymentStatus;
@@ -42,6 +43,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class PaymentApiIntegrationTest {
 
+    // the offers here are made up, so no provider could price them
+    @MockBean
+    private BookingPriceResolver bookingPriceResolver;
+
     /** The test books a made-up offer id; the provider re-check is not what these tests are about (a mock answers "still available"). */
     @MockBean
     private BookingAvailabilityChecker availabilityChecker;
@@ -58,6 +63,7 @@ class PaymentApiIntegrationTest {
 
     @BeforeEach
     void signIn() {
+        TrustedPrices.stub(bookingPriceResolver);
         token = tokenForNewUser();
     }
 

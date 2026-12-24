@@ -32,6 +32,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +54,6 @@ public class BookingService {
     private final BookingPriceResolver bookingPriceResolver;
     private final PackageCapacityService packageCapacityService;
     private final HotelService hotelService;
-    private final FareConditionsLookup fareConditionsLookup;
     private final UserRepository userRepository;
     private final EmailService emailService;
 
@@ -70,14 +70,13 @@ public class BookingService {
         // Package pricing is finalized under the capacity lock; other quotes are reused on retries.
         Quote quote = bookingPriceResolver.quote(request);
         Long hotelId = resolveHotelId(request);
-        Map<String, Object> fareConditions = fareConditionsLookup.forBooking(request);
         for (int attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt++) {
             String number = bookingNumberGenerator.next();
             if (bookingRepository.existsByBookingNumber(number)) {
                 continue;
             }
             try {
-                return bookingMapper.toResponse(save(newBooking(request, hotelId, userId, number, quote, fareConditions), request));
+                return bookingMapper.toResponse(save(newBooking(request, hotelId, userId, number, quote), request));
             } catch (DataIntegrityViolationException e) {
                 // Only a number taken in the meantime is worth a retry; any other constraint error is real.
                 if (!bookingRepository.existsByBookingNumber(number)) {
@@ -138,7 +137,7 @@ public class BookingService {
     }
 
     private Booking newBooking(CreateBookingRequest request, Long hotelId, Long userId, String bookingNumber,
-                               Quote quote, Map<String, Object> fareConditions) {
+                               Quote quote) {
         Instant now = Instant.now(clock);
         return Booking.builder()
                 .bookingNumber(bookingNumber)
@@ -154,10 +153,22 @@ public class BookingService {
                 .serviceEndDate(request.getServiceEndDate())
                 .totalAmount(quote.totalAmount())
                 .currency(quote.currency())
-                .snapshotDetails(request.getSnapshotDetails())
-                .fareConditions(fareConditions)
+                .snapshotDetails(snapshot(request, quote))
+                .fareConditions(quote.fareConditions())
                 .expiresAt(now.plus(bookingProperties.getPaymentWindowMinutes(), ChronoUnit.MINUTES))
                 .build();
+    }
+
+    /** What the client sent, with the terms the server found written over it. */
+    private static Map<String, Object> snapshot(CreateBookingRequest request, Quote quote) {
+        if (quote.snapshotTerms().isEmpty()) {
+            return request.getSnapshotDetails();
+        }
+        Map<String, Object> snapshot = request.getSnapshotDetails() == null
+                ? new LinkedHashMap<>()
+                : new LinkedHashMap<>(request.getSnapshotDetails());
+        snapshot.putAll(quote.snapshotTerms());
+        return snapshot;
     }
 
     @Transactional(readOnly = true)

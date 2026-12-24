@@ -255,6 +255,11 @@ public class HotelService {
                 fallbackData);
     }
 
+    /** The provider's room offers as they are now: no cache and no sample data, because this decides a price. */
+    public List<HotelOffer> liveRoomOffers(String externalId, HotelSearchQuery query) {
+        return provider.findRoomOffers(externalId, query);
+    }
+
     /** A hotel we already store locally, used by the modules that only need the record. */
     @Transactional(readOnly = true)
     public HotelSummaryResponse getStoredHotel(Long id) {
