@@ -66,6 +66,7 @@ export function StopsMap({
   const modeFor = (km: number): TravelMode => chosenMode ?? (km > 3 ? 'driving' : 'walking')
   const [route, setRoute] = useState<{ key: string; data: RoadRoute } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
+  const [bigMap, setBigMap] = useState(false)
 
   // the parent may hand over a new array with the same stops on every render
   const stopsKey = JSON.stringify(stops)
@@ -128,6 +129,38 @@ export function StopsMap({
     number: stop.number,
   }))
 
+  // the same panel sits below the map, and on the map while it is open big
+  const legPanel = active ? (
+    <div className="map-leg-panel">
+      <span className="map-leg-panel__title">
+        {active.from.name} to {active.to.name}
+      </span>
+      <span className="map-leg-panel__modes" role="group" aria-label="How to get there">
+        {MODES.map((option) => (
+          <button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)}>
+            {TRAVEL_MODE_LABELS[option]}
+          </button>
+        ))}
+      </span>
+      <a
+        href={directionsUrl(active.from, active.to, mode)}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Open directions in Google Maps
+      </a>
+      <p className="map-leg-panel__note" role="status">
+        {mode === 'transit'
+          ? 'Public transport times change by the hour, so Google Maps shows the lines that run when you travel.'
+          : failed
+            ? failed
+            : road
+              ? 'The red line is the road route.'
+              : 'Loading the road route…'}
+      </p>
+    </div>
+  ) : null
+
   return (
     <div className="stops-map">
       <RouteMap
@@ -138,6 +171,8 @@ export function StopsMap({
         height={height}
         selectedId={selectedId}
         onSelect={onSelect}
+        overlay={legPanel}
+        onExpandedChange={setBigMap}
         onLegClick={(id) => {
           setFailed(null)
           setOpenLeg((current) => (current === id ? null : id))
@@ -165,36 +200,7 @@ export function StopsMap({
           })}
         </div>
       ) : null}
-      {active ? (
-        <div className="map-leg-panel">
-          <span className="map-leg-panel__title">
-            {active.from.name} to {active.to.name}
-          </span>
-          <span className="map-leg-panel__modes" role="group" aria-label="How to get there">
-            {MODES.map((option) => (
-              <button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)}>
-                {TRAVEL_MODE_LABELS[option]}
-              </button>
-            ))}
-          </span>
-          <a
-            href={directionsUrl(active.from, active.to, mode)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open directions in Google Maps
-          </a>
-          <p className="map-leg-panel__note" role="status">
-            {mode === 'transit'
-              ? 'Public transport times change by the hour, so Google Maps shows the lines that run when you travel.'
-              : failed
-                ? failed
-                : road
-                  ? 'The red line is the road route.'
-                  : 'Loading the road route…'}
-          </p>
-        </div>
-      ) : null}
+      {!bigMap ? legPanel : null}
     </div>
   )
 }

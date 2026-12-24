@@ -1,25 +1,44 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { useState, type ReactNode } from 'react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { StopsMap, type Stop } from './StopsMap'
 
 // the real map needs WebGL; the test only needs the tags on the legs
 vi.mock('./RouteMap', () => ({
-  RouteMap: ({
+  RouteMap: function RouteMapMock({
     legs = [],
     onLegClick,
+    overlay,
+    onExpandedChange,
   }: {
     legs?: { id: string; label: string }[]
     onLegClick?: (id: string) => void
-  }) => (
-    <div>
-      {legs.map((leg) => (
-        <button key={leg.id} type="button" onClick={() => onLegClick?.(leg.id)}>
-          {leg.label}
+    overlay?: ReactNode
+    onExpandedChange?: (expanded: boolean) => void
+  }) {
+    // like the real map, the overlay is only there while the map is open big
+    const [big, setBig] = useState(false)
+    return (
+      <div>
+        <button
+          type="button"
+          onClick={() => {
+            setBig(true)
+            onExpandedChange?.(true)
+          }}
+        >
+          Open big
         </button>
-      ))}
-    </div>
-  ),
+        <div data-testid="overlay">{big ? overlay : null}</div>
+        {legs.map((leg) => (
+          <button key={leg.id} type="button" onClick={() => onLegClick?.(leg.id)}>
+            {leg.label}
+          </button>
+        ))}
+      </div>
+    )
+  },
 }))
 
 const STOPS: Stop[] = [
@@ -76,5 +95,22 @@ describe('StopsMap', () => {
       expect.stringContaining('travelmode=transit'),
     )
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('moves the choice of how to get there onto the map while it is open big', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(routeResponse())))
+    const user = userEvent.setup()
+    render(<StopsMap stops={STOPS} description="map" />)
+
+    await user.click(screen.getByRole('button', { name: /km · about \d+ min/ }))
+    expect(within(screen.getByTestId('overlay')).queryByRole('group', { name: 'How to get there' })).toBeNull()
+    expect(screen.getAllByRole('group', { name: 'How to get there' })).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Open big' }))
+    // one panel only: on the big map, not below it
+    expect(screen.getAllByRole('group', { name: 'How to get there' })).toHaveLength(1)
+    const modes = within(screen.getByTestId('overlay')).getByRole('group', { name: 'How to get there' })
+    await user.click(within(modes).getByRole('button', { name: 'Public transport' }))
+    expect(within(modes).getByRole('button', { name: 'Public transport' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
