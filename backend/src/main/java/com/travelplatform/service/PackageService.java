@@ -1,6 +1,8 @@
 package com.travelplatform.service;
 
 import com.travelplatform.config.BookingProperties;
+import com.travelplatform.entity.BookingStatus;
+import org.springframework.security.core.AuthenticationException;
 import com.travelplatform.dto.request.PackageRequest;
 import com.travelplatform.dto.response.HotelSummaryResponse;
 import com.travelplatform.dto.response.PackageResponse;
@@ -48,6 +50,7 @@ public class PackageService {
     private final Clock clock;
     private final PackageCapacityService packageCapacityService;
     private final BookingRepository bookingRepository;
+    private final CurrentUserProvider currentUserProvider;
 
     @Value("${app.currency:EUR}")
     private String systemCurrency = "EUR";
@@ -104,9 +107,14 @@ public class PackageService {
 
     public PackageResponse getById(Long id) {
         TravelPackage travelPackage = travelPackageRepository.findByIdAndActiveTrue(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Package not found with id: " + id));
-        if (!hasUpcomingDeparture(travelPackage, today())) {
-            throw new ResourceNotFoundException("Package not found with id: " + id);
+                .filter(found -> hasUpcomingDeparture(found, today()))
+                .orElse(null);
+        // A package that left is taken off sale, but its travellers still need its days and its reviews.
+        boolean offSale = travelPackage == null;
+        if (offSale) {
+            travelPackage = travelPackageRepository.findById(id)
+                    .filter(found -> travelledOn(id))
+                    .orElseThrow(() -> new ResourceNotFoundException("Package not found with id: " + id));
         }
         Map<Long, HotelSummaryResponse> hotelDetails = new LinkedHashMap<>();
         if (travelPackage.getHotels() != null) {
@@ -121,7 +129,23 @@ public class PackageService {
                 packageMapper.toResponse(travelPackage, hotelDetails, activityDetails, ourRating);
         packageCapacityService.addRemainingSeats(id, response.getDepartures());
         packageCapacityService.addStartingOptionSeats(List.of(response));
+        if (offSale) {
+            response.setDepartures(List.of());
+            response.setStartingOptions(List.of());
+        }
         return response;
+    }
+
+    /** Whether the signed-in traveller has a paid booking of this package; false for a guest. */
+    private boolean travelledOn(Long packageId) {
+        Long userId;
+        try {
+            userId = currentUserProvider.currentUserId();
+        } catch (AuthenticationException guest) {
+            return false;
+        }
+        return bookingRepository.existsByUserIdAndPackageIdAndStatusIn(
+                userId, packageId, List.of(BookingStatus.CONFIRMED, BookingStatus.COMPLETED));
     }
 
     @Transactional
@@ -331,6 +355,7 @@ public class PackageService {
                         activities,
                         ratings.getOrDefault(travelPackage.getId(), noRating)))
                 .toList();
+        responses.forEach(response -> packageCapacityService.addRemainingSeats(response.getId(), response.getDepartures()));
         packageCapacityService.addStartingOptionSeats(responses);
         return responses;
     }

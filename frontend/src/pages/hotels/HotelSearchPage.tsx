@@ -4,7 +4,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Button,
   DateInput,
-  ErrorMessage,
   FormField,
   NumberStepper,
   PageHeader,
@@ -214,12 +213,9 @@ export function HotelSearchPage() {
           }
         >
           {!result.loading && result.data?.fallbackData ? (
-            <div className="error-message" role="status" style={{ marginBottom: 'var(--space-4)' }}>
-              <span>
-                The hotel provider could not be reached, so these are saved example stays, not live
-                availability.
-              </span>
-            </div>
+            <p className="hotel-map__note" role="status">
+              Live prices are not available right now, so you are seeing sample stays.
+            </p>
           ) : null}
 
           <HotelResultsMap
@@ -262,7 +258,7 @@ export function HotelSearchPage() {
             items={hotels}
             keyOf={(hotel) => `${hotel.source}:${hotel.externalId}`}
             loading={result.loading}
-            error={result.error}
+            error={result.error ? 'We could not load stays just now. Please try again.' : null}
             onRetry={result.reload}
             emptyTitle="No stay matches this search"
             emptyDescription="Try different dates, a wider price range or fewer filters."
@@ -325,8 +321,6 @@ export function HotelSearchPage() {
               />
             </div>
           ) : null}
-
-          {result.error ? <ErrorMessage message={result.error} onRetry={result.reload} /> : null}
         </SearchLayout>
       )}
       <Recommendations catalog="hotels" />

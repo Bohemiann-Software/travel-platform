@@ -32,7 +32,9 @@ public class PackageResponse {
     private String flightDestination;
     private String airline;
     private List<Flight> flights;
+    @lombok.Setter
     private List<Departure> departures;
+    @lombok.Setter
     private List<StartingOption> startingOptions;
     private RatingResponse ourRating;
     private List<Hotel> hotels;
