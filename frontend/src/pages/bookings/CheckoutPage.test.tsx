@@ -172,15 +172,12 @@ describe('CheckoutPage', () => {
   })
 
   it('says until when the price is held', async () => {
-    const held = booking()
-    stubBooking(held)
+    stubBooking(booking({ expiresAt: '2099-03-15T12:00:00Z' }))
     renderPage()
     await screen.findByRole('heading', { name: 'Book Casa do Mercado' })
 
-    const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(
-      new Date(held.expiresAt),
-    )
-    expect(screen.getByText(new RegExp(`Price held until ${time}`))).toBeInTheDocument()
+    // the hold lasts a day, so a time without its date reads as already over
+    expect(screen.getByText(/Price held until 15 Mar\D+\d\d:00/)).toBeInTheDocument()
   })
 
   const COMPLETE_PROFILE: Partial<UserResponse> = {

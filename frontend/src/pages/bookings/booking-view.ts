@@ -35,6 +35,16 @@ export function formatDate(isoDate: string): string {
   }).format(new Date(`${isoDate}T00:00:00Z`))
 }
 
+/** When payment has to be made, in the reader's own time, e.g. `25 Dec, 20:43`. */
+export function formatDeadline(instant: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(instant))
+}
+
 /**
  * The filter a booking belongs to on My bookings, or null for one that only
  * "All" shows. `today` is `yyyy-mm-dd`, so the strings compare as dates.
