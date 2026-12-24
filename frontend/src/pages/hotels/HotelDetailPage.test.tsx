@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../../auth/AuthProvider'
 import { ToastProvider } from '../../components'
 import { HotelDetailPage } from './HotelDetailPage'
+import { readPlan } from '../plan/plan-store'
 import type { HotelDetail } from '../../api/hotels'
 
 function detail(overrides: Partial<HotelDetail> = {}): HotelDetail {
@@ -70,6 +71,8 @@ function renderPage(url = '/hotels/MOCK/lp1?checkIn=2026-12-20&checkOut=2026-12-
           <Routes>
             <Route path="/hotels/:source/:externalId" element={<HotelDetailPage />} />
             <Route path="/hotels" element={<p>search page</p>} />
+            <Route path="/summary" element={<p>trip summary</p>} />
+            <Route path="/plan" element={<p>planner page</p>} />
           </Routes>
         </ToastProvider>
       </AuthProvider>
@@ -373,5 +376,39 @@ describe('HotelDetailPage descriptive content', () => {
     renderPage()
 
     expect(await screen.findByText('No photo from the provider')).toBeInTheDocument()
+  })
+})
+
+describe('HotelDetailPage while a trip is being planned', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    window.sessionStorage.clear()
+  })
+
+  it('puts the chosen room in the trip instead of booking it on its own', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(detail()))
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+    renderPage('/hotels/MOCK/lp1?checkIn=2026-12-20&checkOut=2026-12-23&adults=2&rooms=1&plan=both')
+
+    await user.click(await screen.findByRole('radio', { name: /Family Room/ }))
+    await user.click(screen.getByRole('button', { name: 'Choose this room' }))
+
+    expect(await screen.findByText('trip summary')).toBeInTheDocument()
+    const kept = readPlan().hotel!
+    expect(kept.hotel.offer.offerId).toBe('offer-family')
+    expect(kept.hotel.externalId).toBe('lp1')
+    expect(kept.stay).toEqual({ checkIn: '2026-12-20', checkOut: '2026-12-23', adults: 2, rooms: 1 })
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+  })
+
+  it('goes back to the planner when the package is the traveller\'s own', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(detail())))
+    const user = userEvent.setup()
+    renderPage('/hotels/MOCK/lp1?checkIn=2026-12-20&checkOut=2026-12-23&adults=2&plan=own')
+
+    await user.click(await screen.findByRole('button', { name: 'Choose this room' }))
+
+    expect(await screen.findByText('planner page')).toBeInTheDocument()
   })
 })

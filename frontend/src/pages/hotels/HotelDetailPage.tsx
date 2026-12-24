@@ -27,6 +27,7 @@ import { airportOfCity, countryOfCity } from '../flights/airport-coordinates'
 import { todayInIstanbul } from '../home/trip-week'
 import { localToday } from '../../lib/dates'
 import { defaultStay, nightsBetween } from './hotel-search-params'
+import { chooseHotel } from '../plan/plan-store'
 import { HotelGallery } from './HotelGallery'
 
 function formatDate(iso: string): string {
@@ -257,6 +258,33 @@ export function HotelDetailPage() {
   const backCountry = hotel.countryCode ?? countryOfCity(hotel.city ?? '')
   const plan = searchParams.get('plan')
   const searchBack = `/hotels?city=${encodeURIComponent(hotel.city ?? '')}${backCountry ? `&countryCode=${encodeURIComponent(backCountry)}` : ''}&checkIn=${shownIn}&checkOut=${shownOut}&adults=${adults}&rooms=${rooms}&currency=${currency}${plan ? `&plan=${encodeURIComponent(plan)}` : ''}`
+
+  // while a trip is being planned the room joins it, to be paid together with the rest
+  const choose = (room: RoomOffer) => {
+    chooseHotel(
+      {
+        hotelId: hotel.hotelId,
+        source: hotel.source,
+        externalId: hotel.externalId,
+        name: hotel.name,
+        city: hotel.city,
+        countryCode: hotel.countryCode,
+        address: hotel.address,
+        latitude: hotel.latitude,
+        longitude: hotel.longitude,
+        stars: hotel.stars,
+        mainPhotoUrl: hotel.mainPhotoUrl,
+        thumbnailUrl: hotel.thumbnailUrl,
+        ourRating: hotel.ourRating,
+        providerRating: hotel.providerRating,
+        providerReviewCount: hotel.providerReviewCount,
+        amenities: hotel.amenities,
+        offer: room,
+      },
+      { checkIn: shownIn, checkOut: shownOut, adults, rooms },
+    )
+    navigate(plan === 'own' ? '/plan' : '/summary')
+  }
 
   const book = async (room: RoomOffer) => {
     if (!isAuthenticated) {
@@ -533,9 +561,9 @@ export function HotelDetailPage() {
                   variant="accent"
                   block
                   loading={booking}
-                  onClick={() => book(chosen)}
+                  onClick={() => (plan ? choose(chosen) : book(chosen))}
                 >
-                  Book this room
+                  {plan ? 'Choose this room' : 'Book this room'}
                 </Button>
               </>
             ) : null}
