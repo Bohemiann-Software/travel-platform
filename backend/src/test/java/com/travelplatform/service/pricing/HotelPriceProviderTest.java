@@ -70,12 +70,17 @@ class HotelPriceProviderTest {
     }
 
     @Test
-    void aLowerPriceThanTheRoomCostsIsRefused() {
+    void theProvidersPriceIsChargedWhateverTheClientSent() {
         roomsNow(offer("rate-new", "Double", "265.12", false));
 
-        assertThatThrownBy(() -> provider.quote(request("0.01", Map.of()).build()))
-                .isInstanceOf(InvalidBookingStateException.class)
-                .hasMessageContaining("265.12 EUR");
+        assertThat(provider.quote(request("0.01", Map.of()).build()).totalAmount()).isEqualByComparingTo("265.12");
+    }
+
+    @Test
+    void ofTwoRatesOfTheRoomTheOneClosestToTheShownPriceIsCharged() {
+        roomsNow(offer("rate-a", "Double", "200.00", false), offer("rate-b", "Double", "265.30", true));
+
+        assertThat(provider.quote(request("265.12", Map.of()).build()).totalAmount()).isEqualByComparingTo("265.30");
     }
 
     @Test
@@ -108,8 +113,8 @@ class HotelPriceProviderTest {
     void aCheapRoomsPriceDoesNotBuyAnotherRoom() {
         roomsNow(offer("rate-a", "Double", "265.12", false), offer("rate-b", "Suite", "900.00", false));
 
-        assertThatThrownBy(() -> provider.quote(request("265.12", Map.of("roomName", "Suite")).build()))
-                .isInstanceOf(InvalidBookingStateException.class);
+        assertThat(provider.quote(request("265.12", Map.of("roomName", "Suite")).build()).totalAmount())
+                .isEqualByComparingTo("900.00");
     }
 
     @Test

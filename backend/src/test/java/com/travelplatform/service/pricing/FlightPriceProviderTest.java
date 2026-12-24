@@ -62,12 +62,11 @@ class FlightPriceProviderTest {
     }
 
     @Test
-    void aPriceTheClientMadeUpIsRefusedAndTheRealOneIsNamed() {
+    void theProvidersPriceIsChargedWhateverTheClientSent() {
         offerCosts("117.64", 1);
 
-        assertThatThrownBy(() -> provider.quote(request("0.01", "EUR", 1)))
-                .isInstanceOf(InvalidBookingStateException.class)
-                .hasMessageContaining("117.64 EUR");
+        // a provider prices an offer anew when asked about it, so the two may differ by a few cents
+        assertThat(provider.quote(request("0.01", "EUR", 1)).totalAmount()).isEqualByComparingTo("117.64");
     }
 
     @Test

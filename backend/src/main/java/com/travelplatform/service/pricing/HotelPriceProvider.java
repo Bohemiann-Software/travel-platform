@@ -51,16 +51,13 @@ public class HotelPriceProvider implements PriceProvider {
         }
 
         RoomOffer room = candidates.stream()
-                .filter(candidate -> PriceCheck.matches(request, candidate.totalAmount(), candidate.currency()))
-                // two rooms at the same price: the one that was picked, then the one that promises less
-                .min(Comparator.comparing((RoomOffer c) -> !Objects.equals(c.offerId(), request.getExternalOfferId()))
+                .filter(candidate -> PriceCheck.sameCurrency(request, candidate.currency()))
+                // closest to the price shown; then the rate that was picked, then the one that promises less
+                .min(Comparator.comparing((RoomOffer c) -> c.totalAmount().subtract(request.getTotalAmount()).abs())
+                        .thenComparing(c -> !Objects.equals(c.offerId(), request.getExternalOfferId()))
                         .thenComparing(c -> !Objects.equals(c.refundable(), snapshot.get("refundable")))
                         .thenComparing(RoomOffer::refundable))
-                .orElseThrow(() -> {
-                    RoomOffer cheapest = candidates.stream()
-                            .min(Comparator.comparing(RoomOffer::totalAmount)).orElseThrow();
-                    return PriceCheck.changed(cheapest.totalAmount(), cheapest.currency());
-                });
+                .orElseThrow(() -> PriceCheck.otherCurrency(candidates.get(0).currency()));
 
         Map<String, Object> terms = new LinkedHashMap<>();
         terms.put("refundable", room.refundable());

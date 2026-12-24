@@ -42,8 +42,8 @@ public class FlightPriceProvider implements PriceProvider {
             throw new InvalidBookingStateException("This offer is priced for " + pricedFor
                     + (pricedFor == 1 ? " traveller" : " travellers") + ". Search again for your group.");
         }
-        if (!PriceCheck.matches(request, offer.totalAmount(), offer.currency())) {
-            throw PriceCheck.changed(offer.totalAmount(), offer.currency());
+        if (!PriceCheck.sameCurrency(request, offer.currency())) {
+            throw PriceCheck.otherCurrency(offer.currency());
         }
         requireTheFlightsDates(request, offer);
         return new Quote(offer.totalAmount(), offer.currency(), fareTerms(offer.conditions()), Map.of());
