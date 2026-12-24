@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { deleteBooking, listBookings, saveBookingOrder, type Booking } from '../../api/bookings'
 import { ApiError } from '../../api/client'
+import { getReviewEligibility } from '../../api/reviews'
 import {
   Button,
   ConfirmDialog,
@@ -37,6 +38,32 @@ const FILTERS = [
   { value: 'cancelled', label: 'Cancelled and expired' },
 ]
 
+/** The reviews the traveller wrote already, by the page each booking is reviewed on (the address of reviewPath). */
+function useReviewed(bookings: Booking[] | null, today: string): Record<string, boolean> {
+  const [reviewed, setReviewed] = useState<Record<string, boolean>>({})
+  const asked = useRef(new Set<string>())
+  useEffect(() => {
+    for (const booking of bookings ?? []) {
+      const path = reviewPath(booking, today)
+      if (!path || asked.current.has(path)) continue
+      const target =
+        booking.itemType === 'PACKAGE' && booking.packageId != null
+          ? { packageId: booking.packageId }
+          : booking.hotelId != null
+            ? { hotelId: booking.hotelId }
+            : null
+      if (!target) continue
+      asked.current.add(path)
+      getReviewEligibility(target)
+        .then((eligibility) => {
+          if (eligibility.myReview) setReviewed((current) => ({ ...current, [path]: true }))
+        })
+        .catch(() => undefined)
+    }
+  }, [bookings, today])
+  return reviewed
+}
+
 /** My bookings (design flow screen 15, FR-24, FR-25). */
 export function BookingsPage() {
   const { data, error, reload } = useAsync(() => listBookings(), [])
@@ -51,6 +78,8 @@ export function BookingsPage() {
   // read once, so that rendering stays pure; en-CA writes yyyy-mm-dd
   const [openedAt] = useState(() => new Date())
   const today = openedAt.toLocaleDateString('en-CA')
+
+  const reviewed = useReviewed(data ?? null, today)
 
   const closeDialog = useCallback(() => setToCancel(null), [])
   const afterCancel = () => {
@@ -142,7 +171,7 @@ export function BookingsPage() {
             ) : null}
             {reviewPath(booking, today) ? (
               <Link className="booking-review-link" to={reviewPath(booking, today) as string}>
-                Write a review
+                {reviewed[reviewPath(booking, today) as string] ? 'Edit review' : 'Write a review'}
               </Link>
             ) : null}
           </>
@@ -189,8 +218,8 @@ export function BookingsPage() {
             return (
               <li
                 key={booking.id}
-                // the review link shows without opening the row
-                className={`booking-item${open ? ' is-open' : ''}${reviewPath(booking, today) ? ' has-review' : ''}`}
+                // the link to write a review shows without opening the row, until the review is written
+                className={`booking-item${open ? ' is-open' : ''}${reviewPath(booking, today) && !reviewed[reviewPath(booking, today) as string] ? ' has-review' : ''}`}
               >
                 <button
                   type="button"
