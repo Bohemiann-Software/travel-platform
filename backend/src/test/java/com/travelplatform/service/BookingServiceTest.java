@@ -70,8 +70,6 @@ class BookingServiceTest {
     @Mock
     private HotelService hotelService;
     @Mock
-    private FareConditionsLookup fareConditionsLookup;
-    @Mock
     private UserRepository userRepository;
     @Mock
     private EmailService emailService;
@@ -84,7 +82,7 @@ class BookingServiceTest {
         bookingService = new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
                 Clock.fixed(NOW, ZoneOffset.UTC), bookingPriceResolver,
-                packageCapacityService, hotelService, fareConditionsLookup, userRepository, emailService);
+                packageCapacityService, hotelService, userRepository, emailService);
         // Unless a test says otherwise, the price is the one in the request.
         lenient().when(bookingPriceResolver.quote(any(CreateBookingRequest.class))).thenAnswer(inv -> {
             CreateBookingRequest request = inv.getArgument(0);
@@ -160,15 +158,32 @@ class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("create keeps the fare conditions that the lookup gives for the flight")
-    void create_flight_keepsTheFareConditionsFromTheLookup() {
+    @DisplayName("create keeps the fare conditions that came with the price")
+    void create_flight_keepsTheFareConditionsOfTheQuote() {
         stubSaveAndNumber();
         Map<String, Object> conditions = Map.of("refundAllowed", false);
-        when(fareConditionsLookup.forBooking(any())).thenReturn(conditions);
+        when(bookingPriceResolver.quote(any(CreateBookingRequest.class)))
+                .thenReturn(new Quote(new BigDecimal("1500.00"), "TRY", conditions, Map.of()));
 
         bookingService.create(flightRequest().build());
 
         assertThat(savedBooking().getFareConditions()).isEqualTo(conditions);
+    }
+
+    @Test
+    @DisplayName("create writes the terms of the quote over what the client sent")
+    void create_termsOfTheQuoteReplaceTheClientsOnes() {
+        stubSaveAndNumber();
+        when(bookingPriceResolver.quote(any(CreateBookingRequest.class)))
+                .thenReturn(new Quote(new BigDecimal("1500.00"), "TRY", null, Map.of("refundable", false)));
+
+        bookingService.create(flightRequest()
+                .snapshotDetails(Map.of("refundable", true, "route", "IST-LHR"))
+                .build());
+
+        assertThat(savedBooking().getSnapshotDetails())
+                .containsEntry("refundable", false)
+                .containsEntry("route", "IST-LHR");
     }
 
     @Test
@@ -432,7 +447,7 @@ class BookingServiceTest {
         return new BookingService(bookingRepository, bookingTransitioner, new BookingMapper(),
                 currentUserProvider, bookingNumberGenerator, new BookingProperties(),
                 Clock.fixed(Instant.parse(instant), ZoneOffset.UTC), bookingPriceResolver, packageCapacityService,
-                hotelService, fareConditionsLookup, userRepository, emailService);
+                hotelService, userRepository, emailService);
     }
 
     @Test

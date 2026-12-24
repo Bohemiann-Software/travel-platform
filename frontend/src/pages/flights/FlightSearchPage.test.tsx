@@ -292,6 +292,20 @@ describe('FlightSearchPage', () => {
     expect(stored.hotel).toBeUndefined()
   })
 
+  it('counts a lap infant among the travellers of the chosen flight', async () => {
+    stubFetch()
+    window.sessionStorage.clear()
+    const user = userEvent.setup()
+
+    renderPage(`${SEARCH_URL}&infants=1`)
+
+    await user.click(await screen.findByRole('button', { name: 'Choose this flight' }))
+
+    expect(await screen.findByText('summary page')).toBeInTheDocument()
+    const stored = JSON.parse(window.sessionStorage.getItem('travel-platform.plan') ?? '{}')
+    expect(stored.flight.travelers).toBe(4)
+  })
+
   it('shows the route on a map', async () => {
     stubFetch()
 

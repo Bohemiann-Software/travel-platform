@@ -49,7 +49,9 @@ public class MockFlightProvider implements FlightProvider {
                     .getResources("classpath:" + BASE_PATH + "*.json")) {
                 Optional<FlightOffer> found = mapper.mapOffers(read(resource)).stream()
                         .filter(offer -> offer.offerId().equals(offerId))
-                        .findFirst();
+                        .findFirst()
+                        // the sample prices are the same however many travel, so there is no count to hold to
+                        .map(FlightOffer::withoutPassengerCount);
                 if (found.isPresent()) {
                     return found;
                 }

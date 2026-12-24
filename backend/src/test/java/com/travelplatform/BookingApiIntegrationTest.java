@@ -1,5 +1,7 @@
 package com.travelplatform;
 
+import com.travelplatform.service.pricing.BookingPriceResolver;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import com.jayway.jsonpath.JsonPath;
 import com.travelplatform.config.JwtUtils;
 import com.travelplatform.entity.User;
@@ -36,6 +38,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class BookingApiIntegrationTest {
 
+    // the offers here are made up, so no provider could price them
+    @MockBean
+    private BookingPriceResolver bookingPriceResolver;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -52,6 +58,7 @@ class BookingApiIntegrationTest {
 
     @BeforeEach
     void signIn() {
+        TrustedPrices.stub(bookingPriceResolver);
         token = tokenForNewUser();
     }
 

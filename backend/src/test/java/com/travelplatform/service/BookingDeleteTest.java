@@ -53,7 +53,6 @@ class BookingDeleteTest {
                 mock(BookingPriceResolver.class),
                 mock(PackageCapacityService.class),
                 mock(HotelService.class),
-                mock(FareConditionsLookup.class),
                 mock(UserRepository.class),
                 mock(EmailService.class));
     }

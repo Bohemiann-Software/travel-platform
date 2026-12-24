@@ -1,7 +1,18 @@
 package com.travelplatform.service.pricing;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
-/** The price of a booking as the server decided it. */
-public record Quote(BigDecimal totalAmount, String currency) {
+/**
+ * The price of a booking as the server decided it, with the terms that came with it.
+ *
+ * @param fareConditions what a flight fare allows, null for other items
+ * @param snapshotTerms  values the booking's snapshot must carry whatever the client sent
+ */
+public record Quote(BigDecimal totalAmount, String currency,
+                    Map<String, Object> fareConditions, Map<String, Object> snapshotTerms) {
+
+    public Quote(BigDecimal totalAmount, String currency) {
+        this(totalAmount, currency, null, Map.of());
+    }
 }

@@ -44,4 +44,10 @@ class MockFlightProviderTest {
         assertThat(found.get().airlineCode()).isEqualTo("IB");
         assertThat(provider.getOffer("off_does_not_exist")).isEmpty();
     }
+
+    @Test
+    void sampleOffersDoNotSayHowManyTheyAreFor() {
+        assertThat(provider.getOffer("off_0350ZWOFheEwFUXrGJYzk8")).get()
+                .satisfies(offer -> assertThat(offer.passengerCount()).isNull());
+    }
 }

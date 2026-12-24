@@ -1,0 +1,122 @@
+package com.travelplatform.service.pricing;
+
+import com.travelplatform.dto.request.CreateBookingRequest;
+import com.travelplatform.dto.response.FlightConditionsResponse;
+import com.travelplatform.dto.response.FlightOfferResponse;
+import com.travelplatform.entity.BookingItemType;
+import com.travelplatform.exception.InvalidBookingStateException;
+import com.travelplatform.exception.ResourceNotFoundException;
+import com.travelplatform.service.FlightService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class FlightPriceProviderTest {
+
+    @Mock
+    private FlightService flightService;
+
+    @InjectMocks
+    private FlightPriceProvider provider;
+
+    private FlightOfferResponse offers;
+
+    private static CreateBookingRequest request(String amount, String currency, int travelers) {
+        return CreateBookingRequest.builder()
+                .itemType(BookingItemType.FLIGHT)
+                .externalOfferId("off_1")
+                .travelerCount(travelers)
+                .totalAmount(new BigDecimal(amount))
+                .currency(currency)
+                .build();
+    }
+
+    private void offerCosts(String amount, int askedFor) {
+        FlightOfferResponse offer = mock(FlightOfferResponse.class);
+        org.mockito.Mockito.lenient().when(offer.totalAmount()).thenReturn(new BigDecimal(amount));
+        org.mockito.Mockito.lenient().when(offer.currency()).thenReturn("EUR");
+        org.mockito.Mockito.lenient().when(offer.passengerCount()).thenReturn(null);
+        offers = offer;
+        org.mockito.Mockito.lenient().when(offer.conditions()).thenReturn(new FlightConditionsResponse(
+                1, 1, true, new BigDecimal("50.00"), false, null));
+        when(flightService.getOffer("off_1", askedFor, 0, 0)).thenReturn(offer);
+    }
+
+    private void offerIsFor(Integer passengers) {
+        org.mockito.Mockito.lenient().when(offers.passengerCount()).thenReturn(passengers);
+    }
+
+    @Test
+    void aPriceTheClientMadeUpIsRefusedAndTheRealOneIsNamed() {
+        offerCosts("117.64", 1);
+
+        assertThatThrownBy(() -> provider.quote(request("0.01", "EUR", 1)))
+                .isInstanceOf(InvalidBookingStateException.class)
+                .hasMessageContaining("117.64 EUR");
+    }
+
+    @Test
+    void theRightPriceIsAcceptedWithTheFareTermsFromOneProviderCall() {
+        offerCosts("117.64", 2);
+
+        Quote quote = provider.quote(request("117.64", "EUR", 2));
+
+        assertThat(quote.totalAmount()).isEqualByComparingTo("117.64");
+        assertThat(quote.currency()).isEqualTo("EUR");
+        assertThat(quote.fareConditions()).containsEntry("refundAllowed", false).containsEntry("checkedBags", 1);
+        verify(flightService, times(1)).getOffer("off_1", 2, 0, 0);
+    }
+
+    @Test
+    void theSameNumberInAnotherCurrencyIsRefused() {
+        offerCosts("117.64", 1);
+
+        assertThatThrownBy(() -> provider.quote(request("117.64", "TRY", 1)))
+                .isInstanceOf(InvalidBookingStateException.class);
+    }
+
+    @Test
+    void anOfferForOnePersonCannotBeBookedForFive() {
+        offerCosts("117.64", 5);
+        offerIsFor(1);
+
+        assertThatThrownBy(() -> provider.quote(request("117.64", "EUR", 5)))
+                .isInstanceOf(InvalidBookingStateException.class)
+                .hasMessageContaining("1 traveller");
+    }
+
+    @Test
+    void theNumberOfTravellersTheOfferIsForIsAccepted() {
+        offerCosts("235.28", 2);
+        offerIsFor(2);
+
+        assertThat(provider.quote(request("235.28", "EUR", 2)).totalAmount()).isEqualByComparingTo("235.28");
+    }
+
+    @Test
+    void anOfferThatIsGoneCannotBeBooked() {
+        when(flightService.getOffer("off_1", 1, 0, 0)).thenThrow(new ResourceNotFoundException("gone"));
+
+        assertThatThrownBy(() -> provider.quote(request("117.64", "EUR", 1)))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void moreThanNineTravelersAreAskedAsNine() {
+        offerCosts("900.00", 9);
+
+        assertThat(provider.quote(request("900.00", "EUR", 12)).totalAmount()).isEqualByComparingTo("900.00");
+    }
+}

@@ -9,7 +9,7 @@ import java.util.List;
  * (duffel or mock): mock and sandbox data must be labelled as sample data in the UI.
  * {@code airlineName} and {@code airlineCode} are the carrier shown on the row, the marketing carrier of the
  * first outbound segment. {@code totalAmount} is for all passengers, {@code pricePerPassenger} (the total divided by everyone who
- * travels) is what the list shows.
+ * travels) is what the list shows. {@code passengerCount} is how many the offer was priced for, null if unknown.
  * An offer is only valid until {@code expiresAt}; the price is checked again before booking.
  */
 public record FlightOfferResponse(
@@ -24,5 +24,6 @@ public record FlightOfferResponse(
         long totalDurationMinutes,
         int stops,
         List<FlightSliceResponse> slices,
-        FlightConditionsResponse conditions) {
+        FlightConditionsResponse conditions,
+        Integer passengerCount) {
 }
