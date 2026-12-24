@@ -10,9 +10,9 @@
 | **Group name / number** | Bohemian Software |
 | **Group members** | Murat Toprak — 150230010, Mehmet Berkay Balcı — 150230090, İnci Ganbarlı — 912600268, Cumali Sarı — 150230038, Anıl Tevek — 110190202, Deniz Sipahi — 150230006 |
 | **Instructor** | Tolga Ovatman |
-| **Submission date** | 2026-12-21 |
-| **Document version** | 1.0 |
-| **Based on** | Requirements Specification v1.2, Project Plan v1.2, Project Charter v1.2, Glossary v1.3, ER Diagram v1.4, code on `main` at commit a08b86e |
+| **Submission date** | 2026-12-20 |
+| **Document version** | 1.3 |
+| **Based on** | Requirements Specification v1.4, Project Plan v1.4, Project Charter v1.3, Glossary v1.5, ER Diagram v1.5, code on `main` at commit 6d14962 |
 
 ---
 
@@ -25,7 +25,10 @@ This section records the changes in the Project Plan and in the earlier document
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.9 | 2026-12-06 | İnci Ganbarlı | Earlier Software Design Report draft (WBS-14.4), written before most modules existed. |
-| 1.0 | 2026-12-21 | İnci Ganbarlı | First release as the Design Specification, in the course template. Based on the v1.2 documents (Requirements Specification, Plan, Charter, Glossary), ER Diagram v1.4 and the code on `main` (commit a08b86e); every operation, status code and class name was checked against the code. |
+| 1.0 | 2026-12-20 | İnci Ganbarlı | First release in the Design Specification template, based on Requirements Specification v1.1 and the code on `main`. |
+| 1.1 | 2026-12-20 | İnci Ganbarlı | Updated to the v1.2 documents, ER Diagram v1.4 and code at commit a08b86e. |
+| 1.2 | 2026-12-24 | Project team | Starting options and package costs, cancellation, booking administration, shared checkout and database-backed uploads. |
+| 1.3 | 2026-12-24 | Project team | Shown-price memory, provider repricing and payment deadline changes. |
 
 ### Changes in the Project Plan and earlier documents, and their effect here
 
@@ -46,7 +49,7 @@ This section records the changes in the Project Plan and in the earlier document
 
 ## 1. Introduction
 
-This document specifies the design of Shahrud, the Travel and Tourism Planning & Booking Platform: a Spring Boot REST backend with PostgreSQL and a separately deployed React frontend. Travelers search and compare flights and hotels, browse packages, plan itineraries, book and pay (sandbox), receive emails and write reviews. Administrators manage offerings, moderate reviews and monitor the platform. It follows Requirements Specification v1.2 (FR-01 to FR-62, NFR-01 to NFR-14, UC-01 to UC-23) and the task, deliverable and WBS numbering of Project Plan v1.1, which Plan v1.2 keeps. Section 2 gives the architecture and components, Section 3 the classes, the sequence diagrams of every use case and the DFDs. The design describes the code on `main`; where the code is behind the design, the text says so.
+This document specifies the design of Shahrud, the Travel and Tourism Planning & Booking Platform: a Spring Boot REST backend with PostgreSQL and a separately deployed React frontend. Travelers search and compare flights and hotels, browse packages, plan itineraries, book and pay (sandbox), receive emails and write reviews. Administrators manage offerings, moderate reviews and monitor the platform. It follows Requirements Specification v1.4 (FR-01 to FR-62, NFR-01 to NFR-14, UC-01 to UC-23) and the task, deliverable and WBS numbering of Project Plan v1.1, retained in later revisions. Section 2 gives the architecture and components, Section 3 the classes, the sequence diagrams of every use case and the DFDs. The design describes the code on `main`; where the code is behind the design, the text says so.
 
 ---
 
@@ -61,7 +64,7 @@ flowchart LR
         FE["React frontend (Vite, TypeScript)"]
         BE["Spring Boot backend (REST /api/v1)"]
         DB[("PostgreSQL")]
-        UP[("Uploaded images on backend disk")]
+        UP[("Uploaded pictures in database")]
     end
     TA["Travel APIs: Duffel flights, LiteAPI hotels"]
     PG["Payment gateway: iyzico sandbox"]
@@ -72,7 +75,7 @@ flowchart LR
     BE <-->|JPA / Flyway| DB
     BE <-->|Image files| UP
     BE <-->|Offer search| TA
-    BE <-->|Checkout, callback token| PG
+    BE <-->|Checkout, callback and webhook| PG
     BE -->|Transactional emails| EM
     User -.->|Hosted checkout page| PG
 ```
@@ -82,8 +85,8 @@ flowchart LR
 - **React frontend:** pages (hotels, flights, packages, trips, bookings, payments, reviews, admin), shared components, map components for routes and stops, route guards and an API client; it holds the JWT and never talks to external services except the hosted checkout redirect.
 - **Spring Boot backend:** the only entry point to data and to external services; layered as controller → service → repository, with gateway interfaces for external systems.
 - **PostgreSQL:** the single database, built from Flyway migrations (FR-59).
-- **Data model:** ER Diagram v1.4 (25 tables, 30 foreign keys) is the reference for all stored attributes in this report.
-- **Uploaded images:** cover, day and slide photos are written to the backend disk by `UploadService` and served under `/uploads`.
+- **Data model:** ER Diagram v1.5 describes the migrations and includes current figures; later migrations still require clean PostgreSQL validation.
+- **Uploaded images:** new pictures are stored by `UploadService` in `uploaded_pictures` and served under `/uploads`; persistence depends on the configured database.
 
 #### External Components
 
@@ -97,9 +100,9 @@ flowchart LR
 - *Modular monolith* (one package per module) instead of microservices: out of scope in the plan, easier to test and deploy (NFR-11, NFR-12).
 - *Stateless JWT security* with role checks in `SecurityConfig` and `JwtAuthenticationFilter` (NFR-02); passwords are salted hashes (NFR-01).
 - *Provider interfaces* with mock implementations give fallback data when a free-tier API fails or is rate-limited (FR-11, NFR-08); `ProviderRateLimiter` and short caching respect quotas (NFR-06).
-- *Gateway callback*, not the browser redirect, confirms payments; repeated callbacks are idempotent (FR-31, FR-32, NFR-09).
+- *Gateway result verification:* the browser callback or an authenticated gateway webhook can initiate settlement; the backend retrieves the result from the gateway. Repeated notifications are handled idempotently (FR-31, FR-32, NFR-09).
 - *Assumptions:* free-tier travel APIs, sandbox payments only, UTC instants (NFR-14); offers carry the provider currency and package currency must equal the configured one.
-- *Known limitations (Requirements Specification v1.2):* uploads live on a disk that the supplied Render configuration does not make persistent, so images can be lost on redeploy; the static `openapi.yaml` lags behind the controllers (generated Swagger is current); refund after cancellation is not implemented yet (UC-13); of the six email methods only `sendPasswordReset` has a caller, so the registration, booking confirmation, payment receipt, cancellation and refund emails are designed and implemented in `EmailService` but not yet triggered (UC-01, 11, 13, 19).
+- *Known limitations:* the static `openapi.yaml` needs reconciliation with the controllers; consult generated Swagger for current endpoints. Database persistence, backup and restore, and live-provider behavior need deployment verification. Database-backed uploads are subject to configured size limits.
 
 ### 2.2 Component (Package) Diagram
 
@@ -130,11 +133,11 @@ flowchart TB
     C3 -.-> TA
     C7 -.-> PG
     C10 -.-> EM
-    C1 -.->|reset email| C10
+    C1 -.->|account email| C10
     C7 -.->|confirm| C6
-    C7 -.->|send, target| C10
+    C7 -.->|send| C10
     C6 -.->|ensureStored| C3
-    C6 -.->|send, target| C10
+    C6 -.->|send| C10
     C8 -.->|retry refund| C7
     C9 -.-> C3
     C9 -.-> C4
@@ -269,6 +272,12 @@ classDiagram
     -String body}
     class PackageDeparture{-LocalDate departureDate
     -int capacity}
+    class StartingOption{-String key
+    -LocalDate departureDate
+    -int capacity
+    -BigDecimal pricePerPerson
+    -BigDecimal doublePriceTotal}
+    class PackageCostSnapshot
     class AirportCountries{+countryOf(String) Optional~String~}
     PackageService --> TravelPackage
     PackageService --> PackageCapacityService
@@ -278,8 +287,10 @@ classDiagram
     TravelPackage "1" *-- "*" PackageActivity
     TravelPackage "1" *-- "*" PackageDay
     TravelPackage "1" *-- "*" PackageDeparture
+    TravelPackage "1" *-- "*" StartingOption
+    TravelPackage "1" *-- "0..1" PackageCostSnapshot
 ```
-The five parts are element collections of the package, stored in `package_flights`, `package_hotels`, `package_activities`, `package_days` and `package_departures`. Remaining seats per departure are the capacity minus the travelers of `PENDING_PAYMENT`, `CONFIRMED` and `COMPLETED` bookings. Only active packages with a future departure are returned publicly; `delete` deactivates a package. `AirportCountries` maps a flight's airport code to the starting country used by the filter.
+Package collections are stored in `package_flights`, `package_hotels`, `package_activities`, `package_days`, `package_departures` and `package_starting_options`. Starting options carry outbound and optional return flight snapshots, dated capacity and one- and two-adult prices. Admin-only `component_costs` stores flight and hotel quotes; estimates may be incomplete and are not the selling price. Remaining seats are calculated from seat-holding bookings for the option. `delete` deactivates a package. `AirportCountries` maps the origin airport to a starting country.
 
 **CMP-05 Itinerary**
 ```mermaid
@@ -317,6 +328,7 @@ classDiagram
     +apply(Long, BookingStatus, String) Booking}
     class BookingAvailabilityChecker{+unavailableReason(Booking) Optional~String~}
     class BookingPriceResolver{+quote(CreateBookingRequest) Quote}
+    class ShownPrices
     class BookingScheduler{~run() void}
     class Booking{-Long id
     -BookingStatus status
@@ -326,10 +338,11 @@ classDiagram
     BookingService --> BookingTransitioner
     BookingService --> BookingAvailabilityChecker
     BookingService --> BookingPriceResolver
+    BookingPriceResolver ..> ShownPrices : "through price providers"
     BookingScheduler --> BookingService
     BookingService --> Booking
 ```
-`BookingTransitioner` is the only class that changes `status`, and rejects transitions not allowed by FR-26. It records a reason (`PAYMENT_TIME_EXPIRED`, `FLIGHT_UNAVAILABLE`, `HOTEL_UNAVAILABLE`) when the checker finds the item no longer available. A booking keeps its row without a user link after the user is deleted.
+`BookingTransitioner` is the only class that changes `status`, and rejects transitions not allowed by FR-26. It records a reason (`PAYMENT_TIME_EXPIRED`, `FLIGHT_UNAVAILABLE`, `HOTEL_UNAVAILABLE`) when the checker finds the item no longer available. A booking keeps its row without a user link after the user is deleted. Flight and hotel price providers consult `ShownPrices`, an in-process 30-minute store of eligible configured-provider offers; provider-unavailable fallback results are excluded. A cache miss causes a current provider lookup, and the resulting amount can differ from the earlier display. Currency must match. The default unpaid deadline is one hour, shortened by an earlier future flight-offer expiry; both ordinary and package windows are configurable.
 
 **CMP-07 Payment**
 ```mermaid
@@ -347,11 +360,13 @@ classDiagram
     -BigDecimal amount}
     class AdminRefundRetry{<<interface>>
     +retry(long) void}
+    class RefundService
     PaymentService --> PaymentGateway
     PaymentGateway <|.. IyzicoPaymentGateway
     PaymentGateway <|.. MockPaymentGateway
     PaymentService --> Payment
     PaymentService ..> BookingService
+    AdminRefundRetry <|.. RefundService
 ```
 
 **CMP-08 Admin**
@@ -507,7 +522,7 @@ classDiagram
 Every use case below has the same layout: a line with actor, pre- and post-condition, the sequence diagram, then the main flow and the exception flows. Actors: UT-01 Guest, UT-02 Traveler, UT-03 Admin, UT-04 Travel API, UT-05 Payment gateway, UT-06 Email provider, UT-07 Scheduler, UT-08 Team member. "Ctl" is the controller of the component.
 
 #### 3.2.2 UC-01 — Register account
-**Actor:** UT-01, UT-06. **Pre:** not logged in. **Post:** `USER` account exists; `REGISTRATION` email recorded (target: `AuthService.register` does not call `sendRegistration` yet).
+**Actor:** UT-01, UT-06. **Pre:** not logged in. **Post:** `USER` account exists; registration email is requested.
 ```mermaid
 sequenceDiagram
     actor G as Guest
@@ -524,7 +539,7 @@ sequenceDiagram
         Ctl-->>UI: 400
     else valid
         S->>DB: save(User with hash)
-        S->>E: sendRegistration(data) (target design)
+        S->>E: sendRegistration(data)
         S-->>UI: 201 AuthResponse (JWT)
     end
 ```
@@ -660,12 +675,13 @@ sequenceDiagram
     U->>UI: open package
     UI->>S: GET /packages/{id}
     alt found
-        S-->>UI: parts, price, rating
+        S-->>UI: parts, starting options, prices, rating
+        U->>UI: choose starting option and party
     else missing or inactive
         S-->>UI: 404
     end
 ```
-**Main flow:** only active, not departed packages are listed; detail adds flights, hotels, activities and the average rating from CMP-11. **Exceptions:** unknown id gives 404; no match gives an empty state.
+**Main flow:** active packages with available future dates are listed. Detail shows flights, hotels, activities and ratings; the traveler selects a starting option and party for pricing and booking. Before selection, the displayed price is a starting price. **Exceptions:** unknown id gives 404; no match gives an empty state.
 
 #### 3.2.9 UC-08 — Manage packages and offerings
 **Actor:** UT-03. **Pre:** logged in as `ADMIN`. **Post:** package, activity or landing slide changed.
@@ -687,7 +703,7 @@ sequenceDiagram
         Sec-->>UI: 403
     end
 ```
-**Main flow:** the role check happens before the service; images are uploaded first and referenced by URL; packages (future departures, ordered flight/hotel/activity entries, day text, places, photos, discount, featured flag) are handled by `PackageService`, activities by `AdminService`, landing slides by `LandingSlideService`. Deleting a package only deactivates it. **Exceptions:** non-admin gets 403; invalid data gets 400.
+**Main flow:** the role check happens before the service; images are uploaded first and referenced by URL. Packages include starting and return flight options, dated capacity, occupancy prices, ordered items, day content, discount and featured flag. Admin-only cost snapshots can contain flight and hotel estimates; they are not the selling price and can be incomplete. Activities and landing slides have separate admin services. Deleting a package only deactivates it. **Exceptions:** non-admin gets 403; invalid data gets 400.
 
 #### 3.2.10 UC-09 — Plan itinerary
 **Actor:** UT-02. **Pre:** logged in. **Post:** trip, days and items stored for the owner.
@@ -718,11 +734,18 @@ sequenceDiagram
     participant UI as Frontend
     participant S as BookingService
     participant PR as BookingPriceResolver
+    participant SP as ShownPrices
     participant H as HotelService
     participant CP as PackageCapacityService
-    U->>UI: book item
+    U->>UI: book item (choose starting option for package)
     UI->>S: POST /bookings
     S->>PR: quote(request)
+    opt flight or hotel
+        PR->>SP: find matching shown price
+        alt no matching shown price
+            PR->>PR: retrieve current provider offer
+        end
+    end
     alt price ok
         S->>H: ensureStored(offer) (hotel only)
         S->>CP: saveIfSeatsLeft(booking) (package only)
@@ -730,14 +753,14 @@ sequenceDiagram
         S-->>UI: BookingResponse (summary)
     else invalid item
         S-->>UI: 400
-    else sold-out departure
+    else sold-out starting option
         S-->>UI: 409
     end
 ```
-**Main flow:** exactly one item per booking (an itinerary produces several bookings, one per bookable part, each paid on its own); the price is stored at creation, so later changes do not alter it. **Exceptions:** a package departure without seats is refused with 409 (`PackageCapacityService` locks the package while it checks); a missing profile detail needed for payment is reported by `UserService.requireCompletePaymentProfile`.
+**Main flow:** exactly one item per booking; an itinerary can produce separate bookings, and a flight and stay may share one checkout. The server stores its resolved price at creation: matching recently shown flight or hotel offers can be reused, otherwise a current provider price can differ. The default deadline is one hour, or earlier when a flight has an earlier future offer expiry. A package booking selects a dated starting option and its capacity; one or two adults and up to 15 children are supported. **Exceptions:** a different currency, unavailable offer, insufficient capacity or missing payment profile is reported.
 
 #### 3.2.12 UC-11 — Pay for booking
-**Actor:** UT-02, UT-05, UT-06. **Pre:** booking `PENDING_PAYMENT`. **Post:** payment `SUCCEEDED` and booking `CONFIRMED`, or `FAILED`; confirmation and receipt emails are target design (no caller yet).
+**Actor:** UT-02, UT-05, UT-06. **Pre:** booking `PENDING_PAYMENT`. **Post:** payment `SUCCEEDED` and booking `CONFIRMED`, or `FAILED`; calling services send confirmation and receipt emails.
 ```mermaid
 sequenceDiagram
     actor U as Traveler
@@ -747,20 +770,25 @@ sequenceDiagram
     participant B as BookingService
     participant E as EmailService
     U->>UI: pay
-    UI->>P: POST /bookings/{id}/payments
+    UI->>P: POST /bookings/{id}/payments or /payments (multiple bookings)
     P->>G: initialize(request)
     G-->>UI: checkout URL (payment PENDING)
     U->>G: card data on hosted page
-    G->>P: POST /payments/iyzico/callback (token)
+    alt browser returns with token
+        G->>P: POST /payments/iyzico/callback
+    else gateway webhook
+        G->>P: POST /payments/iyzico/webhook
+        P->>P: authenticate webhook
+    end
     P->>G: retrieve(token)
     alt success
         P->>B: confirm(bookingId)
-        P->>E: sendBookingConfirmation, sendPaymentReceipt (target design)
+        P->>E: sendBookingConfirmation, sendPaymentReceipt
     else failure
         P-->>UI: payment FAILED, booking stays PENDING_PAYMENT
     end
 ```
-**Main flow:** the result is read from the gateway with the token, never from the redirect; the callback is idempotent. **Exceptions:** a failed payment allows a new attempt with a new record; a second payment for a confirmed booking is logged as a refund case.
+**Main flow:** a browser callback or an authenticated gateway webhook triggers retrieval of the payment result using the token. The frontend redirect itself does not establish payment success, and repeated notifications are handled idempotently. **Exceptions:** a failed payment allows a new attempt with a new record; a second payment for a confirmed booking is logged as a refund case.
 
 #### 3.2.13 UC-12 — View booking history
 **Actor:** UT-02. **Pre:** logged in. **Post:** none.
@@ -779,54 +807,64 @@ sequenceDiagram
 **Main flow:** only the caller's bookings are returned; past bookings carry a "write a review" link (UC-18). **Exceptions:** no token gives 401; an empty list shows an empty state.
 
 #### 3.2.14 UC-13 — Cancel booking and refund
-**Actor:** UT-02, UT-05, UT-06. **Pre:** booking `PENDING_PAYMENT` (implemented) or `CONFIRMED` (target design, FR-29). **Post:** booking `CANCELLED`; refund requested if it was paid (target design).
+**Actor:** UT-02, UT-05, UT-06. **Pre:** eligible `PENDING_PAYMENT` or `CONFIRMED` booking. **Post:** booking `CANCELLED`; an eligible refund is requested if due.
 ```mermaid
 sequenceDiagram
     actor U as Traveler
     participant UI as Frontend
-    participant B as BookingService
+    participant B as BookingCancellationService
     participant T as BookingTransitioner
-    participant P as PaymentService
+    participant P as RefundService
     participant E as EmailService
     U->>UI: cancel
     UI->>B: POST /bookings/{id}/cancel
     alt status is PENDING_PAYMENT
         B->>T: apply(id, CANCELLED)
+        B->>E: sendCancellation(data, false)
         B-->>UI: BookingResponse
-    else CONFIRMED (target design)
+    else CONFIRMED and cancellable
         B->>T: apply(id, CANCELLED)
-        B->>P: request refund (REFUND_PENDING)
-        B->>E: sendCancellation(data, true)
+        opt refund amount is positive
+            B->>P: claim payment for refund
+        end
+        B->>E: sendCancellation(data, refund due)
+        opt refund amount is positive
+            B->>P: execute(paymentId)
+        end
         B-->>UI: BookingResponse
     else final state or other user
         B-->>UI: 409 / 404
     end
 ```
-**Main flow (implemented):** the traveler's own booking in `PENDING_PAYMENT` is cancelled through the transitioner; a concurrent payment makes the version check fail with 409. **Target design:** a `CONFIRMED` booking is cancelled, a refund is requested, and its result later sets `REFUNDED` or `REFUND_FAILED`, followed by the `REFUND` email. **Exceptions:** a booking in any other state is refused with 409; another user's booking is not found. **Implementation note:** `BookingService.cancel` refuses `CONFIRMED` bookings until the refund call of WBS-7.2 exists (code comment).
+**Main flow:** the traveler previews the cancellation. A confirmed booking is cancelled only if the applicable hotel, flight or date policy permits it; any refund can be reduced by a flight penalty or be zero. A positive refund is claimed and executed; the gateway result is recorded. Cancellation and refund emails are attempted. Administrators can cancel eligible bookings with a full refund of the paid amount. Final states and another user's booking are refused.
 
 #### 3.2.15 UC-14 — Retry failed refund
-**Actor:** UT-03, UT-05. **Pre:** payment `REFUND_FAILED`. **Post:** payment `REFUND_PENDING`. **Status:** target design; the endpoint exists but no class implements `AdminRefundRetry` yet.
+**Actor:** UT-03, UT-05. **Pre:** payment `REFUND_FAILED`. **Post:** refund retried through the payment gateway.
 ```mermaid
 sequenceDiagram
     actor A as Admin
     participant UI as Frontend
-    participant S as AdminService
-    participant P as AdminRefundRetry (payment module, to be implemented)
+    participant C as AdminController
+    participant P as RefundService
     participant G as PaymentGateway
     A->>UI: retry
-    UI->>S: POST /admin/refunds/{id}/retry
-    S->>P: claim failed refund
+    UI->>C: POST /admin/refunds/{id}/retry
+    C->>P: retry(paymentId)
     alt claimed
         P->>G: refund request
-        P-->>UI: REFUND_PENDING
+        G-->>P: refund result
+        P->>P: record REFUNDED or REFUND_FAILED
+        P-->>C: return
+        C-->>UI: 202 Accepted
     else not failed or already claimed
-        P-->>UI: 409
+        P-->>C: state conflict
+        C-->>UI: 409
     end
 ```
-**Main flow:** the failed attempt is claimed atomically so two clicks create one request. **Exceptions:** non-admin 403; wrong state 409 (target). Until the payment module implements the interface, the refund list is shown without a retry action.
+**Main flow:** the failed attempt is claimed before a new gateway request. The direct gateway result is recorded before the controller returns 202; 202 does not guarantee a successful refund. **Exceptions:** non-admin access and inappropriate states are refused.
 
 #### 3.2.16 UC-15 — Monitor users, bookings and statistics
-**Actor:** UT-03. **Pre:** `ADMIN`. **Post:** none (user activation may change).
+**Actor:** UT-03. **Pre:** `ADMIN`. **Post:** user or booking state may change.
 ```mermaid
 sequenceDiagram
     actor A as Admin
@@ -845,8 +883,11 @@ sequenceDiagram
     else admin or open booking
         S-->>UI: 400
     end
+    A->>UI: cancel or complete eligible booking
+    UI->>S: update booking status
+    S-->>UI: result
 ```
-**Main flow:** lists are paged (users can be searched) and bookings are read-only; statistics come from database counts and sums and are drawn as charts. **Alternative flow (FR-37):** the admin deactivates, reactivates or deletes an eligible user; finished bookings stay without the user link. **Exceptions:** non-admin 403; deleting an admin, oneself or a user with a `PENDING_PAYMENT` or `CONFIRMED` booking is refused, as is deactivating the caller.
+**Main flow:** users and bookings can be searched; admins can cancel or complete eligible bookings. Statistics are drawn as charts. **Alternative flow (FR-37):** the admin deactivates, reactivates or deletes an eligible user; finished bookings stay without the user link. **Exceptions:** non-admin 403; deleting an admin, oneself or a user with an open booking is refused.
 
 #### 3.2.17 UC-16 — Moderate reviews
 **Actor:** UT-03. **Pre:** review `PUBLISHED`. **Post:** review `DELETED`.
@@ -907,7 +948,7 @@ sequenceDiagram
 **Main flow:** the review is tied to the user's completed booking, and the hotel or package target is derived from it; one review per booking and per user and target; the author may edit it (`PUT /reviews/{id}`), an admin deletes it (UC-16). **Exceptions (409):** booking not completed, already reviewed, or review already deleted. 
 
 #### 3.2.20 UC-19 — Send email notification
-**Actor:** UT-06. **Pre:** triggering event. **Post:** `email_notification` is `SENT` or `FAILED`. **Status:** implemented and called for the password reset email only; the other five types await their callers.
+**Actor:** UT-06. **Pre:** triggering event. **Post:** `email_notification` is `SENT` or `FAILED`. Registration, reset, booking, payment, cancellation and refund paths call the email service.
 ```mermaid
 sequenceDiagram
     participant C as Calling service
@@ -915,7 +956,7 @@ sequenceDiagram
     participant T as EmailTemplates
     participant X as Email provider
     participant DB as EmailNotificationRepository
-    C->>E: sendX(data) (today only sendPasswordReset)
+    C->>E: sendX(data)
     E->>T: render(type, data)
     E->>X: deliver
     alt accepted
@@ -1056,6 +1097,7 @@ flowchart TB
     P4 <--> D3
     T -->|booking, cancel| P5
     P5 <--> D4
+    P5 -->|eligible refund request| P6
     T -->|payment start| P6
     P6 <-->|checkout, refund, result| PG
     P6 <--> D5
@@ -1121,13 +1163,15 @@ flowchart LR
     S1 -->|checkout request| PG
     S1 -->|payment PENDING| D5
     S1 -->|checkout redirect| T
-    PG -->|token, payment or refund result| S2
+    PG -->|callback or authenticated webhook token| S2
     S2 -->|payment status| D5
     S2 -->|booking status| D4
     S2 -->|email request| P10
     P5 -->|refund request| S3
     S3 -->|refund request| PG
-    S3 -->|REFUND_PENDING| D5
+    PG -->|direct refund result| S3
+    S3 -->|refund status| D5
+    S3 -->|refund email request| P10
     A -->|refund retry| S4
     D5 -->|REFUND_FAILED payment| S4
     S4 -->|refund request| S3
@@ -1139,7 +1183,7 @@ flowchart LR
 |---|---|---|---|---|
 | 6.1 | Start checkout | payment start, booking to pay | checkout request, redirect, payment `PENDING` | open a hosted checkout |
 | 6.2 | Process gateway result | token, result | payment status, booking status, email request | the only place where payments and bookings are confirmed or failed; ignores repeats |
-| 6.3 | Request refund | refund request | gateway refund, `REFUND_PENDING` | start refund of a cancelled paid booking |
+| 6.3 | Request refund | refund request, direct gateway result | refund status, email request | request a refund and record the direct gateway result |
 | 6.4 | Retry failed refund | admin retry, failed payment | refund request | send a failed refund again |
 | 6.5 | Show receipt | succeeded payment | receipt | show booking, amount, date |
 
@@ -1149,10 +1193,10 @@ flowchart LR
 
 | Diagram / process affected | Change | Reason | Related |
 |---|---|---|---|
-| L1 / 6.0, L2 / 6.2 | "Process webhook" renamed "Process gateway result": the gateway calls `/payments/iyzico/callback` with a token and the backend retrieves the result | the chosen gateway (iyzico) uses a callback token, not a signed webhook body | FR-31, FR-32 / CMP-07 |
-| L1 / 5.0 → 6.0 | Refund request from cancellation marked "design target" | refund call is not yet implemented in `BookingService` | FR-34 / UC-13 |
+| L1 / 6.0, L2 / 6.2 | Process a callback or authenticated webhook, then retrieve the payment result from the gateway | Both notification paths lead to the same settlement logic | FR-31, FR-32 / CMP-07 |
+| L1 / 5.0 → 6.0 | Cancellation requests an eligible refund | `BookingCancellationService` coordinates with `RefundService` | FR-34 / UC-13 |
 | L1 / 2.0, 3.0 | Fallback data flow from the mock provider added to 2.0 | the provider interface falls back to mock data | FR-11 / CMP-02, 03 |
 | L1 / 3.0 | Landing slides and image uploads added; package data extended | Requirements Specification v1.2 and PRs #72–#77 | FR-16–18, 39 / CMP-04, 08 |
 | L1 / 9.0 | User deletion removes trips, reviews, email records and tokens (D3, D6, D8, D1) and keeps finished bookings | FR-37 as changed in v1.2 | FR-37 / CMP-08 |
-| L1 / 1.0, 5.0, 6.0 → 10.0 | Email requests marked "target" except the password reset request | only `sendPasswordReset` is called in the code | FR-51–53 / UC-19 |
+| L1 / 1.0, 5.0, 6.0 → 10.0 | Account, booking, payment and refund services call the email service | Calls exist for the six email types; delivery depends on configuration | FR-51–53 / UC-19 |
 | L0 | none | external data exchanges are unchanged | — |

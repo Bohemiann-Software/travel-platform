@@ -11,7 +11,7 @@
 | **Group members** | Murat Toprak — 150230010, Mehmet Berkay Balcı — 150230090, İnci Ganbarlı — 912600268, Cumali Sarı — 150230038, Anıl Tevek — 110190202, Deniz Sipahi — 150230006 |
 | **Instructor** | Tolga Ovatman |
 | **Submission date** | 2026-11-26 |
-| **Document version** | 1.1 |
+| **Document version** | 1.3 |
 
 ---
 
@@ -26,6 +26,8 @@
 | 1.0 | 2026-11-26 | Cumali Sarı | 2.1, 3.4 | Updated | Glossary v1.2 and ER v1.3: user deactivation (FR-33); first and last name (FR-01); booking number, traveler count (FR-20); synchronous email (FR-50); travel style values (FR-38); external rating labelled (FR-53). |
 | 1.0 | 2026-11-26 | Cumali Sarı | 2.1, 2.2, 3.4 | Updated | Travel API Research v1.0: Duffel (flights) and LiteAPI (hotels) replace Amadeus; mock fallback (FR-13); offer expiry (UC-10); rate limit, currency, time rules (NFR-06, NFR-14). |
 | 1.1 | 2026-12-20 | Project team | 1, 2, 3, 4, 5 | Updated | Shahrud name, package and itinerary changes, user deletion safeguards, current data model and deployment limitations. Original requirement IDs and historical diagrams are retained. |
+| 1.2 | 2026-12-24 | Project team | 2, 3, 4, 5 | Updated | Starting flights and prices, booking actions, cancellation policy, shared checkout and database-backed pictures. Historical illustrations remain identified as such. |
+| 1.3 | 2026-12-24 | Project team | 2, 3, 5 | Updated | Booking shown-price reuse, provider repricing and payment deadlines, based on `main` at `6d14962`. |
 
 ---
 
@@ -33,7 +35,7 @@
 
 Shahrud is a travel platform where **travelers** search flights and hotels, browse packages, plan trips, book and pay in sandbox mode, receive emails and write eligible reviews. **Administrators** manage packages, activities, landing slides and users, moderate reviews, and monitor bookings and revenue. A content-based recommender suggests hotels and packages. The system uses a Spring Boot backend, PostgreSQL and a separately deployed React frontend.
 
-This document states what the system shall do (Section 2), who uses it and how (Section 3), how screens look (Section 4), and how data is stored and flows (Section 5). It is based on Charter v1.2, Project Plan v1.2, Glossary v1.3, ER Diagram v1.4 and Travel API Research v1.0. Plan v1.1 remains the source of the original task and deliverable IDs. The requirements are targets, not proof of implementation or acceptance.
+This document states what the system shall do (Section 2), who uses it and how (Section 3), how screens look (Section 4), and how data is stored and flows (Section 5). It is based on Charter v1.3, Project Plan v1.3, Glossary v1.4, ER Diagram v1.5 and Travel API Research v1.0. Plan v1.1 remains the source of the original task and deliverable IDs. The requirements are targets, not proof of implementation or acceptance.
 
 ---
 
@@ -58,8 +60,8 @@ Each requirement names its task and deliverable (Project Plan v1.1). A module is
 | FR-11 | T-03 | D-03 | The system shall filter hotels by price, rating and amenities and sort them. | Must | Results match all filters. |
 | FR-12 | T-03 | D-03 | The system shall compare hotel prices and show hotel details with room options, board type and cancellation policy. | Must | Detail page lists room options. |
 | FR-13 | T-02, T-03 | D-02, D-03 | The system shall show a clear message and sample (mock) data when a travel provider fails or is rate-limited. | Must | Test with failing client. |
-| FR-14 | T-04 | D-04 | The system shall let visitors browse, search and view packages (flights, hotels, activities, price, rating). | Must | Search finds matching packages. |
-| FR-15 | T-04 | D-04, D-13 | The system shall let an `ADMIN` create, edit and delete packages. | Must | Non-admin gets 403. |
+| FR-14 | T-04 | D-04 | The system shall let visitors browse packages and choose a dated starting option with its flight, available seats and party price. | Must | Search finds matching packages; selected option determines the price. |
+| FR-15 | T-04 | D-04, D-13 | The system shall let an `ADMIN` manage packages, starting and return flights, capacity, occupancy prices and private component cost snapshots. | Must | Non-admin writes and component cost access are refused. |
 | FR-16 | T-05 | D-05, D-13 | The system shall let a user create, edit and delete a trip with name, destination and dates, and create its days. | Must | Trip and days listed. |
 | FR-17 | T-05 | D-05 | The system shall let a user attach, reorder and remove items (`FLIGHT`, `HOTEL`, `ACTIVITY`, free text) on a day. | Must | Items shown in chosen order. |
 | FR-18 | T-05 | D-05 | The system shall show the day-by-day plan only to the trip owner. | Must | Other user refused. |
@@ -69,16 +71,16 @@ Each requirement names its task and deliverable (Project Plan v1.1). A module is
 | FR-22 | T-06 | D-06 | The system shall allow only these status changes: `PENDING_PAYMENT` to `CONFIRMED`, `CANCELLED` or `EXPIRED`; `CONFIRMED` to `CANCELLED` or `COMPLETED`. | Must | Transition unit tests. |
 | FR-23 | T-06 | D-06 | The system shall set `EXPIRED` on unpaid bookings after their expiry time and `COMPLETED` on confirmed bookings after the service date, by a scheduled check. | Must | Test with fixed dates. |
 | FR-24 | T-06 | D-06 | The system shall list a user's own bookings with statuses. | Must | Only own bookings listed. |
-| FR-25 | T-06 | D-06 | The system shall let the traveler cancel a `PENDING_PAYMENT` or `CONFIRMED` booking; admins cannot cancel. | Must | Final-state and admin cancel refused. |
+| FR-25 | T-06 | D-06 | The system shall allow travelers and admins to cancel eligible bookings under the applicable rules. | Must | Final-state and policy-disallowed cancellations are refused. |
 | FR-26 | T-07 | D-07 | The system shall start a sandbox payment through the gateway's hosted checkout as `PENDING`; card data never reaches our servers. | Must | No card data in requests or logs. |
-| FR-27 | T-07 | D-07 | The system shall change payment and booking status only on the gateway webhook: success gives `SUCCEEDED` and `CONFIRMED`; failure gives `FAILED` and the booking stays `PENDING_PAYMENT`. | Must | Sandbox payment confirms booking. |
+| FR-27 | T-07 | D-07 | The system shall verify the gateway payment result: success gives `SUCCEEDED` and `CONFIRMED`; failure gives `FAILED` and the booking stays `PENDING_PAYMENT`. | Must | Sandbox payment confirms booking after gateway verification. |
 | FR-28 | T-07 | D-07 | The system shall ignore a repeated webhook. | Must | Replay test. |
 | FR-29 | T-07 | D-07 | The system shall show a receipt after successful payment. | Must | Receipt shows amount and date. |
-| FR-30 | T-07 | D-07 | The system shall request a full refund when a paid booking is cancelled: `REFUND_PENDING`, then `REFUNDED` or `REFUND_FAILED`. | Must | Sandbox refund test. |
+| FR-30 | T-07 | D-07 | The system shall request the eligible refund when a paid booking is cancelled: `REFUND_PENDING`, then `REFUNDED` or `REFUND_FAILED`. | Must | Sandbox refund test, including applicable fare penalties. |
 | FR-31 | T-07, T-08 | D-07, D-08 | The system shall let an `ADMIN` retry a `REFUND_FAILED` payment. | Must | Retry sends new refund request. |
 | FR-32 | T-08 | D-08 | The system shall allow only an `ADMIN` to use admin pages and endpoints. | Must | Others refused. |
 | FR-33 | T-08 | D-08 | The system shall let an `ADMIN` search users, deactivate or reactivate accounts, and permanently delete eligible non-admin users. | Must | Deactivated users cannot log in; deletion safeguards and booking retention are enforced. |
-| FR-34 | T-08 | D-08 | The system shall let an `ADMIN` list all bookings, read-only. | Must | Admin cannot change a booking. |
+| FR-34 | T-08 | D-08 | The system shall let an `ADMIN` search bookings and cancel or complete eligible bookings. | Must | Search and actions follow authorization and state rules. |
 | FR-35 | T-08 | D-08 | The system shall let an `ADMIN` add, edit and delete activities (the activity catalog). | Must | Changes appear in packages and trips. |
 | FR-36 | T-08, T-12 | D-08, D-11 | The system shall let an `ADMIN` delete a review (`PUBLISHED` to `DELETED`), which then leaves pages and averages. | Must | Review and average updated. |
 | FR-37 | T-08 | D-08 | The system shall show an `ADMIN` charts of users, bookings and revenue. | Must | Values equal database counts. |
@@ -104,9 +106,11 @@ Each requirement names its task and deliverable (Project Plan v1.1). A module is
 | FR-57 | T-14 | D-15 | The project shall provide README, OpenAPI file, glossary, diagrams and decision log so that a new member can run the system. | Must | Run from README alone. |
 | FR-58 | T-15 | D-01 to D-11, D-14, D-15 | The system shall allow all traveler and admin flows end to end on the cloud deployment. | Must | Integration run and demo. |
 
-**Notes:** one booking has one item (no cart). Only the webhook confirms payment. Admin statistics, average rating and recommendations are computed, not stored.
+**Notes:** one booking has one item (no cart). A browser callback or an authenticated webhook triggers verification of the gateway payment result. Admin statistics, average rating and recommendations are computed, not stored.
 
-**Implementation update:** FR-14–15 includes cover images, departure dates and capacity, discounts, featured packages, ordered flights/hotels/activities, day text and photos. The admin searches hotels by city, dates and occupancy and selects a result. FR-16–18 includes server-stored trips; traveler-built saved packages are browser-local, while bookable parts create separate bookings. Under FR-33, an admin cannot delete an admin account or a user with pending-payment or confirmed bookings. Trips, authored reviews, email records and reset tokens are removed; finished bookings remain detached. Administrators can also manage landing slides. Uploaded images use backend disk and the supplied Render configuration has no persistent disk; image survival after redeployment and scheduled database backup/restore have not been verified.
+**Implementation update:** FR-14–15 includes starting options with individual flight, date, capacity, one- and two-adult prices and optional return flight; the departure's country comes from its origin airport. Admins can save flight costs and hotel quotes for one and two adults as private cost snapshots, without changing selling prices or converting currencies. A package party has one or two adults and up to 15 children, charged at the selected adult price per person. FR-16–18 includes server-stored trips; traveler-built saved packages are browser-local, while bookable parts create separate bookings. A flight and stay may share a checkout. Under FR-33, an admin cannot delete an admin account or a user with pending-payment or confirmed bookings. New uploaded pictures use the database; database persistence and backup/restore remain deployment concerns.
+
+**Booking update (`6d14962`):** The server retains eligible flight and hotel offers returned by the configured provider and shown to users in process memory for up to 30 minutes; provider-unavailable fallback results are excluded. At booking, it uses a matching entry if available; otherwise it obtains a current provider offer and stores its price, which may differ from the earlier display. Currency must match. The default pending-payment window is one hour, including packages; an earlier future flight-offer expiry shortens it. These windows are configurable, the memory is lost on restart, and provider availability is not guaranteed.
 
 ### 2.2 Non-functional Requirements
 
@@ -148,7 +152,7 @@ Values come from Project Plan Section 1.4 and the glossary; no other thresholds 
 | UT-07 | Scheduler (system) | Time-based checks. | Expire and complete bookings; back up. | FR-23, FR-46 |
 | UT-08 | Team member | Developer or operator. | Run, deploy, verify the release. | FR-42 to FR-46, FR-57, FR-58 |
 
-**Role distinctions:** guests browse only; a `USER` cannot use admin endpoints; an `ADMIN` views but cannot cancel bookings. External systems and the scheduler do not log in.
+**Role distinctions:** guests browse only; a `USER` cannot use admin endpoints; an `ADMIN` can manage eligible bookings. External systems and the scheduler do not log in.
 
 ### 3.2 User Scenarios
 
@@ -185,7 +189,7 @@ Selin adds an activity, searches for a hotel, creates a package with departure d
 Elif creates a trip, adds a flight, a hotel and activities to days, reorders them and prints the plan.
 
 **SC-08 — Booking and paying.** P-02. **Related requirements:** FR-20, FR-21, FR-22, FR-23, FR-24, FR-26, FR-27, FR-28, FR-29, FR-48, FR-50.  
-Kerem books a flight and pays at the hosted checkout. The webhook (even if repeated) confirms the booking; a receipt and emails follow. An unpaid booking would expire.
+Kerem books a flight and pays at the hosted checkout. A browser callback or authenticated webhook triggers verification; repeated notifications do not settle it twice. A receipt and emails follow. An unpaid booking would expire.
 
 **SC-09 — Cancelling a paid booking.** P-02 and P-03. **Related requirements:** FR-22, FR-25, FR-30, FR-31, FR-49.  
 Kerem cancels a confirmed booking and gets a cancellation email. If the refund fails, Selin retries it and a refund email follows.
@@ -357,13 +361,13 @@ A = alternative flow, E = error flow.
 
 #### UC-10 — Create booking
 **Actors:** UT-02. **Task / FR:** T-06 / FR-20, FR-21, FR-22. **Pre:** logged in, item selected.  
-**Main:** 1. Traveler selects Book and gives the traveler count (and start date for a package). 2. System creates a booking with one item, price snapshot, booking number and status `PENDING_PAYMENT`. 3. System shows the summary. 4. Traveler continues to payment (UC-11).  
-**A1:** traveler leaves; the booking waits until it expires. **A2:** traveler cancels (UC-13). **E1** (step 2): offer expired or unavailable (flight offers expire after 30 minutes), no booking, new search. **E2:** not logged in, login first.  
+**Main:** 1. Traveler selects Book and gives the traveler count (and start date for a package). 2. System resolves the server-side price and creates a booking with one item, price snapshot, booking number and status `PENDING_PAYMENT`. 3. System shows the summary. 4. Traveler continues to payment (UC-11).
+**A1:** traveler leaves; the booking waits until its deadline. **A2:** traveler cancels (UC-13). **A3:** if no matching shown price remains in memory, a current offer can produce a different booking price. **E1** (step 2): offer unavailable or currency differs, no booking. **E2:** not logged in, login first.
 **Post:** booking in `PENDING_PAYMENT`.
 
 #### UC-11 — Pay for booking
 **Actors:** UT-02, UT-05, UT-06. **Task / FR:** T-07, T-11 / FR-26 to FR-29, FR-48, FR-50. **Pre:** own booking in `PENDING_PAYMENT`.  
-**Main:** 1. Traveler selects Pay. 2. System creates a `PENDING` payment and redirects to the hosted checkout. 3. Traveler pays at the gateway. 4. Gateway calls the webhook. 5. System sets payment `SUCCEEDED`, booking `CONFIRMED`, sends confirmation and receipt emails (UC-19) and shows the receipt.  
+**Main:** 1. Traveler selects Pay. 2. System creates a `PENDING` payment and redirects to the hosted checkout. 3. Traveler pays at the gateway. 4. A browser callback or an authenticated gateway webhook triggers result verification. 5. System sets payment `SUCCEEDED`, booking `CONFIRMED`, sends confirmation and receipt emails (UC-19) and shows the receipt.
 **A1** (step 3): checkout closed, booking stays unpaid, traveler may retry. **E1** (step 4): payment fails, `FAILED`, booking stays `PENDING_PAYMENT`, new attempt makes a new payment. **E2:** repeated webhook ignored. **E3:** booking expired, no payment.  
 **Post:** booking `CONFIRMED`, receipt exists.
 
@@ -375,8 +379,8 @@ A = alternative flow, E = error flow.
 
 #### UC-13 — Cancel booking and refund
 **Actors:** UT-02, UT-05, UT-06. **Task / FR:** T-06, T-07, T-11 / FR-25, FR-30, FR-49. **Pre:** own booking `PENDING_PAYMENT` or `CONFIRMED`.  
-**Main:** 1. Traveler cancels and confirms. 2. System sets `CANCELLED` and requests a full refund (`REFUND_PENDING`). 3. Gateway confirms by webhook. 4. System sets `REFUNDED` and sends `CANCELLATION` and `REFUND` emails.  
-**A1:** unpaid booking: no refund, only the cancellation email. **E1** (step 3): refund fails, `REFUND_FAILED`, logged, booking stays `CANCELLED` (UC-14). **E2:** final-state booking, refused. **E3:** admin cancel, refused.  
+**Main:** 1. Traveler previews and confirms an eligible cancellation. 2. System sets `CANCELLED` and requests any eligible refund (`REFUND_PENDING`). 3. The gateway returns the refund result. 4. System records the result and sends the applicable emails.
+**A1:** unpaid booking: no refund, only the cancellation email. **A2:** admin cancellation refunds the paid amount in full. **E1:** refund fails, `REFUND_FAILED`, logged, booking stays `CANCELLED` (UC-14). **E2:** final-state or policy-disallowed cancellation is refused.
 **Post:** booking `CANCELLED`.
 
 #### UC-14 — Retry failed refund
@@ -387,7 +391,7 @@ A = alternative flow, E = error flow.
 
 #### UC-15 — Monitor users, bookings and statistics
 **Actors:** UT-03. **Task / FR:** T-08 / FR-32 to FR-34, FR-37. **Pre:** admin logged in.  
-**Main:** 1. Admin opens the dashboard. 2. System shows charts of users, bookings and revenue. 3. Admin opens the user and booking lists (read-only).  
+**Main:** 1. Admin opens the dashboard. 2. System shows charts of users, bookings and revenue. 3. Admin searches bookings and may cancel or complete eligible bookings.
 **A1:** no data, zero charts. **A2:** admin deactivates or reactivates a user. **A3:** admin deletes an eligible non-admin user; finished bookings remain detached. **E1:** non-admin, refused. **E2:** deletion is refused for an admin or a user with a pending-payment or confirmed booking.
 **Post:** no booking is cancelled by the admin action.
 
@@ -498,7 +502,7 @@ The trip is shown day by day. Items (flight, hotel, activity, free text) are add
 
 ![4.7 UI-07 — Booking summary and payment](images/ui07.png)
 
-The summary shows booking number, item, snapshot price, status and expiry. Pay now redirects to the hosted checkout, so no card field exists here. After the webhook the booking shows `CONFIRMED` with a receipt; a failed payment can be retried.
+The summary shows booking number, item, snapshot price, status and expiry. Pay now redirects to the hosted checkout, so no card field exists here. After the gateway result is verified the booking shows `CONFIRMED` with a receipt; a failed payment can be retried.
 
 ### 4.8 UI-08 — My Bookings and cancellation
 
@@ -524,7 +528,7 @@ Travelers edit their name and phone and store preferences (budget level, travel 
 
 ### 5.1 General Data Model
 
-The following figures are historical analysis illustrations, not updated schema diagrams. For the current migration-based model and relationship limitations see [ER Diagram v1.4](er/er-diagram_v1.4.md).
+The following figures are historical analysis illustrations, not updated schema diagrams. For the migration-based model and relationship limitations see [ER Diagram v1.5](er/er-diagram_v1.5.md).
 
 **Figure 1 — Overview**
 
@@ -541,21 +545,21 @@ The following figures are historical analysis illustrations, not updated schema 
 | Group | Tables and purpose | Main relationships |
 |---|---|---|
 | Accounts | `users` (role `USER`/`ADMIN`, `is_active`), `password_reset_tokens` (hashed, single-use), `user_preferences` (budget 1 to 5, travel style), `preferred_cities`, `preferred_amenities` | A user has 0..* tokens and 0..1 preferences; preferences list cities and amenities. |
-| Catalog | `hotels`, `amenities`, `hotel_amenities`, `activities`, `packages`, `package_hotels`, `package_activities`, `package_flights`, `package_departures`, `package_days`, `landing_slides` | Packages contain ordered items, departures and day text; landing slides are independently managed. |
-| Booking and payment | `bookings` (unique booking number, snapshot, version), `payments` (unique token) | A booking has 0..* payments. A deleted user's finished bookings retain their records without the user link. |
+| Catalog | `hotels`, `amenities`, `hotel_amenities`, `activities`, `packages`, `package_hotels`, `package_activities`, `package_flights`, `package_departures`, `package_starting_options`, `package_days`, `landing_slides`, `uploaded_pictures` | Packages contain ordered items and starting options; uploaded pictures are stored in the database. |
+| Booking and payment | `bookings` (unique booking number, snapshot, version), `payments` | A booking has 0..* payments; a flight and stay can share a checkout token. Finished bookings can remain after user deletion. |
 | Reviews | `reviews` (rating 1 to 5, status) | A user writes 0..* reviews; a booking proves 0..1 review; a review is about one hotel or one package. |
 | Itinerary | `trips`, `trip_days`, `itinerary_items` | A user plans 0..* trips; a trip has 1..* days; a day has 0..* items, optionally linked to a booking, hotel or activity. |
 | Email | `email_notifications` | A user receives 0..*; optionally about a booking. |
 
-Business rules: a booking has one item; a package flight may also have an offer snapshot in `package_flights`. Reviews require an eligible booking. User deletion explicitly removes authored reviews and detaches finished bookings; it does not cascade-delete bookings or payments. Money includes a currency. See ER v1.4 for actual database foreign keys and constraints.
+Business rules: a booking has one item; a package flight may also have an offer snapshot in `package_flights` or a starting option. Reviews require an eligible booking. User deletion explicitly removes authored reviews and detaches finished bookings; it does not cascade-delete bookings or payments. Money includes a currency. See ER v1.5 for database foreign keys and constraints.
 
 ### 5.2 Important Data Considerations
 
 | Interface | Format or mechanism | Reason | Validation and constraints |
 |---|---|---|---|
 | Frontend and backend | JSON over HTTPS REST, JWT bearer token, asynchronous calls | Standard, documented in OpenAPI | Bean Validation, ISO 8601, agreed error format, pagination |
-| Backend and Duffel / LiteAPI | JSON over HTTPS behind provider interfaces; mock providers | One client, swappable, testable | Short cache; backoff on 429; offers expire (Duffel 30 minutes); local flight times; currency code kept |
-| Backend and payment gateway | Hosted checkout redirect and JSON webhook | Card data never reaches our servers | Replayed webhook ignored; status changes only by webhook |
+| Backend and Duffel / LiteAPI | JSON over HTTPS behind provider interfaces; mock providers | One client, swappable, testable | Short cache; backoff on 429; provider-supplied offer expiry; local flight times; currency code kept |
+| Backend and payment gateway | Hosted checkout, browser callback and authenticated JSON webhook | Card data never reaches our servers | Gateway result is retrieved before settlement; repeated notifications are handled idempotently |
 | Backend and email | SMTP/Mailpit locally or Resend HTTPS when configured, synchronous | Simple, no queue needed | Result `SENT` or `FAILED` |
 | Backend and PostgreSQL | SQL through JPA, Flyway migrations | Relational integrity | `CHECK` for status values, foreign keys, UTC timestamps |
 
@@ -567,7 +571,7 @@ Each external service sits behind one interface, so a failing provider can be re
 
 ![5.3.1 Level 0](images/dfd0.png)
 
-The platform is one process. The traveler or guest sends account data, searches, trips, bookings, payments, reviews and preferences and receives tokens, offers, itineraries, receipts and recommendations. The administrator sends offer data, user status, review deletions and refund retries and receives lists and statistics. The travel APIs return offers, the payment gateway returns results by webhook, and the email provider receives emails.
+The platform is one process. The traveler or guest sends account data, searches, trips, bookings, payments, reviews and preferences and receives tokens, offers, itineraries, receipts and recommendations. The administrator sends offer data, user status, review deletions and refund retries and receives lists and statistics. The travel APIs return offers; a gateway callback or authenticated webhook triggers payment-result retrieval, and the email provider receives emails.
 
 #### 5.3.2 Level 1
 
@@ -579,4 +583,4 @@ Ten processes decompose process 0: (1) accounts, (2) flight and hotel search, (3
 
 ![5.3.3 Level 2 — process 6, payments and refunds](images/dfd2.png)
 
-Process 6 has five subprocesses. 6.1 starts a checkout: it reads the booking, writes a `PENDING` payment and redirects the traveler. 6.2 processes webhook results: it updates payment and booking status (ignoring replays) and asks process 10 for emails. 6.3 requests refunds from the gateway and sets `REFUND_PENDING`; it receives requests from process 5 (cancellation) and from 6.4. 6.4 lets process 9 retry a `REFUND_FAILED` payment. 6.5 shows the receipt. The inputs and outputs match the parent: payment start, refund request, refund retry and gateway results in; checkout redirect, receipt, gateway requests, booking status, payment records and email requests out.
+Process 6 has five subprocesses. 6.1 starts a checkout: it reads the booking, writes a `PENDING` payment and redirects the traveler. 6.2 processes a callback or authenticated webhook and retrieves the gateway result; it updates payment and booking status idempotently and asks process 10 for emails. 6.3 requests refunds and records the direct gateway result; it receives requests from process 5 (cancellation) and from 6.4. 6.4 lets process 9 retry a `REFUND_FAILED` payment. 6.5 shows the receipt. The inputs and outputs match the parent: payment start, refund request, refund retry and gateway results in; checkout redirect, receipt, gateway requests, booking status, payment records and email requests out.

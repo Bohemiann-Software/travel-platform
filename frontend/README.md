@@ -1,9 +1,8 @@
-# Frontend — React app shell (WBS-13.6)
+# Shahrud frontend
 
 React 19 + TypeScript + Vite single-page app that consumes the Spring Boot REST API.
-This is the shared shell every module builds its pages in: routing, the API client, the auth
-context and the component library are already here, so a module activity only adds its own pages
-and its own API calls.
+It includes traveler search, packages, trips, bookings and payment pages, plus admin pages,
+shared routing, authentication and components.
 
 ## Run it
 
@@ -15,8 +14,8 @@ npm run dev            # http://localhost:5173
 ```
 
 The backend must be running (see the repository README: `docker compose up -d` and
-`mvn spring-boot:run` in `backend/`). The home page shows the result of `GET /api/v1/health`, so
-you can see immediately whether the API is reachable.
+`mvn spring-boot:run` in `backend/`). `/` shows the landing page to guests and the traveler home
+to signed-in users.
 
 | Script | What it does |
 | --- | --- |
@@ -36,32 +35,26 @@ CI runs lint, type check, tests and build on every pull request that touches `fr
 src/
 ├── api/            HTTP client, shared types, one module per endpoint group
 │   ├── client.ts   base URL, JWT header, ApiResponse unwrapping, ApiError
-│   ├── types.ts    DTO types + glossary status values and amenity codes
-│   ├── auth.ts     /auth/login, /auth/register, /users/{id}
+│   ├── types.ts    shared DTO types, status values and amenity codes
+│   ├── auth.ts     authentication and current-user requests
 │   └── health.ts   /health
 ├── auth/           AuthProvider, useAuth, ProtectedRoute, RoleRoute
-├── components/     shared component library (see docs/ui/ui-design_v1.0.md section 3)
+├── components/     shared component library (see docs/ui/ui-design_v1.2.md section 3)
 │   ├── layout/     AppLayout, AdminLayout, AuthShell, SearchLayout, Navbar, Footer, PageHeader, ...
 │   ├── form/       Button, FormField, Input, Select, DateInput, CheckboxGroup, SearchBar, ...
-│   └── data/       Card, ResultList, Table, SegmentedTabs, StatCard, SummaryRail, Modal, ...
+│   ├── data/       Card, ResultList, Table, SegmentedTabs, StatCard, SummaryRail, Modal, ...
+│   └── map/        shared map components
 ├── hooks/useAsync  loading / error / data state for one API call
-├── pages/          one file per page; module-pages.tsx holds the placeholders
+├── pages/          feature pages; module-pages.tsx re-exports several page modules
 ├── router.tsx      the route map of the whole application
 └── styles/         tokens.css (design tokens) and global.css (component classes)
 ```
 
 ## How to add your module's page
 
-1. Your route already exists in `src/router.tsx` and renders a placeholder from
-   `src/pages/module-pages.tsx` that names your WBS activity, your name, and the **screen in
-   `docs/ui/flow/` your page has to look like**. Open that screen first: it is the brief. Then
-   replace the placeholder with your page (move it into its own file, for example
-   `src/pages/HotelSearchPage.tsx`).
-
-   If the screen shows a field your endpoint does not return, say so on your pull request rather
-   than inventing it or filling the page with sample rows. `docs/ui/flow/README.md` lists the gaps
-   we already know about, and the home page shows how to leave one visible: the panel sits in its
-   right place and names the activity that will fill it.
+1. Check `src/router.tsx` and the existing feature pages before adding or changing a route.
+   The screens in `docs/ui/flow/` are historical references; current routes and pages may differ.
+   Do not present invented data as a real API result.
 2. Put your API calls in `src/api/<module>.ts` and use the `api` helper, never `fetch` directly:
 
    ```ts
@@ -79,24 +72,20 @@ src/
    ```tsx
    const { data, loading, error, reload } = useAsync(() => searchHotels(query), [query])
    ```
-4. Use the tokens in `src/styles/tokens.css` for any new styling. The palette is sampled from the
-   design flow, so a screen built from the tokens already looks like the flow. No hard-coded
-   colours, and no new CSS file: component classes go in `src/styles/global.css` next to the
-   others. If the component list in the UI design document is missing something, add the component
-   to `src/components` so everybody gets it instead of building it once in your own page.
+4. Reuse tokens in `src/styles/tokens.css` and existing feature styles and components where
+   appropriate. See `docs/ui/ui-design_v1.2.md` for the current design notes.
 
    Four shared components exist because the flow asks for the same thing on several screens:
    `SegmentedTabs` (the chip row with counts, screens 15 and 23), `StatCard` (the admin figures,
    screen 18), `SummaryRail` (the booking box, screens 08, 10 and 11) and `AuthShell` (screen 01).
-   The navigation is fixed in the UI design document section 4.2; do not add an item to the bar
-   from inside a page.
+   Navigation is defined by the shared layout components rather than individual pages.
 5. Write at least one Vitest test next to your page (`*.test.tsx`) and keep `npm run lint`,
    `npx tsc --noEmit` and `npm test` green before opening the pull request.
 
 ## Conventions
 
-- Status values, item types and amenity codes come from `src/api/types.ts`, which mirrors
-  `docs/glossary_v1.2.md` section 4. Never write a status string by hand.
+- Status values, item types and amenity codes are defined in `src/api/types.ts`; see also
+  `docs/glossary_v1.5.md`.
 - Status chips always go through `StatusBadge`, so colours stay consistent.
 - Prices always go through `PriceTag` with the provider's currency; the app never converts
   currencies.
@@ -105,11 +94,12 @@ src/
 - No `window.alert` / `window.confirm`: use `Modal`, `ConfirmDialog` and `useToast()`.
 - Protected pages go inside `<ProtectedRoute />`, admin pages inside `<RoleRoute role="ADMIN" />`.
 
-## Known gaps (tracked with the team)
+## Authentication and contract notes
 
-- `GET /auth/me` does not exist yet, so the logged-in user is cached in `localStorage` next to the
-  token. When Murat adds the endpoint (WBS-1.1), replace `readStoredUser()` in
-  `src/auth/AuthProvider.tsx` with a fetch.
-- `openapi.yaml` (WBS-13.4) is not in the repository, so DTO types in `src/api/types.ts` are written
-  by hand. Once the contract is merged, module types should be generated from it.
+- The stored JWT is used to load the current user from `GET /auth/me` when the app starts.
+- New bookings return their server-resolved price and payment deadline. A newly retrieved provider
+  price can differ from an earlier display; the default deadline is up to one hour and may be
+  shorter for a flight.
+- The root `openapi.yaml` exists but needs reconciliation with the controllers; consult generated
+  Swagger for current endpoints.
 - Logout is client-side only (the token is dropped); there is no token revocation endpoint.

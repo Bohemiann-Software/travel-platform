@@ -1,6 +1,16 @@
-# travel-platform
+# Shahrud
 
 Travel & Booking Platform for Software Engineering (BLG 411E) Project.
+
+## Project documentation
+
+Current revisions: [requirements](docs/requirements-spec-v1.4.md),
+[requirements analysis](docs/RequirementsAnalysis.md), [design specification](docs/DesignSpec.pdf),
+[project plan](docs/plan_v1.4.pdf), [charter](docs/charter_v1.3.md),
+[glossary](docs/glossary_v1.5.md), [ER model](docs/er/er-diagram_v1.5.md),
+[UI design](docs/ui/ui-design_v1.2.md), and [API conventions](docs/api-conventions_v1.2.md).
+The design specification also has an [editable Word source](docs/DesignSpec.docx).
+Earlier versioned documents remain available for historical reference.
 
 ## Prerequisites
 
