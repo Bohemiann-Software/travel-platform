@@ -2480,6 +2480,11 @@ img {
   font-weight: var(--font-weight-display);
 }
 
+.package-detail__rail--starting-price .booking-rail__total {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 .booking-rail__note {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);

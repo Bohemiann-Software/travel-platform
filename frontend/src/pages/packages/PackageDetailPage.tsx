@@ -401,7 +401,7 @@ export function PackageDetailPage() {
           </section>
         </div>
 
-        <div className="hotel-detail__rail">
+        <div className={`hotel-detail__rail${selectedDeparture ? '' : ' package-detail__rail--starting-price'}`}>
           <SummaryRail
             title="Your package"
             totalLabel={selectedDeparture ? 'Total' : 'Starting from'}
