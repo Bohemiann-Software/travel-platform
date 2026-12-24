@@ -37,6 +37,7 @@ import java.util.List;
 public class FlightController {
 
     private static final int MAX_AIRPORTS = 50;
+    private static final int MAX_COUNTRY_AIRPORTS = 200;
 
     private final FlightService flightService;
     private final AirportCatalog airportCatalog;
@@ -72,7 +73,13 @@ public class FlightController {
                     + "Matching ignores case and accents. Without text, the first airports of the list. The limit is kept between 1 and 50.")
     public ResponseEntity<ApiResponse<List<AirportResponse>>> airports(
             @RequestParam(required = false, defaultValue = "") String query,
-            @RequestParam(defaultValue = "8") int limit) {
+            @RequestParam(defaultValue = "8") int limit,
+            @RequestParam(required = false) String country) {
+        if (country != null && !country.isBlank()) {
+            // a whole country's list, which the package form shows in a select
+            return ResponseEntity.ok(ApiResponse.success(
+                    airportCatalog.inCountry(country, Math.min(Math.max(limit, 1), MAX_COUNTRY_AIRPORTS))));
+        }
         int boundedLimit = Math.min(Math.max(limit, 1), MAX_AIRPORTS);
         return ResponseEntity.ok(ApiResponse.success(airportCatalog.search(query, boundedLimit)));
     }

@@ -236,4 +236,14 @@ class FlightControllerTest {
         verify(airportCatalog).search("a", 50);
         verify(airportCatalog).search("a", 1);
     }
+
+    @Test
+    void aCountryListsItsAirportsUpToTwoHundred() throws Exception {
+        when(airportCatalog.inCountry(anyString(), anyInt())).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/flights/airports").param("country", "TR").param("limit", "999"))
+                .andExpect(status().isOk());
+
+        verify(airportCatalog).inCountry("TR", 200);
+    }
 }

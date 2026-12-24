@@ -170,6 +170,6 @@ export function getFlightOffer(offerId: string, passengers: PassengerCounts): Pr
   })
 }
 
-export function searchAirports(query: string, limit = 8): Promise<Airport[]> {
-  return api.get<Airport[]>('/flights/airports', { auth: false, query: { query, limit } })
+export function searchAirports(query: string, limit = 8, country?: string): Promise<Airport[]> {
+  return api.get<Airport[]>('/flights/airports', { auth: false, query: { query, limit, country } })
 }
