@@ -7,6 +7,9 @@ import com.travelplatform.dto.response.AdminPage;
 import com.travelplatform.dto.response.AdminReports;
 import com.travelplatform.service.AdminService;
 import com.travelplatform.service.AdminRefundRetry;
+import com.travelplatform.service.BookingCancellationService;
+import com.travelplatform.service.BookingTransitioner;
+import com.travelplatform.entity.BookingStatus;
 import com.travelplatform.dto.response.ApiResponse;
 import com.travelplatform.dto.response.UserResponse;
 import jakarta.validation.Valid;
@@ -26,6 +29,8 @@ import org.springframework.web.bind.annotation.*;
 public class AdminController {
     private final AdminService admin;
     private final ObjectProvider<AdminRefundRetry> refundRetry;
+    private final BookingCancellationService bookingCancellations;
+    private final BookingTransitioner bookingTransitioner;
 
     @GetMapping("/activities")
     public ResponseEntity<ApiResponse<AdminPage<ActivityResponse>>> activities(@RequestParam(defaultValue = "0") int page) {
@@ -73,6 +78,19 @@ public class AdminController {
                                                                                @RequestParam(required = false) String search,
                                                                                @RequestParam(required = false) Long userId) {
         return ResponseEntity.ok(ApiResponse.success(admin.bookings(page, search, userId)));
+    }
+
+    @PostMapping("/bookings/{id}/cancel")
+    public ResponseEntity<Void> cancelBooking(@PathVariable long id) {
+        bookingCancellations.cancelByAdmin(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Ends a confirmed booking before its dates pass, which also opens it for a review. */
+    @PostMapping("/bookings/{id}/complete")
+    public ResponseEntity<Void> completeBooking(@PathVariable long id) {
+        bookingTransitioner.apply(id, BookingStatus.COMPLETED);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/statistics")

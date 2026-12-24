@@ -70,6 +70,8 @@ export const adminApi = {
     api.get<AdminPage<AdminBooking>>('/admin/bookings', {
       query: { page, search: search.trim() || undefined, userId: userId || undefined },
     }),
+  cancelBooking: (id: number) => api.post<void>(`/admin/bookings/${id}/cancel`),
+  completeBooking: (id: number) => api.post<void>(`/admin/bookings/${id}/complete`),
   statistics: () => api.get<Statistics>('/admin/statistics'),
   reviews: (page: number) => paged<ModuleRows<Review>>('/admin/reviews', page),
   deleteReview: (id: number) => api.delete(`/reviews/${id}`),

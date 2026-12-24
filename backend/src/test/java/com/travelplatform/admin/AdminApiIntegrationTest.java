@@ -64,7 +64,8 @@ class AdminApiIntegrationTest {
                 Arguments.of("GET","/users"), Arguments.of("PATCH","/users/1"),
                 Arguments.of("GET","/bookings"), Arguments.of("GET","/statistics"),
                 Arguments.of("GET","/reviews"), Arguments.of("GET","/refunds"),
-                Arguments.of("POST","/refunds/1/retry"));
+                Arguments.of("POST","/refunds/1/retry"), Arguments.of("POST","/bookings/1/cancel"),
+                Arguments.of("POST","/bookings/1/complete"));
     }
 
     @ParameterizedTest

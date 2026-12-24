@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { adminApi } from '../../api/admin'
+import { adminApi, type AdminBooking } from '../../api/admin'
 import { Button, Input, PageHeader, PriceTag } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
 import { AdminList, DataView } from './AdminList'
@@ -82,6 +82,50 @@ export function AdminBookingsPage() {
     return () => window.clearTimeout(timer)
   }, [typed, typedUser])
   const state = useAsync(() => adminApi.bookings(page, term, userId), [page, term, userId])
+  const action = useAdminAction(state.reload)
+  const actions = {
+    key: 'actions',
+    header: 'Actions',
+    render: (b: AdminBooking) => (
+      <span className="admin-booking-actions">
+        {b.status === 'CONFIRMED' && (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={`Mark ${b.bookingNumber} completed`}
+            onClick={() =>
+              action.confirm({
+                label: 'Mark completed',
+                message: `Mark ${b.bookingNumber} as completed? The traveller can then review it. This cannot be undone.`,
+                run: () => adminApi.completeBooking(b.id),
+              })
+            }
+          >
+            Complete
+          </Button>
+        )}
+        {(b.status === 'CONFIRMED' || b.status === 'PENDING_PAYMENT') && (
+          <Button
+            size="sm"
+            variant="danger"
+            aria-label={`Cancel ${b.bookingNumber}`}
+            onClick={() =>
+              action.confirm({
+                label: 'Cancel booking',
+                message:
+                  b.status === 'CONFIRMED'
+                    ? `Cancel ${b.bookingNumber}? The payment is refunded in full. This cannot be undone.`
+                    : `Cancel ${b.bookingNumber}? It has not been paid. This cannot be undone.`,
+                run: () => adminApi.cancelBooking(b.id),
+              })
+            }
+          >
+            Cancel
+          </Button>
+        )}
+      </span>
+    ),
+  }
   return (
     <>
       <PageHeader title="Bookings" />
@@ -109,6 +153,7 @@ export function AdminBookingsPage() {
           />
         </div>
       </div>
+      {action.dialog}
       <DataView state={state}>
         {(data) => (
           <AdminList
@@ -116,7 +161,7 @@ export function AdminBookingsPage() {
             caption={term || userId ? 'Bookings found' : 'Bookings'}
             page={page}
             onPage={setPage}
-            columns={bookingColumns}
+            columns={[...bookingColumns, actions]}
           />
         )}
       </DataView>
