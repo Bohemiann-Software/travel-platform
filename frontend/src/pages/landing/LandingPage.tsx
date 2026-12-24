@@ -240,7 +240,7 @@ function LandingFooter() {
     <footer className="landing-footer">
       <p>
         <BrandMark className="landing-footer__mark" />
-        <strong>Shahrud</strong> · Student project, sample data
+        <strong>Shahrud</strong>
       </p>
       <nav aria-label="Footer">
         <Link to="/packages">Packages</Link>
