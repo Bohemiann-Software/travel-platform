@@ -44,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -61,6 +62,7 @@ class HotelServiceTest {
     private MockHotelProvider seeded;
     private HotelRepository hotelRepository;
     private AmenityRepository amenityRepository;
+    private SearchedHotelRecorder searchedHotels;
     private ReviewRepository reviewRepository;
     private HotelProperties properties;
     private Clock clock;
@@ -70,6 +72,7 @@ class HotelServiceTest {
         seeded = new MockHotelProvider(new ObjectMapper());
         hotelRepository = mock(HotelRepository.class);
         amenityRepository = mock(AmenityRepository.class);
+        searchedHotels = mock(SearchedHotelRecorder.class);
         reviewRepository = mock(ReviewRepository.class);
         properties = new HotelProperties();
         properties.setCacheTtlMinutes(0);
@@ -79,7 +82,8 @@ class HotelServiceTest {
     }
 
     private HotelService serviceWith(HotelProvider provider) {
-        return new HotelService(provider, seeded, hotelRepository, amenityRepository, reviewRepository,
+        return new HotelService(provider, seeded, hotelRepository,
+                new HotelCatalogService(hotelRepository, amenityRepository), searchedHotels, reviewRepository,
                 new HotelMapper(), new HotelPriceLevelCalculator(), properties, clock);
     }
 
@@ -861,29 +865,124 @@ class HotelServiceTest {
         }
     }
 
-    @Test
-    @DisplayName("ensureStored writes a hotel from a booking snapshot once")
-    void ensureStoredFromSnapshotWritesOnce() {
+    private Hotel storedFor(HotelProvider provider, String source, String externalId, String city) {
         when(hotelRepository.save(any(Hotel.class))).thenAnswer(inv -> inv.getArgument(0));
+        return serviceWith(provider).ensureStoredForBooking(source, externalId, "Seen name", stay(city));
+    }
 
-        Hotel stored = service().ensureStored("LITEAPI", "lp123", "Millennium Golden Horn", null);
-
-        assertThat(stored.getSource()).isEqualTo("LITEAPI");
-        assertThat(stored.getExternalId()).isEqualTo("lp123");
-        assertThat(stored.getName()).isEqualTo("Millennium Golden Horn");
-        assertThat(stored.getCity()).isEmpty();
-        assertThat(stored.getCountry()).isEmpty();
+    private static HotelSearchQuery stay(String city) {
+        return new HotelSearchQuery(city, null, CHECK_IN, CHECK_OUT, 2, 1, "EUR");
     }
 
     @Test
-    @DisplayName("ensureStored returns the hotel that is already stored")
-    void ensureStoredReturnsExistingHotel() {
-        Hotel existing = Hotel.builder().source("LITEAPI").externalId("lp123").name("Old").city("").country("").build();
-        when(hotelRepository.findBySourceAndExternalId("LITEAPI", "lp123")).thenReturn(Optional.of(existing));
+    @DisplayName("a booked hotel is stored with the details of the provider")
+    void bookingStoresTheProviderDetails() {
+        when(amenityRepository.findByCodeIn(any()))
+                .thenReturn(List.of(Amenity.builder().code("POOL").name("Pool").build()));
 
-        Hotel stored = service().ensureStored("LITEAPI", "lp123", "New name", "Istanbul");
+        Hotel stored = storedFor(seeded, "MOCK", "lpc9aef", "Istanbul");
 
-        assertThat(stored).isSameAs(existing);
-        org.mockito.Mockito.verify(hotelRepository, org.mockito.Mockito.never()).save(any(Hotel.class));
+        assertThat(stored.getName()).isEqualTo("Millennium Istanbul Golden Horn");
+        assertThat(stored.getStars()).isEqualTo((short) 5);
+        assertThat(stored.getAmenities()).extracting(Amenity::getCode).containsExactly("POOL");
+        // the room rates of one hotel say nothing about how expensive it is in its city
+        assertThat(stored.getPriceLevel()).isNull();
+    }
+
+    @Test
+    @DisplayName("a booked hotel gets the price level of the search it came from, without asking the provider again")
+    void bookingUsesTheSearchItCameFrom() {
+        properties.setCacheTtlMinutes(5);
+        when(hotelRepository.save(any(Hotel.class))).thenAnswer(inv -> inv.getArgument(0));
+        HotelService service = service();
+        List<HotelSummaryResponse> byPrice = service.search(request().build()).getContent();
+        HotelSummaryResponse dearest = byPrice.get(byPrice.size() - 1);
+
+        Hotel stored = service.ensureStoredForBooking("MOCK", dearest.getExternalId(), "Seen name", stay("Istanbul"));
+
+        assertThat(stored.getPriceLevel()).isEqualTo(dearest.getPriceLevel()).isGreaterThan((short) 1);
+    }
+
+    @Test
+    @DisplayName("a booked hotel the provider does not know, or cannot look up, keeps the name and city of the booking")
+    void bookingWithoutProviderDetails() {
+        HotelProvider down = mock(HotelProvider.class);
+        when(down.findRoomOffers(any(), any())).thenThrow(new ProviderUnavailableException("down"));
+        HotelProvider broken = mock(HotelProvider.class);
+        when(broken.findRoomOffers(any(), any())).thenThrow(new IllegalStateException("unreadable answer"));
+
+        for (HotelProvider provider : List.of(seeded, down, broken)) {
+            Hotel stored = storedFor(provider, "LITEAPI", "lp123", "Istanbul");
+            assertThat(stored.getSource()).isEqualTo("LITEAPI");
+            assertThat(stored.getExternalId()).isEqualTo("lp123");
+            assertThat(stored.getName()).isEqualTo("Seen name");
+            assertThat(stored.getCity()).isEqualTo("Istanbul");
+            assertThat(stored.getCountry()).isEmpty();
+        }
+    }
+
+    @Test
+    @DisplayName("the same id at another provider is another hotel")
+    void bookingIgnoresOffersOfAnotherProvider() {
+        Hotel stored = storedFor(seeded, "LITEAPI", "lpc9aef", null);
+
+        assertThat(stored.getStars()).isNull();
+        assertThat(stored.getCity()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a booked hotel that is already complete is returned without a provider call")
+    void bookingReusesACompleteHotel() {
+        Hotel existing = Hotel.builder().source("LITEAPI").externalId("lp123").name("Old").city("").country("")
+                .stars((short) 4).amenities(Set.of(Amenity.builder().code("POOL").name("Pool").build())).build();
+        when(hotelRepository.findWithAmenitiesBySourceAndExternalId("LITEAPI", "lp123"))
+                .thenReturn(Optional.of(existing));
+        HotelProvider provider = mock(HotelProvider.class);
+
+        assertThat(storedFor(provider, "LITEAPI", "lp123", "Istanbul")).isSameAs(existing);
+        verifyNoInteractions(provider);
+        verify(hotelRepository, never()).save(any(Hotel.class));
+    }
+
+    @Test
+    @DisplayName("a search hands its page to the catalog, with price levels that ignore the traveller's filters")
+    void searchFeedsTheCatalog() {
+        List<HotelSummaryResponse> all = service().search(request().build()).getContent();
+        HotelSummaryResponse dearest = all.get(all.size() - 1);
+        org.mockito.Mockito.clearInvocations(searchedHotels);
+
+        service().search(request().minPrice(dearest.getOffer().getNightlyAmount()).build());
+
+        verify(searchedHotels).record(org.mockito.ArgumentMatchers.argThat(page -> {
+            assertThat(page).singleElement().satisfies(entry -> {
+                assertThat(entry.offer().externalId()).isEqualTo(dearest.getExternalId());
+                assertThat(entry.amenityCodes()).containsExactlyInAnyOrderElementsOf(dearest.getAmenities());
+                assertThat(entry.priceLevel()).isEqualTo(dearest.getPriceLevel()).isGreaterThan((short) 1);
+            });
+            return true;
+        }));
+    }
+
+    @Test
+    @DisplayName("seeded hotels that stand in for a provider that is down do not reach the catalog")
+    void fallbackHotelsStayOutOfTheCatalog() {
+        HotelProvider down = mock(HotelProvider.class);
+        when(down.searchByCity(any())).thenThrow(new ProviderUnavailableException("down"));
+
+        assertThat(serviceWith(down).search(request().build()).isFallbackData()).isTrue();
+        verifyNoInteractions(searchedHotels);
+    }
+
+    @Test
+    @DisplayName("a hotel selected by an admin gets its price level compared with the whole search")
+    void selectionComparesThePriceWithTheSearch() {
+        when(hotelRepository.save(any(Hotel.class))).thenAnswer(inv -> inv.getArgument(0));
+        List<HotelSummaryResponse> all = service().search(request().build()).getContent();
+
+        for (HotelSummaryResponse hotel : all) {
+            assertThat(service().storeSearchSelection(hotel.getSource(), hotel.getExternalId(), request().build())
+                    .getPriceLevel()).isEqualTo(hotel.getPriceLevel());
+        }
+        assertThat(all).extracting(HotelSummaryResponse::getPriceLevel).doesNotHaveDuplicates();
     }
 }

@@ -16,6 +16,7 @@ import com.travelplatform.repository.BookingRepository;
 import com.travelplatform.repository.UserRepository;
 import com.travelplatform.service.email.BookingEmailData;
 import com.travelplatform.service.email.EmailService;
+import com.travelplatform.service.gateway.model.HotelSearchQuery;
 import com.travelplatform.service.pricing.BookingPriceResolver;
 import com.travelplatform.service.pricing.Quote;
 import lombok.RequiredArgsConstructor;
@@ -89,9 +90,9 @@ public class BookingService {
 
     /**
      * A hotel booking made from a provider offer carries no local hotel id. Reviews, "my bookings" and the
-     * recommendations all work on the local id, so the hotel is stored here from the snapshot (source, provider
-     * id, name, city) and its id goes on the booking. If the snapshot is incomplete or the hotel cannot be
-     * stored, the booking still goes through, only without a hotel id.
+     * recommendations all work on the local id, so the hotel named in the snapshot (source, provider id, name,
+     * city) is stored here, with the details the provider has for it, and its id goes on the booking. If the
+     * snapshot is incomplete or the hotel cannot be stored, the booking still goes through, only without a hotel id.
      */
     private Long resolveHotelId(CreateBookingRequest request) {
         if (request.getItemType() != BookingItemType.HOTEL || request.getHotelId() != null) {
@@ -104,12 +105,14 @@ public class BookingService {
         if (source == null || externalId == null || name == null) {
             return null;
         }
-        String city = text(snapshot, "city", 100);
+        int rooms = snapshot.get("rooms") instanceof Number number ? Math.max(number.intValue(), 1) : 1;
+        HotelSearchQuery stay = new HotelSearchQuery(text(snapshot, "city", 100), null, request.getServiceStartDate(),
+                request.getServiceEndDate(), request.getTravelerCount(), rooms, request.getCurrency());
         // Two bookings of the same new hotel at the same moment: the second insert hits the unique key, and the
         // second attempt then finds the row the first one wrote. Each call is its own transaction.
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                return hotelService.ensureStored(source, externalId, name, city).getId();
+                return hotelService.ensureStoredForBooking(source, externalId, name, stay).getId();
             } catch (DataIntegrityViolationException e) {
                 log.debug("Hotel {}:{} was stored by a parallel request, reading it again", source, externalId);
             } catch (RuntimeException e) {

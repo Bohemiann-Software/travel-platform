@@ -12,7 +12,12 @@ import { useAsync } from '../../hooks/useAsync'
 import { parseSearchParams } from '../hotels/hotel-search-params'
 import './recommendations.css'
 
-function HotelCard({ hotel, stay }: { hotel: HotelRecommendation; stay: string }) {
+/** Marks an item that fills up a personal list without matching the traveller. */
+function PopularNote({ show }: { show: boolean }) {
+  return show ? <span className="rec-card__popular">Popular choice</span> : null
+}
+
+function HotelCard({ hotel, stay, popular }: { hotel: HotelRecommendation; stay: string; popular: boolean }) {
   const [failed, setFailed] = useState(false)
   const photo = hotel.thumbnailUrl || hotel.mainPhotoUrl
   const href = `/hotels/${encodeURIComponent(hotel.source)}/${encodeURIComponent(hotel.externalId)}?${stay}`
@@ -30,13 +35,14 @@ function HotelCard({ hotel, stay }: { hotel: HotelRecommendation; stay: string }
         <strong>{hotel.name}</strong>
         <span>{[hotel.city, hotel.country].filter(Boolean).join(', ')}</span>
         {hotel.stars ? <span>{hotel.stars} {hotel.stars === 1 ? 'star' : 'stars'}</span> : null}
+        <PopularNote show={popular} />
       </span>
       <span className="rec-card__arrow" aria-hidden="true">›</span>
     </Link>
   )
 }
 
-function PackageCard({ trip }: { trip: PackageRecommendation }) {
+function PackageCard({ trip, popular }: { trip: PackageRecommendation; popular: boolean }) {
   return (
     <Link className="rec-card" to={`/packages/${trip.id}`}>
       <span className="rec-card__tile rec-card__days">
@@ -47,6 +53,7 @@ function PackageCard({ trip }: { trip: PackageRecommendation }) {
         <strong>{trip.title}</strong>
         <span>{trip.destination}</span>
         <PriceTag amount={trip.pricePerPerson} currency={trip.currency} unit="per person" />
+        <PopularNote show={popular} />
       </span>
       <span className="rec-card__arrow" aria-hidden="true">›</span>
     </Link>
@@ -69,7 +76,9 @@ function RankedList({ catalog, limit }: { catalog: Catalog; limit: number }) {
     : item.id !== Number(packageId),
   ).slice(0, limit)
   const noun = catalog === 'hotels' ? 'Hotels' : 'Packages'
-  const title = items.length === 0 ? noun : items[0].personalised ? `${noun} for you` : `Popular ${catalog}`
+  // the matches come first, so the first item tells whether there are any
+  const personal = items.length > 0 && items[0].personalised
+  const title = items.length === 0 ? noun : personal ? `${noun} for you` : `Popular ${catalog}`
   const stay = parseSearchParams(params)
   const query = new URLSearchParams({
     checkIn: stay.checkIn, checkOut: stay.checkOut, adults: String(stay.adults),
@@ -89,7 +98,9 @@ function RankedList({ catalog, limit }: { catalog: Catalog; limit: number }) {
         <ol className="rec-panel__list">
           {items.map(item => (
             <li key={item.id}>
-              {'source' in item ? <HotelCard hotel={item} stay={query} /> : <PackageCard trip={item} />}
+              {'source' in item
+                ? <HotelCard hotel={item} stay={query} popular={personal && !item.personalised} />
+                : <PackageCard trip={item} popular={personal && !item.personalised} />}
             </li>
           ))}
         </ol>

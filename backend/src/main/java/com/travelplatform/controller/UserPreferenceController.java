@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/users/me/preferences")
 @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
@@ -28,6 +30,12 @@ public class UserPreferenceController {
     @Operation(summary = "Read my travel preferences", description = "Returns empty choices before the first save.")
     public ResponseEntity<ApiResponse<UserPreferenceResponse>> getMyPreferences() {
         return ResponseEntity.ok(ApiResponse.success(preferences.getMyPreferences()));
+    }
+
+    @GetMapping("/cities")
+    @Operation(summary = "Cities that can be chosen as a preferred city")
+    public ResponseEntity<ApiResponse<List<String>>> cities() {
+        return ResponseEntity.ok(ApiResponse.success(preferences.cities()));
     }
 
     @PutMapping

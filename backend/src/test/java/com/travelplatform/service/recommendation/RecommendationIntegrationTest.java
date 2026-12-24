@@ -31,6 +31,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -191,6 +192,61 @@ class RecommendationIntegrationTest {
     }
 
     @Test
+    void soldOutPackagesAreNotRecommendedUntilASeatIsFree() {
+        createPackageTables();
+        account("me");
+        long other = account("other");
+        long open = trip("Open", true);
+        long full = trip("Full", true);
+        long secondDate = trip("Second date", true);
+        LocalDate tomorrow = today().plusDays(1);
+        db.sql("UPDATE package_departures SET capacity = 1").update();
+        db.sql("INSERT INTO package_departures(package_id,departure_date,capacity) VALUES (?,?,1)")
+                .params(secondDate, today().plusDays(5)).update();
+        bookSeat(other, full, tomorrow, null, PENDING_PAYMENT);
+        bookSeat(other, secondDate, tomorrow, null, CONFIRMED);
+        bookSeat(other, open, tomorrow, null, CANCELLED);
+        reload();
+        assertThat(service.recommendPackages()).extracting(Recommendation::id)
+                .containsExactlyInAnyOrder(open, secondDate);
+
+        db.sql("UPDATE bookings SET status = 'EXPIRED' WHERE package_id = ?").param(full).update();
+        assertThat(service.recommendPackages()).extracting(Recommendation::id)
+                .containsExactlyInAnyOrder(open, full, secondDate);
+    }
+
+    @Test
+    void aPackageWithStartingFlightsIsSoldOutWhenEveryFlightIs() {
+        createPackageTables();
+        account("me");
+        long other = account("other");
+        long trip = trip("Two flights", true);
+        LocalDate tomorrow = today().plusDays(1);
+        for (String key : List.of("a", "b")) {
+            db.sql("""
+                    INSERT INTO package_starting_options (package_id,option_key,departure_date,capacity,price_per_person,
+                      offer_source,offer_id,origin,destination,departure_at)
+                    VALUES (?,?,?,1,300,'MOCK',?,'IST','FCO','2027-01-01T10:00')
+                    """).params(trip, key, tomorrow, key).update();
+        }
+        bookSeat(other, trip, tomorrow, "a", CONFIRMED);
+        reload();
+        assertThat(service.recommendPackages()).extracting(Recommendation::id).containsExactly(trip);
+
+        bookSeat(other, trip, tomorrow, "b", CONFIRMED);
+        reload();
+        assertThat(service.recommendPackages()).isEmpty();
+    }
+
+    private void bookSeat(long userId, long packageId, LocalDate date, String optionKey, BookingStatus status) {
+        bookings.save(Booking.builder().bookingNumber(UUID.randomUUID().toString().substring(0, 12))
+                .userId(userId).status(status).packageId(packageId).startingOptionKey(optionKey)
+                .itemType(BookingItemType.PACKAGE).travelerCount((short) 1).serviceStartDate(date)
+                .serviceEndDate(date.plusDays(2)).totalAmount(BigDecimal.TEN).currency("TRY")
+                .expiresAt(Instant.parse("2026-10-01T00:00:00Z")).build());
+    }
+
+    @Test
     void soldOutPackagesAreNotRecommended() {
         createPackageTables();
         account("me");
@@ -224,9 +280,30 @@ class RecommendationIntegrationTest {
         assertThat(cards).hasSize(2);
         assertThat(cards.get(0).id()).isEqualTo(local);
         assertThat(cards.get(1).id()).isEqualTo(legacy);
-        assertThat(cards.get(1).score()).isZero();
+        assertThat(cards.get(1).personalised()).isFalse();
+        assertThat(cards.get(1).score()).isNull();
         assertThat(cards.get(1).currency()).isEqualTo("EUR");
         assertThat(cards.get(1).pricePerPerson()).isEqualByComparingTo("10");
+    }
+
+    @Test
+    void discountsCountForTheCardPriceAndForTheBudgetLevel() {
+        createPackageTables();
+        long me = account("me");
+        long full = trip("Full price", true);
+        long reduced = trip("Reduced", true);
+        db.sql("UPDATE packages SET price_per_person = 333.33, discount_percent = 50 WHERE id = ?")
+                .param(reduced).update();
+        var preference = new UserPreference(me);
+        preference.replace((short) 1, null, Set.of(), Set.of(), Instant.now());
+        preferences.save(preference);
+        reload();
+
+        var cards = service.packageCards(5);
+        assertThat(cards.get(0).id()).isEqualTo(reduced);
+        assertThat(cards.get(0).pricePerPerson()).isEqualByComparingTo("166.67");
+        assertThat(cards.get(1).id()).isEqualTo(full);
+        assertThat(cards.get(1).pricePerPerson()).isEqualByComparingTo("300");
     }
 
     @Test

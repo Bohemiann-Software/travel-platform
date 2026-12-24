@@ -34,8 +34,10 @@ springdoc:
 
 app:
   uploads:
-    # where the admin's pictures are kept; on a host with a disk that is wiped at deploy, point this at a persistent disk
-    dir: ${UPLOADS_DIR:./uploads}
+    # pictures are kept in the database; the limits keep room there for everything else
+    max-bytes: ${UPLOADS_MAX_BYTES:2097152} # 2 MB for each picture; the site makes big ones smaller before it sends them
+    max-per-traveller: ${UPLOADS_MAX_PER_TRAVELLER:30} # admins have no such limit
+    max-total-bytes: ${UPLOADS_MAX_TOTAL_BYTES:314572800} # 300 MB
   currency: ${APP_CURRENCY:EUR}
   openapi:
     server-url: ${OPENAPI_SERVER_URL:http://localhost:${PORT:8080}}

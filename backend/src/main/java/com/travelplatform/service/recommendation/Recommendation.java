@@ -3,8 +3,8 @@ package com.travelplatform.service.recommendation;
 /**
  * One recommended hotel or package.
  *
- * @param score        cosine similarity 0..1 when personalised; the popularity value in the cold-start fallback
- * @param personalised true if ranked by similarity to the user; false for the cold-start fallback ("popular")
+ * @param score        cosine similarity above 0 up to 1 when personalised; otherwise the popularity value
+ * @param personalised true if ranked by similarity to the user; false for an item shown because it is popular
  */
 public record Recommendation(long id, double score, boolean personalised) {
 }

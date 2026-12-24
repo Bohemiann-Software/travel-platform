@@ -164,6 +164,37 @@ describe('HotelDetailPage', () => {
     expect(within(rail).getByText('Standard Double Room')).toBeInTheDocument()
   })
 
+  it('lets the traveller choose other dates, also when there are no rooms on the first ones', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(null, 404, 'No rooms on these dates'))
+      .mockImplementation(() => Promise.resolve(jsonResponse(detail())))
+    vi.stubGlobal('fetch', fetchMock)
+    const user = userEvent.setup()
+
+    renderPage('/hotels/MOCK/lp1?checkIn=2099-03-10&checkOut=2099-03-12&adults=2&rooms=1&currency=EUR&plan=own')
+    expect(await screen.findByText('No rooms on these dates')).toBeInTheDocument()
+
+    const setDate = async (label: RegExp, value: string) => {
+      await user.clear(screen.getByLabelText(label))
+      await user.type(screen.getByLabelText(label), value)
+    }
+    await setDate(/Check-out/, '2099-03-09')
+    await user.click(screen.getByRole('button', { name: 'Show rooms' }))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await setDate(/Check-in/, '2099-04-01')
+    await setDate(/Check-out/, '2099-04-05')
+    await user.click(screen.getByRole('button', { name: 'Increase Adults' }))
+    await user.click(screen.getByRole('button', { name: 'Show rooms' }))
+
+    expect(await screen.findByRole('radiogroup')).toBeInTheDocument()
+    const asked = new URL(fetchMock.mock.calls[1][0] as string).searchParams
+    expect(asked.get('checkIn')).toBe('2099-04-01')
+    expect(asked.get('checkOut')).toBe('2099-04-05')
+    expect(asked.get('adults')).toBe('3')
+    expect(asked.get('currency')).toBe('EUR')
+  })
+
   it('asks the backend for the stay that is in the url', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(detail()))
     vi.stubGlobal('fetch', fetchMock)

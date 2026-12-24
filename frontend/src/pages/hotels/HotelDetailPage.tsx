@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Badge,
   Button,
+  DateInput,
   EmptyState,
   ErrorMessage,
+  FormField,
+  NumberStepper,
   PageHeader,
   PriceTag,
   Select,
@@ -21,6 +24,7 @@ import { ReviewSection } from '../reviews/ReviewSection'
 import { Recommendations } from '../recommendations/Recommendations'
 import { StopsMap, type Stop } from '../../components/map/StopsMap'
 import { airportOfCity, countryOfCity } from '../flights/airport-coordinates'
+import { todayInIstanbul } from '../home/trip-week'
 import { defaultStay, nightsBetween } from './hotel-search-params'
 import { HotelGallery } from './HotelGallery'
 
@@ -49,6 +53,55 @@ function formatDistance(distanceKm?: number | null): string {
     : `${distanceKm.toFixed(1)} km`
 }
 
+interface Stay {
+  checkIn: string
+  checkOut: string
+  adults: number
+}
+
+/** The dates and guests of the stay. A suggested hotel is opened without a search, so they are chosen here. */
+function StayPicker({ stay, onChange }: { stay: Stay; onChange: (stay: Stay) => void }) {
+  const [draft, setDraft] = useState(stay)
+  const valid = draft.checkIn !== '' && draft.checkOut > draft.checkIn
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (valid) onChange(draft)
+  }
+
+  return (
+    <form className="search-bar search-bar--centred-submit" aria-label="Your dates" onSubmit={submit}>
+      <div className="search-bar__fields">
+        <FormField id="stay-checkin" label="Check-in" required>
+          <DateInput
+            id="stay-checkin"
+            value={draft.checkIn}
+            min={todayInIstanbul()}
+            onChange={(checkIn) => setDraft({ ...draft, checkIn })}
+            required
+          />
+        </FormField>
+        <FormField id="stay-checkout" label="Check-out" required>
+          <DateInput
+            id="stay-checkout"
+            value={draft.checkOut}
+            min={draft.checkIn}
+            onChange={(checkOut) => setDraft({ ...draft, checkOut })}
+            required
+          />
+        </FormField>
+        <NumberStepper label="Adults" value={draft.adults} min={1} max={9} onChange={(adults) => setDraft({ ...draft, adults })} />
+        <Button type="submit">Show rooms</Button>
+      </div>
+      {valid ? null : (
+        <p className="field__error" role="alert">
+          Check-out must be after check-in.
+        </p>
+      )}
+    </form>
+  )
+}
+
 /**
  * Hotel detail with its room options (FR-12, UC-06).
  *
@@ -61,7 +114,7 @@ function formatDistance(distanceKm?: number | null): string {
  */
 export function HotelDetailPage() {
   const { source = '', externalId = '' } = useParams()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { showToast } = useToast()
   // the row number, because one provider offer id can cover several rates; the
   // first row is the cheapest, which is what the design flow shows on opening
@@ -94,6 +147,22 @@ export function HotelDetailPage() {
 
   const nights = hotel?.nights ?? nightsBetween(checkIn, checkOut)
 
+  const stayPicker = (
+    <StayPicker
+      key={`${checkIn} ${checkOut} ${adults}`}
+      stay={{ checkIn, checkOut, adults }}
+      onChange={(next) => {
+        const params = new URLSearchParams(searchParams)
+        params.set('checkIn', next.checkIn)
+        params.set('checkOut', next.checkOut)
+        params.set('adults', String(next.adults))
+        setChosenIndex(0)
+        // the state holds the city of a suggested hotel, which the page needs when there are no rooms
+        setSearchParams(params, { state: location.state })
+      }}
+    />
+  )
+
   if (detail.loading) {
     return (
       <>
@@ -113,6 +182,7 @@ export function HotelDetailPage() {
     return (
       <>
         <PageHeader title="Stay" />
+        {stayPicker}
         <ErrorMessage message={detail.error} onRetry={detail.reload} />
         <p style={{ marginTop: 'var(--space-4)' }}>
           {cityLink ? (
@@ -131,6 +201,7 @@ export function HotelDetailPage() {
     return (
       <>
         <PageHeader title="Stay" />
+        {stayPicker}
         <EmptyState
           title="This stay has no availability for the selected dates"
           description="Try a different stay."
@@ -296,6 +367,8 @@ export function HotelDetailPage() {
           </ul>
         )}
       </section>
+
+      {stayPicker}
 
       <div className="hotel-detail">
         <div className="hotel-detail__main">

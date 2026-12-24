@@ -61,7 +61,7 @@ public class RecommendationService {
         return ranking.results().stream().map(result -> {
             PackageRow trip = ranking.items().get(result.id());
             return new PackageRecommendationResponse(result.id(), trip.title(), trip.destination(),
-                    trip.durationDays(), trip.pricePerPerson(), trip.currency(), result.personalised(), similarity(result));
+                    trip.durationDays(), trip.effectivePricePerPerson(), trip.currency(), result.personalised(), similarity(result));
         }).toList();
     }
 
@@ -134,7 +134,7 @@ public class RecommendationService {
                 }
             }
             // D-04 uses one currency. Keep legacy prices on cards, but never rank unlike amounts together.
-            var comparablePrice = systemCurrency.equals(trip.currency()) ? trip.pricePerPerson() : null;
+            var comparablePrice = systemCurrency.equals(trip.currency()) ? trip.effectivePricePerPerson() : null;
             result.put(id, new PackageFeatures(id, trip.destination(), comparablePrice,
                     trip.durationDays(), codes, trip.active()));
         });

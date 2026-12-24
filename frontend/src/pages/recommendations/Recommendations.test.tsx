@@ -104,6 +104,14 @@ describe('Travel recommendations', () => {
     expect(new URL(url).searchParams.get('limit')).toBe('6')
   })
 
+  it('marks the popular hotels that fill up a personal list, and only those', async () => {
+    openPage('/hotels?' + stay, { hotels: () => response([hotel, { ...hotel, id: 2, externalId: 'other', name: 'Second stay', personalised: false }]) })
+    const rail = await screen.findByRole('region', { name: 'Hotels for you' })
+    const [match, filler] = within(rail).getAllByRole('listitem')
+    expect(match).not.toHaveTextContent('Popular choice')
+    expect(filler).toHaveTextContent('Popular choice')
+  })
+
   it('links to a package and removes that package from the detail page recommendations', async () => {
     const user = userEvent.setup()
     openPage('/packages', { packages: () => response([

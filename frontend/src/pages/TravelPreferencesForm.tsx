@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
-import { savePreferences, type TravelPreferences } from '../api/preferences'
+import { getPreferenceCities, savePreferences, type TravelPreferences } from '../api/preferences'
 import { AMENITY_CODES, AMENITY_LABELS, TRAVEL_STYLES, type AmenityCode, type TravelStyle } from '../api/types'
 import { Button, CheckboxGroup, ErrorMessage, FormField, Input, Select, useToast } from '../components'
+import { useAsync } from '../hooks/useAsync'
 
 const budgets = ['Budget', 'Economy', 'Mid-range', 'Upscale', 'Luxury'].map((name, index) => ({
   value: String(index + 1),
@@ -23,10 +24,12 @@ function addCity(cities: string[], input: string) {
   return [...cities, city]
 }
 
-export function TravelPreferencesForm({ initial }: { initial: TravelPreferences }) {
+export function TravelPreferencesForm({ initial, onSaved }: { initial: TravelPreferences; onSaved?: () => void }) {
   const { showToast } = useToast()
   const [draft, setDraft] = useState(initial)
   const [city, setCity] = useState('')
+  // only suggestions: the backend checks the cities when the form is saved
+  const known = useAsync(getPreferenceCities, [])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -53,6 +56,7 @@ export function TravelPreferencesForm({ initial }: { initial: TravelPreferences 
       setDraft(saved)
       setCity('')
       showToast('Travel preferences saved.', 'success')
+      onSaved?.()
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : 'Could not save your preferences. Please try again.')
     } finally {
@@ -89,6 +93,8 @@ export function TravelPreferencesForm({ initial }: { initial: TravelPreferences 
             <Input
               id="preferred-cities"
               placeholder="Enter a city"
+              list="known-cities"
+              autoComplete="off"
               maxLength={100}
               value={city}
               onChange={event => setCity(event.target.value)}
@@ -99,6 +105,9 @@ export function TravelPreferencesForm({ initial }: { initial: TravelPreferences 
                 }
               }}
             />
+            <datalist id="known-cities">
+              {(known.data ?? []).map(name => <option key={name} value={name} />)}
+            </datalist>
             <Button variant="secondary" onClick={commitCity} disabled={!city.trim()}>Add</Button>
           </div>
           {draft.preferredCities.length > 0 && (

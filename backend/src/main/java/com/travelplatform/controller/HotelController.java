@@ -67,7 +67,7 @@ public class HotelController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Get a stored hotel record",
-            description = "Hotels are stored locally on first booking, review or package use. "
+            description = "Hotels are stored locally when a search shows them or a booking or package uses them. "
                     + "This returns the stored record without provider availability.")
     public ResponseEntity<ApiResponse<HotelSummaryResponse>> getStored(@PathVariable Long id) {
         HotelSummaryResponse response = hotelService.getStoredHotel(id);

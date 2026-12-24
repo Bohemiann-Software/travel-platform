@@ -12,7 +12,13 @@ const sections = [
 ]
 
 /** Keep both drafts mounted, but skip the preference request for billing-only visits. */
-export function ProfileSections({ children }: { children: ReactNode }) {
+export function ProfileSections({
+  children,
+  onPreferencesSaved,
+}: {
+  children: ReactNode
+  onPreferencesSaved?: () => void
+}) {
   const [params, setParams] = useSearchParams()
   const active = params.get('tab') === 'preferences' ? 'preferences' : 'account'
   const [opened, setOpened] = useState(active === 'preferences')
@@ -41,7 +47,7 @@ export function ProfileSections({ children }: { children: ReactNode }) {
       >
         {loading && <Skeleton lines={6} height={18} />}
         {error && <ErrorMessage message={error} onRetry={reload} />}
-        {data && <Card><TravelPreferencesForm initial={data} /></Card>}
+        {data && <Card><TravelPreferencesForm initial={data} onSaved={onPreferencesSaved} /></Card>}
       </div>
     </div>
   )

@@ -23,6 +23,9 @@ public interface TravelPackageRepository extends JpaRepository<TravelPackage, Lo
     @EntityGraph(attributePaths = {"hotels", "activities", "departures"})
     Optional<TravelPackage> findByIdAndActiveTrue(Long id);
 
+    @Query("select distinct p.destination from TravelPackage p where p.active = true")
+    List<String> findActiveDestinations();
+
     /** Locks the package row until the transaction ends; used while seats are being taken. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from TravelPackage p where p.id = :id")

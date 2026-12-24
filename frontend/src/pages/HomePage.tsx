@@ -293,13 +293,16 @@ export function HomePage() {
   const [fromCountry] = useOriginCountry()
   const everything = packages.data ?? []
   const { items: all, none: noneFrom } = packagesFrom(everything, fromCountry)
-  // the backend's own suggestions when there are some; the best rated packages when there are none
-  const recommended = useAsync(() => getRecommendations('packages', 4), [])
+  // The backend does not know the start country, so ask for as many suggestions as it gives and keep the best that
+  // start there. The best rated packages stand in only when the request fails: a package missing from the answer is
+  // sold out or already booked.
+  const recommended = useAsync(() => getRecommendations('packages', 50), [])
   const suggestions = (recommended.data ?? [])
-    .map((item) => all.find((candidate) => candidate.id === item.id))
-    .filter((item): item is PackageResponse => item !== undefined && !isSoldOut(item))
-  const personalised = (recommended.data ?? []).some((item) => item.personalised)
-  const picked = suggestions.length > 0 ? suggestions : all.filter((item) => !isSoldOut(item)).sort(byRating).slice(0, 4)
+    .map((item) => ({ personalised: item.personalised, trip: all.find((candidate) => candidate.id === item.id) }))
+    .filter((item): item is { personalised: boolean; trip: PackageResponse } => item.trip !== undefined && !isSoldOut(item.trip))
+    .slice(0, 4)
+  const personalised = suggestions.some((item) => item.personalised)
+  const picked = recommended.error ? all.filter((item) => !isSoldOut(item)).sort(byRating).slice(0, 4) : suggestions.map((item) => item.trip)
   const pickedIds = new Set(picked.map((item) => item.id))
   const rest = all.filter((item) => !pickedIds.has(item.id)).slice(0, 4)
 
