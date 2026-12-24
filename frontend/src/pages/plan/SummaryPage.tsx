@@ -295,13 +295,7 @@ export function SummaryPage() {
           <Button block variant="secondary" disabled={busy !== null || !sameCurrency || taken === null} onClick={() => void go('later')}>
             {busy === 'later' ? 'Saving…' : 'Pay later'}
           </Button>
-          {flight && hotel ? (
-            <p className="summary-pay__note">The flight and the stay are paid together, in one payment.</p>
-          ) : null}
-          <p className="summary-pay__note">
-            Pay later keeps your booking in My bookings until the time shown there: a flight only as long as its
-            fare is held, a stay up to 24 hours. If it is not paid by then, or the flight or stay is gone, it expires.
-          </p>
+          <p className="summary-pay__note">Pay later keeps the booking for up to 1 hour.</p>
         </aside>
       </div>
     </>
