@@ -95,10 +95,25 @@ describe('MyPackagesPage', () => {
     expect(screen.getByRole('heading', { name: 'Athens' })).toBeInTheDocument()
   })
 
-  it('offers a cover photo of the traveller\'s own and a way back to the default', async () => {
-    keepTwo()
-    expect(screen.getAllByLabelText('Change photo')).toHaveLength(2)
-    expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull()
+  it('shows an uploaded cover photo from the address of the backend', async () => {
+    savePackage(7, {
+      id: 'p3',
+      savedAt: '',
+      own: { city: 'Oslo', origin: 'IST', startDate: '2027-01-10', endDate: '2027-01-13', travelers: 1, activities: [], coverPhoto: '/uploads/oslo.jpg' },
+      plan: {} as never,
+      bookings: {},
+    })
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse([]))))
+    const { container } = render(
+      <MemoryRouter>
+        <ToastProvider>
+          <MyPackagesPage />
+        </ToastProvider>
+      </MemoryRouter>,
+    )
+    const photo = container.querySelector('img.my-package__photo') as HTMLImageElement
+    expect(photo.getAttribute('src')).toMatch(/^https?:\/\/.+\/uploads\/oslo\.jpg$/)
+    expect(screen.getByRole('button', { name: 'Remove photo' })).toBeInTheDocument()
   })
 
   it('puts a package on the calendar of the home page', async () => {

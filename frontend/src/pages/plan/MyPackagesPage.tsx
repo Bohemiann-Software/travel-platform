@@ -4,6 +4,7 @@ import { listBookings, type Booking } from '../../api/bookings'
 import { useAuth } from '../../auth/auth-context'
 import { EmptyState, PageHeader } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
+import { assetUrl } from '../../lib/assets'
 import { formatDate } from '../bookings/booking-view'
 import { daysOf } from './own-package'
 import { PictureUpload } from '../admin/PictureUpload'
@@ -97,7 +98,7 @@ export function MyPackagesPage() {
             return (
               <li key={item.id} className="my-package">
                 {photo ? (
-                  <img className="my-package__photo" src={photo} alt="" />
+                  <img className="my-package__photo" src={assetUrl(photo)} alt="" />
                 ) : (
                   <span className="my-package__photo my-package__photo--tile" aria-hidden="true">
                     {destinationCode(item.own.city)}
