@@ -3,7 +3,7 @@ import { ApiError } from '../../api/client'
 import { searchAirports, searchFlights, type Airport, type FlightOffer, type FlightSearchResult } from '../../api/flights'
 import type { FlightCost, PackageFlight } from '../../api/packages'
 import { Button, FormField, Input } from '../../components'
-import { countryName, originCountries } from '../../lib/origin-country'
+import { countryName } from '../../lib/origin-country'
 import { AirportInput } from '../flights/AirportInput'
 
 export interface StartingOptionDraft {
@@ -43,65 +43,56 @@ function PointFields({ point, index, options, onChange }: EditorProps & {
   point: StartingOptionDraft
   index: number
 }) {
-  const [airports, setAirports] = useState<Airport[]>([])
+  const [found, setFound] = useState<{ code: string; airport: Airport | null } | null>(null)
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const complete = /^[A-Z]{3}$/.test(point.origin)
+  const match = found?.code === point.origin ? found.airport : null
 
+  // the country is not asked for: it is the one the typed airport is in
   useEffect(() => {
-    if (!point.countryCode) return
+    if (!complete) return
     let active = true
-    searchAirports('', 200, point.countryCode).then((result) => {
-      if (active) {
-        setAirports(result.filter((airport) => airport.countryCode === point.countryCode))
-        setLoading(false)
-      }
+    searchAirports(point.origin).then((airports) => {
+      if (!active) return
+      setError('')
+      setFound({ code: point.origin, airport: airports.find((airport) => airport.code === point.origin) ?? null })
     }).catch((cause: unknown) => {
-      if (active) {
-        setError(cause instanceof Error ? cause.message : 'Could not load airports.')
-        setLoading(false)
-      }
+      if (active) setError(cause instanceof Error ? cause.message : 'Could not load airports.')
     })
     return () => { active = false }
-  }, [point.countryCode])
+  }, [complete, point.origin])
 
-  const changeCountry = (countryCode: string) => {
-    setAirports([])
-    setError('')
-    setLoading(Boolean(countryCode))
+  useEffect(() => {
+    if (!match || match.countryCode === point.countryCode) return
     onChange(options.map((option) => option.pointId === point.pointId
-      ? { ...option, countryCode, origin: '', flight: null, flightCost: null, returnFlight: null, returnFlightCost: null } : option))
+      ? { ...option, countryCode: match.countryCode } : option))
+  }, [match, point.countryCode, point.pointId, options, onChange])
+
+  const changeAirport = (origin: string) => {
+    if (origin === point.origin) return
+    onChange(options.map((option) => option.pointId === point.pointId
+      ? { ...option, countryCode: '', origin, flight: null, flightCost: null, returnFlight: null, returnFlightCost: null }
+      : option))
   }
-  const changeAirport = (origin: string) => onChange(options.map((option) =>
-    option.pointId === point.pointId ? { ...option, origin, flight: null, flightCost: null, returnFlight: null, returnFlightCost: null } : option))
 
   return (
     <div className="starting-point-fields">
-      <FormField id={`point-country-${point.pointId}`} label={`Starting country ${index + 1}`} required>
-        <select className="select" id={`point-country-${point.pointId}`} value={point.countryCode} required
-          onChange={(event) => changeCountry(event.target.value)}>
-          <option value="">Choose a country</option>
-          {originCountries([]).map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
-        </select>
-      </FormField>
       <FormField id={`point-airport-${point.pointId}`} label={`Starting airport ${index + 1}`} required>
-        <select className="select" id={`point-airport-${point.pointId}`} value={point.origin} required
-          disabled={!point.countryCode || loading} onChange={(event) => changeAirport(event.target.value)}>
-          <option value="">{loading ? 'Loading airports…' : 'Choose an airport'}</option>
-          {point.origin && !airports.some((airport) => airport.code === point.origin) ? (
-            <option value={point.origin}>{point.origin}</option>
-          ) : null}
-          {airports.map((airport) => (
-            <option key={airport.code} value={airport.code}>{airport.city} · {airport.name} ({airport.code})</option>
-          ))}
-        </select>
+        <AirportInput id={`point-airport-${point.pointId}`} value={point.origin} placeholder="IST"
+          onChange={changeAirport} />
       </FormField>
       <Button variant="ghost" size="sm" onClick={() =>
         onChange(options.filter((option) => option.pointId !== point.pointId))}>
         Remove starting point {index + 1}
       </Button>
+      {match ? (
+        <p className="field__hint starting-point-fields__message">
+          {match.city} · {match.name}, {countryName(match.countryCode)}
+        </p>
+      ) : null}
       {error ? <p className="field__error starting-point-fields__message" role="alert">{error}</p> : null}
-      {!loading && point.countryCode && !airports.length && !error ? (
-        <p className="field__hint starting-point-fields__message">No airports are available for this country.</p>
+      {complete && found?.code === point.origin && !found.airport && !error ? (
+        <p className="field__error starting-point-fields__message" role="alert">No airport has the code {point.origin}.</p>
       ) : null}
     </div>
   )
@@ -122,7 +113,7 @@ export function StartingPointsFields({ options, dates, onChange }: EditorProps &
       {points.map((point, index) => (
         <PointFields key={point.pointId} point={point} index={index} options={options} onChange={onChange} />
       ))}
-      <p className="field__hint">Choose a country and its departure airport. Each starting flight will use that airport.</p>
+      <p className="field__hint">Type the code of the departure airport, or its city. Each starting flight will use that airport.</p>
     </section>
   )
 }
@@ -139,7 +130,7 @@ export function StartingFlightEditor({ option, index, onChange }: {
   const prefix = `starting-flight-${option.id}`
 
   const search = async () => {
-    if (!option.origin || !/^[A-Z]{3}$/.test(destination) || !option.departureDate) {
+    if (!/^[A-Z]{3}$/.test(option.origin) || !/^[A-Z]{3}$/.test(destination) || !option.departureDate) {
       setError('Choose a starting airport, arrival airport and departure date.')
       return
     }
