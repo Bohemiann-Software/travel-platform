@@ -115,7 +115,7 @@ function TripWeek({
           <div className="home-week__nav">
             {offset !== 0 ? (
               <button type="button" className="home-week__today" onClick={() => move(-offset)}>
-                Back to trip
+                Back to today
               </button>
             ) : null}
             <button
