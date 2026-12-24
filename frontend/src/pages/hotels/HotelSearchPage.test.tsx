@@ -219,7 +219,7 @@ describe('HotelSearchPage', () => {
 
     renderPage()
 
-    expect(await screen.findByText(/saved example stays, not live availability/)).toBeInTheDocument()
+    expect(await screen.findByText(/you are seeing sample stays/)).toBeInTheDocument()
   })
 
   it('shows an empty state instead of a blank page when nothing matches', async () => {
@@ -238,8 +238,8 @@ describe('HotelSearchPage', () => {
 
     renderPage()
 
-    expect(await screen.findAllByText(/could not be reached/i)).not.toHaveLength(0)
-    expect(screen.getAllByRole('button', { name: 'Try again' }).length).toBeGreaterThan(0)
+    expect(await screen.findByText(/could not load stays/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
   it('asks for a city before searching anything', async () => {

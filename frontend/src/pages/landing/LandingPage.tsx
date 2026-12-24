@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { getLandingSlides } from '../../api/landing'
-import { searchPackages, type PackageResponse } from '../../api/packages'
+import { isSoldOut, searchPackages, type PackageResponse } from '../../api/packages'
 import { assetUrl } from '../../lib/assets'
 import { useAsync } from '../../hooks/useAsync'
 import { BrandMark, RatingSummary } from '../../components'
@@ -291,11 +291,13 @@ export function LandingPage() {
   const [fromCountry] = useOriginCountry()
   const everything = packages.data ?? []
   const { items: all, none: noneFrom } = packagesFrom(everything, fromCountry)
+  // a sold out package is not offered here
+  const offered = all.filter((item) => !isSoldOut(item))
   // the admin's pick comes first; without one the best rated package is shown
-  const featured = all.find((item) => item.featured) ?? topRated(all)
+  const featured = offered.find((item) => item.featured) ?? topRated(offered)
   // packages with a discount get a row of their own above the rest
-  const deals = all.filter((item) => (item.discountPercent ?? 0) > 0).slice(0, 2)
-  const regular = all.filter((item) => !((item.discountPercent ?? 0) > 0))
+  const deals = offered.filter((item) => (item.discountPercent ?? 0) > 0).slice(0, 2)
+  const regular = offered.filter((item) => !((item.discountPercent ?? 0) > 0))
 
   return (
     <div className="landing">

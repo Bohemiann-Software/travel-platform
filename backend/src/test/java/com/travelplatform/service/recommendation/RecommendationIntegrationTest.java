@@ -191,6 +191,23 @@ class RecommendationIntegrationTest {
     }
 
     @Test
+    void soldOutPackagesAreNotRecommended() {
+        createPackageTables();
+        account("me");
+        long other = account("other");
+        long free = trip("Free", true);
+        long full = trip("Full", true);
+        for (int seat = 0; seat < 10; seat++) {
+            bookings.save(Booking.builder().bookingNumber(UUID.randomUUID().toString().substring(0, 12))
+                    .userId(other).status(BookingStatus.CONFIRMED).packageId(full).itemType(BookingItemType.PACKAGE)
+                    .travelerCount((short) 1).serviceStartDate(today().plusDays(1)).serviceEndDate(today().plusDays(3))
+                    .totalAmount(BigDecimal.TEN).currency("EUR").expiresAt(Instant.parse("2026-10-01T00:00:00Z")).build());
+        }
+        reload();
+        assertThat(service.recommendPackages()).extracting(Recommendation::id).containsExactly(free);
+    }
+
+    @Test
     void onlySystemCurrencyPricesInfluenceBudgetButCardsKeepTheOriginalPrice() {
         createPackageTables();
         long me = account("me");

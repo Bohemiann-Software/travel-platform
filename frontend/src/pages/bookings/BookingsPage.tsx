@@ -181,7 +181,11 @@ export function BookingsPage() {
           {shown.map((booking) => {
             const open = openId === booking.id
             return (
-              <li key={booking.id} className={open ? 'booking-item is-open' : 'booking-item'}>
+              <li
+                key={booking.id}
+                // the review link shows without opening the row
+                className={`booking-item${open ? ' is-open' : ''}${reviewPath(booking, today) ? ' has-review' : ''}`}
+              >
                 <button
                   type="button"
                   className="booking-item__head"
