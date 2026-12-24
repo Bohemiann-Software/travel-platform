@@ -338,8 +338,7 @@ export function HotelDetailPage() {
       {hotel.fallbackData ? (
         <div className="error-message" role="status" style={{ marginBottom: 'var(--space-4)' }}>
           <span>
-            The hotel provider could not be reached, so these are saved example offers, not live
-            availability.
+            We could not load stays right now.
           </span>
         </div>
       ) : null}

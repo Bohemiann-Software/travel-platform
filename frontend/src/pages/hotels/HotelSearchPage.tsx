@@ -214,7 +214,7 @@ export function HotelSearchPage() {
         >
           {!result.loading && result.data?.fallbackData ? (
             <p className="hotel-map__note" role="status">
-              Live prices are not available right now, so you are seeing sample stays.
+              We could not load stays right now.
             </p>
           ) : null}
 

@@ -219,7 +219,7 @@ describe('HotelSearchPage', () => {
 
     renderPage()
 
-    expect(await screen.findByText(/you are seeing sample stays/)).toBeInTheDocument()
+    expect(await screen.findByText(/We could not load stays right now/)).toBeInTheDocument()
   })
 
   it('drops the seeded data warning while the next search is still running', async () => {
@@ -228,13 +228,13 @@ describe('HotelSearchPage', () => {
     vi.stubGlobal('fetch', fetch)
     const user = userEvent.setup()
     renderPage('/hotels?city=Istanbul&checkIn=2099-01-10&checkOut=2099-01-12&adults=2')
-    await screen.findByText(/you are seeing sample stays/)
+    await screen.findByText(/We could not load stays right now/)
 
     await user.clear(screen.getByLabelText(/City/))
     await user.type(screen.getByLabelText(/City/), 'London')
     await user.click(screen.getByRole('button', { name: 'Search stays' }))
 
-    expect(screen.queryByText(/you are seeing sample stays/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/We could not load stays right now/)).not.toBeInTheDocument()
   })
 
   it('shows an empty state instead of a blank page when nothing matches', async () => {

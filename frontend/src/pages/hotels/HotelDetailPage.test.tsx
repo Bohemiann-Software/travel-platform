@@ -256,7 +256,7 @@ describe('HotelDetailPage', () => {
 
     renderPage()
 
-    expect(await screen.findByText(/saved example offers/)).toBeInTheDocument()
+    expect(await screen.findByText(/We could not load stays right now/)).toBeInTheDocument()
   })
 
   it('shows the backend message and a way back when the stay has no availability', async () => {
