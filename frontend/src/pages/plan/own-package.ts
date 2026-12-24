@@ -18,6 +18,10 @@ export interface OwnActivity {
 export interface OwnPackage {
   /** Set once the package is kept in My packages. */
   savedId?: string
+  /** The name the traveller gave the package; the city when there is none. */
+  name?: string
+  /** The picture the traveller chose for the card in My packages (address of an uploaded file). */
+  coverPhoto?: string
   city: string
   /** Two-letter ISO country code of the destination city, when known. */
   countryCode?: string
@@ -81,6 +85,12 @@ export function stayOn(plan: Plan, day: string) {
   return choice && choice.stay.checkIn <= day && day < choice.stay.checkOut ? choice : null
 }
 
+/** The stay of the day of leaving: the room is given back that morning. */
+export function checkOutOn(plan: Plan, day: string) {
+  const choice = plan.hotel
+  return choice && choice.stay.checkOut === day ? choice : null
+}
+
 export function activitiesOn(own: OwnPackage, day: string): OwnActivity[] {
   return own.activities
     .filter((activity) => activity.day === day)
@@ -89,13 +99,17 @@ export function activitiesOn(own: OwnPackage, day: string): OwnActivity[] {
 
 export interface Block {
   id: string
-  kind: 'flight' | 'stay' | 'activity'
+  kind: 'flight' | 'stay' | 'checkout' | 'activity'
   activity?: OwnActivity
 }
 
-/** The blocks that exist on a day, in the order the traveller left them (flight, stay, then things by time at first). */
+/**
+ * The blocks that exist on a day, in the order the traveller left them (the check-out of the morning, the flight,
+ * the stay, then things by time at first).
+ */
 export function blocksOn(own: OwnPackage, plan: Plan, day: string): Block[] {
   const present: Block[] = []
+  if (checkOutOn(plan, day)) present.push({ id: 'checkout', kind: 'checkout' })
   if (flightSlicesOn(plan, day).length > 0) present.push({ id: 'flight', kind: 'flight' })
   if (stayOn(plan, day)) present.push({ id: 'stay', kind: 'stay' })
   for (const activity of activitiesOn(own, day)) present.push({ id: `a:${activity.id}`, kind: 'activity', activity })

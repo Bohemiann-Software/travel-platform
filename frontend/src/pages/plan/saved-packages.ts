@@ -51,6 +51,32 @@ export function deletePackage(userId: number, id: string): void {
   }
 }
 
+function writeAll(userId: number, all: SavedPackage[]): void {
+  try {
+    window.localStorage.setItem(key(userId), JSON.stringify(all))
+  } catch {
+    // storage is full or off: the change stays in the page only
+  }
+}
+
+/** Takes the package one place up (by -1) or down (by 1) in the list; the list is kept in the order shown. */
+export function movePackage(userId: number, id: string, by: -1 | 1): SavedPackage[] {
+  const all = listPackages(userId)
+  const at = all.findIndex((item) => item.id === id)
+  const to = at + by
+  if (at === -1 || to < 0 || to >= all.length) return all
+  ;[all[at], all[to]] = [all[to], all[at]]
+  writeAll(userId, all)
+  return all
+}
+
+/** Changes the traveller's own details of a kept package (its name, its cover picture) and leaves the rest as it is. */
+export function updateOwn(userId: number, id: string, changes: Partial<Pick<OwnPackage, 'name' | 'coverPhoto'>>): SavedPackage[] {
+  const all = listPackages(userId).map((item) => (item.id === id ? { ...item, own: { ...item.own, ...changes } } : item))
+  writeAll(userId, all)
+  return all
+}
+
 export function newPackageId(): string {
   return `pkg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 }

@@ -7,6 +7,8 @@ import { setToken } from '../../api/client'
 import { ToastProvider } from '../../components'
 import { BookingsPage } from './BookingsPage'
 
+vi.mock('../../auth/auth-context', () => ({ useAuth: () => ({ isAuthenticated: true, user: { id: 7 } }) }))
+
 /** Stays far in the future and far in the past, so the tests do not depend on today. */
 function booking(id: number, overrides: Partial<Booking> = {}): Booking {
   return {
@@ -137,6 +139,24 @@ describe('BookingsPage', () => {
     expect(head).toHaveAttribute('aria-expanded', 'true')
     await user.click(head)
     expect(head).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('puts a paid booking on the calendar of the home page and takes it off again', async () => {
+    stubApi([[PAYABLE, CONFIRMED]])
+    const user = userEvent.setup()
+    renderPage()
+
+    // a booking that is still waiting for payment is not a plan yet
+    expect((await row('PRN-0001')).queryByRole('button', { name: 'Add to calendar' })).toBeNull()
+
+    const paid = await row('PRN-0002')
+    await user.click(paid.getByRole('button', { name: 'Add to calendar' }))
+    expect(paid.getByRole('button', { name: 'Added ✓' })).toHaveAttribute('aria-pressed', 'true')
+    expect(JSON.parse(window.localStorage.getItem('travel-platform.calendar.7') ?? '[]')).toEqual(['booking:2'])
+
+    await user.click(paid.getByRole('button', { name: 'Added ✓' }))
+    expect(paid.getByRole('button', { name: 'Add to calendar' })).toHaveAttribute('aria-pressed', 'false')
+    expect(JSON.parse(window.localStorage.getItem('travel-platform.calendar.7') ?? '[]')).toEqual([])
   })
 
   it('counts each group and shows only the chosen one', async () => {

@@ -26,6 +26,8 @@ import {
 } from './booking-view'
 import { inOrder, moved } from './booking-order'
 import { CancelBookingDialog } from './CancelBookingDialog'
+import { AddToCalendarButton } from '../home/AddToCalendarButton'
+import { bookingKey } from '../home/calendar-store'
 
 const FILTERS = [
   { value: 'all', label: 'All' },
@@ -134,6 +136,9 @@ export function BookingsPage() {
         ) : (
           <>
             <Link to={`/bookings/${booking.id}`}>Details</Link>
+            {booking.status === 'CONFIRMED' || booking.status === 'COMPLETED' ? (
+              <AddToCalendarButton calendarKey={bookingKey(booking.id)} />
+            ) : null}
             {reviewPath(booking, today) ? (
               <Link className="booking-review-link" to={reviewPath(booking, today) as string}>
                 Write a review

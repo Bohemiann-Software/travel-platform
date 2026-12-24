@@ -14,6 +14,7 @@ import { money } from '../flights/flight-format'
 import { formatDate } from '../bookings/booking-view'
 import {
   blocksOn,
+  checkOutOn,
   daysOf,
   flightSlicesOn,
   moveBlock,
@@ -172,7 +173,7 @@ function SetupForm({ onDone }: { onDone: (value: OwnPackage) => void }) {
   )
 }
 
-const KIND_LABEL = { flight: 'Flight', stay: 'Stay', activity: 'Thing to do' } as const
+const KIND_LABEL = { flight: 'Flight', stay: 'Stay', checkout: 'Check-out', activity: 'Thing to do' } as const
 
 /**
  * Make your own package: the days on top, the plan of the chosen day on the left and its map on the right.
@@ -253,6 +254,7 @@ export function PlannerPage({ locked = {} }: { locked?: { flight?: boolean; hote
   const blocks = blocksOn(own, plan, day)
   const slices = flightSlicesOn(plan, day)
   const stay = stayOn(plan, day)
+  const leaving = checkOutOn(plan, day)
   const code = airportOfCity(own.city)?.code ?? ''
   const cityFold = plain(own.city)
   const homeAirports = (flightCodes: string[]) =>
@@ -335,9 +337,10 @@ export function PlannerPage({ locked = {} }: { locked?: { flight?: boolean; hote
           stops.push({ id: `air-${stops.length}`, name: `${airportCode} airport`, lat: spot.lat, lon: spot.lon, tone: 'airport' })
         }
       }
-    } else if (block.kind === 'stay') {
-      if (stay && typeof stay.hotel.latitude === 'number' && typeof stay.hotel.longitude === 'number') {
-        stops.push({ id: 'hotel', name: stay.hotel.name, lat: stay.hotel.latitude, lon: stay.hotel.longitude, tone: 'hotel' })
+    } else if (block.kind === 'stay' || block.kind === 'checkout') {
+      const choice = block.kind === 'stay' ? stay : leaving
+      if (choice && typeof choice.hotel.latitude === 'number' && typeof choice.hotel.longitude === 'number') {
+        stops.push({ id: 'hotel', name: choice.hotel.name, lat: choice.hotel.latitude, lon: choice.hotel.longitude, tone: 'hotel' })
       }
     } else if (block.activity) {
       number += 1 // an activity without a place still has its number: the next one keeps its own
@@ -345,6 +348,14 @@ export function PlannerPage({ locked = {} }: { locked?: { flight?: boolean; hote
       if (typeof aLat === 'number' && typeof aLon === 'number') {
         stops.push({ id: block.id, name: block.activity.title, lat: aLat, lon: aLon, tone: 'stop', number })
       }
+    }
+  }
+
+  // the evening ends where the night is spent: back to the hotel after the last thing of the day
+  if (stay && typeof stay.hotel.latitude === 'number' && typeof stay.hotel.longitude === 'number') {
+    const last = stops[stops.length - 1]
+    if (last && last.id !== 'hotel' && last.tone === 'stop') {
+      stops.push({ id: 'hotel-back', name: `${stay.hotel.name} (back)`, lat: stay.hotel.latitude, lon: stay.hotel.longitude, tone: 'hotel' })
     }
   }
 
@@ -362,7 +373,7 @@ export function PlannerPage({ locked = {} }: { locked?: { flight?: boolean; hote
   return (
     <>
       <PageHeader
-        title={`Your package to ${own.city}`}
+        title={own.name?.trim() || `Your package to ${own.city}`}
         subtitle={`${formatDate(own.startDate)} – ${formatDate(own.endDate)} · ${own.travelers} traveller${own.travelers === 1 ? '' : 's'}`}
       />
 
@@ -443,7 +454,7 @@ export function PlannerPage({ locked = {} }: { locked?: { flight?: boolean; hote
                   <div className="planner-block__body">
                     <p className="planner-block__kind">
                       {block.kind === 'activity' ? <b className="planner-block__no">{numberOf.get(block.id)}</b> : null}
-                      {KIND_LABEL[block.kind]}
+                      {block.kind === 'stay' && stay && stay.stay.checkIn === day ? 'Check-in' : KIND_LABEL[block.kind]}
                     </p>
                     {block.kind === 'flight' && plan.flight ? (
                       <div className="pcard">
@@ -512,6 +523,18 @@ export function PlannerPage({ locked = {} }: { locked?: { flight?: boolean; hote
                             </div>
                           )}
                         </div>
+                      </div>
+                    ) : null}
+                    {block.kind === 'checkout' && leaving ? (
+                      <div className="pcard">
+                        <div className="pcard__head">
+                          <strong className="pcard__title">{leaving.hotel.name}</strong>
+                        </div>
+                        <p className="pcard__sub">
+                          {[leaving.hotel.address, leaving.hotel.city].filter(Boolean).join(', ')}
+                          {locked.hotel ? <span className="pkg-chip pkg-chip--paid">Booked</span> : null}
+                        </p>
+                        <p className="pcard__sub">Check out and leave the room today.</p>
                       </div>
                     ) : null}
                     {block.kind === 'activity' && block.activity ? (

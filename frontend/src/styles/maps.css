@@ -940,7 +940,8 @@
   --block-bg: #ffe9e7;
 }
 
-.planner-block--stay {
+.planner-block--stay,
+.planner-block--checkout {
   --block: #f2c500;
   --block-bg: #fff6cc;
 }
@@ -1098,7 +1099,8 @@
   background: linear-gradient(160deg, #2a0f2e 0%, #6e1a72 100%);
 }
 
-.planner-block--stay .planner-block__kind {
+.planner-block--stay .planner-block__kind,
+.planner-block--checkout .planner-block__kind {
   color: #8a6d00;
 }
 
@@ -2275,7 +2277,8 @@
   --block-bg: #ffe3e0;
 }
 
-.planner-block--stay {
+.planner-block--stay,
+.planner-block--checkout {
   --block: #a67c00;
   --block-bg: #fff3bf;
 }
@@ -2769,4 +2772,36 @@
 
 .route-map-frame--expanded .route-map {
   height: 100%;
+}
+
+/* ---- My packages: rename, change photo, add to calendar, move ---- */
+.my-package__head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.my-package__rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.my-package__rename .input {
+  flex: 1 1 14rem;
+  width: auto;
+  min-width: 0;
+  border-radius: 999px;
+  font-weight: var(--font-weight-bold);
+}
+
+.my-package__move {
+  margin-left: auto;
+}
+
+.calendar-toggle.is-added {
+  background: var(--color-yellow);
+  border-color: var(--color-yellow);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
 }

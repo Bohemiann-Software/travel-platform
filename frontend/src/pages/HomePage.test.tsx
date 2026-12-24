@@ -98,8 +98,19 @@ function renderHome() {
   )
 }
 
+/** The tests of the week take a fixed day as today (only the clock is faked, so waiting still works). */
+function today(day: string) {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(`${day}T09:00:00+03:00`))
+}
+
 describe('HomePage', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+  })
+
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
     setToken(null)
   })
@@ -160,6 +171,7 @@ describe('HomePage', () => {
   })
 
   it('lays the booked trip out day by day and shows the plan of the chosen day', async () => {
+    today('2099-05-10')
     const user = userEvent.setup()
     stubHomeApi({ bookings: [booking] })
     renderHome()
@@ -178,6 +190,7 @@ describe('HomePage', () => {
   })
 
   it('shows the starting and return flights saved with the booking', async () => {
+    today('2099-05-10')
     const user = userEvent.setup()
     stubHomeApi({ bookings: [{
       ...booking,
@@ -194,6 +207,7 @@ describe('HomePage', () => {
   })
 
   it('moves the week by seven days without limit, also past the end of the trip', async () => {
+    today('2099-05-10')
     const user = userEvent.setup()
     stubHomeApi({ bookings: [booking] })
     renderHome()
@@ -266,5 +280,58 @@ describe('HomePage', () => {
       expect(within(popular).getByRole('link', { name: /From Berlin/ })).toBeInTheDocument()
       expect(screen.queryByText('Picked for you')).not.toBeInTheDocument()
     })
+  })
+
+  it('opens the week on today for everyone, also when the holiday starts later', async () => {
+    today('2099-05-01')
+    const user = userEvent.setup()
+    stubHomeApi({ bookings: [booking] })
+    renderHome()
+
+    const week = await screen.findByRole('region', { name: 'Your week' })
+    expect(within(week).getByRole('button', { name: /^Friday 1 May, today/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(week).queryByRole('button', { name: /^Sunday 10 May/ })).toBeNull()
+    expect(screen.getByRole('region', { name: /^Plan for Friday 1 May/ })).toHaveTextContent('outside your trip')
+
+    await user.click(within(week).getByRole('button', { name: 'Next week' }))
+    expect(within(week).getByRole('button', { name: /^Sunday 10 May/ })).toBeInTheDocument()
+  })
+
+  it('shows the bookings and kept packages the traveller put on the calendar', async () => {
+    today('2099-05-10')
+    const user = userEvent.setup()
+    window.localStorage.setItem('travel-platform.calendar.8', JSON.stringify(['booking:41', 'package:p1']))
+    window.localStorage.setItem(
+      'travel-platform.my-packages.8',
+      JSON.stringify([
+        {
+          id: 'p1',
+          savedAt: '',
+          own: {
+            city: 'Rome',
+            origin: 'IST',
+            startDate: '2099-05-11',
+            endDate: '2099-05-13',
+            travelers: 1,
+            activities: [{ id: 'a1', day: '2099-05-11', title: 'Colosseum', time: '10:00' }],
+          },
+          plan: { hotel: { stay: { checkIn: '2099-05-11', checkOut: '2099-05-13' }, hotel: { name: 'Hotel Roma' } } },
+          bookings: {},
+        },
+      ]),
+    )
+    stubHomeApi({
+      bookings: [{ ...booking, id: 41, itemType: 'HOTEL', packageId: null, snapshotDetails: { hotelName: 'Bosfor Hotel' } }],
+    })
+    renderHome()
+
+    // no package holiday: the week is the traveller's own calendar
+    const week = await screen.findByRole('region', { name: 'Your week' })
+    expect(within(week).getByRole('button', { name: /^Sunday 10 May/ })).toHaveTextContent('Check in · Bosfor Hotel')
+    await user.click(within(week).getByRole('button', { name: /^Monday 11 May/ }))
+    const plan = screen.getByRole('region', { name: /^Plan for Monday 11 May/ })
+    expect(plan).toHaveTextContent('Colosseum')
+    expect(plan).toHaveTextContent('Check in · Hotel Roma')
+    expect(screen.queryByRole('link', { name: /View package/ })).toBeNull()
   })
 })

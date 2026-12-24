@@ -1,9 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ToastProvider } from '../../components'
 import { jsonResponse } from '../flights/test-data'
 import { MyPackagesPage } from './MyPackagesPage'
-import { savePackage } from './saved-packages'
+import { listPackages, savePackage } from './saved-packages'
 
 vi.mock('../../auth/auth-context', () => ({ useAuth: () => ({ isAuthenticated: true, user: { id: 7 } }) }))
 
@@ -14,7 +16,9 @@ describe('MyPackagesPage', () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse([]))))
     render(
       <MemoryRouter>
-        <MyPackagesPage />
+        <ToastProvider>
+          <MyPackagesPage />
+        </ToastProvider>
       </MemoryRouter>,
     )
     expect(screen.getByText('No packages yet')).toBeInTheDocument()
@@ -34,11 +38,74 @@ describe('MyPackagesPage', () => {
     )
     render(
       <MemoryRouter>
-        <MyPackagesPage />
+        <ToastProvider>
+          <MyPackagesPage />
+        </ToastProvider>
       </MemoryRouter>,
     )
     expect(screen.getByRole('heading', { name: 'Lisbon' })).toBeInTheDocument()
     expect(await screen.findByText('Pending payment')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Go to the package' })).toHaveAttribute('href', '/my-packages/p1')
+  })
+
+  function keepTwo() {
+    for (const [id, city] of [['p1', 'Lisbon'], ['p2', 'Athens']]) {
+      savePackage(7, {
+        id,
+        savedAt: '',
+        own: { city, origin: 'IST', startDate: '2027-01-10', endDate: '2027-01-13', travelers: 1, activities: [] },
+        plan: {} as never,
+        bookings: {},
+      })
+    }
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse([]))))
+    render(
+      <MemoryRouter>
+        <ToastProvider>
+          <MyPackagesPage />
+        </ToastProvider>
+      </MemoryRouter>,
+    )
+  }
+
+  it('moves a package up or down and keeps the order', async () => {
+    keepTwo()
+    const user = userEvent.setup()
+    // the newest is on top: Athens, then Lisbon
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Athens', 'Lisbon'])
+
+    await user.click(within(screen.getByRole('group', { name: 'Move Athens' })).getByRole('button', { name: 'Move down' }))
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Lisbon', 'Athens'])
+    expect(listPackages(7).map((item) => item.id)).toEqual(['p1', 'p2'])
+    expect(within(screen.getByRole('group', { name: 'Move Lisbon' })).getByRole('button', { name: 'Move up' })).toBeDisabled()
+  })
+
+  it('lets the traveller name a package, and the city is the name again when it is cleared', async () => {
+    keepTwo()
+    const user = userEvent.setup()
+    await user.click(screen.getAllByRole('button', { name: 'Rename' })[0])
+    await user.type(screen.getByRole('textbox', { name: 'Package name' }), 'Winter sun')
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+    expect(screen.getByRole('heading', { name: 'Winter sun' })).toBeInTheDocument()
+    expect(listPackages(7).find((item) => item.id === 'p2')?.own.name).toBe('Winter sun')
+
+    await user.click(screen.getAllByRole('button', { name: 'Rename' })[0])
+    await user.clear(screen.getByRole('textbox', { name: 'Package name' }))
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+    expect(screen.getByRole('heading', { name: 'Athens' })).toBeInTheDocument()
+  })
+
+  it('offers a cover photo of the traveller\'s own and a way back to the default', async () => {
+    keepTwo()
+    expect(screen.getAllByLabelText('Change photo')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull()
+  })
+
+  it('puts a package on the calendar of the home page', async () => {
+    keepTwo()
+    const user = userEvent.setup()
+    await user.click(screen.getAllByRole('button', { name: 'Add to calendar' })[0])
+    expect(screen.getByRole('button', { name: 'Added ✓' })).toBeInTheDocument()
+    expect(JSON.parse(window.localStorage.getItem('travel-platform.calendar.7') ?? '[]')).toEqual(['package:p2'])
   })
 })
