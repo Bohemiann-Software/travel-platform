@@ -336,7 +336,7 @@ export function StartingCapacitiesEditor({ options, dates, currency, onChange }:
       <h3>Starting point prices and capacity</h3>
       <p className="field__hint">Set the date, package price and capacity separately for each starting flight.</p>
       {options.map((option, index) => (
-        <div className="search-bar__fields" key={option.id}>
+        <div className="package-form__row" key={option.id}>
           <p>{option.origin ? `${countryName(option.countryCode)} · ${option.origin}` : `Starting point ${index + 1}`}</p>
           <FormField id={`point-date-${option.id}`} label={`Starting departure date ${index + 1}`} required>
             <select id={`point-date-${option.id}`} value={option.departureDate} required onChange={(event) =>

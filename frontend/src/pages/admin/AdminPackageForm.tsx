@@ -1353,11 +1353,12 @@ function PackageEditor({
         }
       />
 
-      <form className="hotel-detail" onSubmit={submit}>
+      <form className="hotel-detail package-form" onSubmit={submit}>
         <div className="hotel-detail__main">
           <section aria-labelledby="package-details">
             <h2 id="package-details">Details</h2>
-            <div className="search-bar__fields">
+            <div className="package-form__details">
+              <div className="package-form__row">
               <FormField id="package-title" label="Package name" required>
                 <Input
                   id="package-title"
@@ -1376,11 +1377,13 @@ function PackageEditor({
                   required
                 />
               </FormField>
-              <div style={{ flex: '1 1 100%', minWidth: 0 }}>
+              </div>
+              <div>
                 <StartingPointsFields options={draft.startingOptions}
                   dates={draft.departures.map((departure) => departure.departureDate).filter(Boolean)}
                   onChange={(startingOptions) => setDraft((current) => ({ ...current, startingOptions }))} />
               </div>
+              <div className="package-form__row package-form__row--numbers">
               <FormField id="package-duration" label="Duration (days)" required>
                 <Input
                   id="package-duration"
@@ -1412,6 +1415,7 @@ function PackageEditor({
                <Input id="package-double-price" type="number" min="0.01" step="0.01"
                  value={draft.doublePriceTotal} onChange={(event) => setField('doublePriceTotal', event.target.value)} required />
               </FormField> : null}
+              </div>
               <FormField
                 id="package-discount"
                 label="Discount (%)"
@@ -1457,10 +1461,9 @@ function PackageEditor({
               <FormField id="package-description" label="Description">
                 <Textarea
                   id="package-description"
-                  className="textarea--compact"
                   value={draft.description}
                   onChange={(event) => setField('description', event.target.value)}
-                  rows={1}
+                  rows={4}
                 />
               </FormField>
               <FormField id="package-cover" label="Package picture" hint="Upload a picture or enter an image URL.">
@@ -1509,7 +1512,7 @@ function PackageEditor({
               Use the arrows to change the order.
             </p>
             {choosingFlight ? (
-              <div className="search-bar__fields">
+              <div className="package-form__row">
                 <FormField id="flight-type" label="Flight type" required>
                   <select className="select" id="flight-type" value={flightChoice} onChange={(event) => setFlightChoice(event.target.value)}>
                     <option value="">Choose a flight</option>
@@ -1625,7 +1628,7 @@ function PackageEditor({
                       </Button>
                     </div>
                   </div>
-                  <div className="search-bar__fields">
+                  <div className="package-form__row">
                     {item.kind === 'flight' ? (
                       <>
                         <FormField
@@ -2045,7 +2048,7 @@ function PackageEditor({
               <h2 id="package-departures">Departure dates and capacity</h2>
             </div>
             {draft.departures.map((departure, index) => (
-              <div className="search-bar__fields" key={`departure-${index}`}>
+              <div className="package-form__row" key={`departure-${index}`}>
                 <FormField
                   id={`departure-date-${index}`}
                   label={`Departure date ${index + 1}`}
