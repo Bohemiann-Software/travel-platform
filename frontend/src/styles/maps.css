@@ -2814,3 +2814,39 @@
   color: var(--plum, #2a0f2e);
   text-decoration: underline;
 }
+
+.route-map__overlay {
+  position: absolute;
+  z-index: 2;
+  left: 14px;
+  bottom: 14px;
+  width: min(320px, calc(100% - 28px));
+}
+
+/* small on the big map, so that the map stays in view: the title and the choice, nothing more */
+.route-map__overlay .map-leg-panel {
+  margin: 0;
+  gap: 6px 10px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(42, 15, 46, 0.35);
+}
+
+.route-map__overlay .map-leg-panel__title {
+  flex-basis: 100%;
+  font-size: 1rem;
+}
+
+.route-map__overlay .map-leg-panel__modes button {
+  padding: 3px 10px;
+  font-size: 0.8rem;
+}
+
+.route-map__overlay .map-leg-panel a {
+  margin-left: 0;
+  font-size: 0.8rem;
+}
+
+.route-map__overlay .map-leg-panel__note {
+  display: none;
+}

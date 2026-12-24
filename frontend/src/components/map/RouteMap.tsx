@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { GeoJSONSource, Map as MlMap, Marker as MlMarker } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { greatCircle, type LatLon } from '../../lib/geo'
@@ -43,6 +43,8 @@ export function RouteMap({
   legs = [],
   onLegClick,
   onMapClick,
+  overlay,
+  onExpandedChange,
 }: {
   pins: MapPin[]
   /** Draw the flight arc between the first two pins. */
@@ -58,6 +60,10 @@ export function RouteMap({
   onLegClick?: (id: string) => void
   /** Makes the map pick a place: a click gives the point under it. */
   onMapClick?: (place: LatLon) => void
+  /** Shown on the map while it is open big, where the things below the map are out of reach. */
+  overlay?: ReactNode
+  /** Told when the map is opened big or shrunk back. */
+  onExpandedChange?: (expanded: boolean) => void
 }) {
   const box = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MlMap | null>(null)
@@ -70,6 +76,13 @@ export function RouteMap({
   const onMapClickRef = useRef(onMapClick)
   const picking = Boolean(onMapClick)
   const [expanded, setExpanded] = useState(false)
+  const onExpandedRef = useRef(onExpandedChange)
+  useEffect(() => {
+    onExpandedRef.current = onExpandedChange
+  }, [onExpandedChange])
+  useEffect(() => {
+    onExpandedRef.current?.(expanded)
+  }, [expanded])
   useEffect(() => {
     onSelectRef.current = onSelect
     onLegRef.current = onLegClick
@@ -278,6 +291,7 @@ export function RouteMap({
             {expanded ? 'Shrink map' : 'Expand map'}
           </button>
         ) : null}
+        {expanded && overlay ? <div className="route-map__overlay">{overlay}</div> : null}
       </div>
     </div>
   )
