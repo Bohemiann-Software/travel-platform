@@ -2805,3 +2805,12 @@
   color: var(--color-primary);
   font-weight: var(--font-weight-bold);
 }
+
+.home-plan__link {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--plum, #2a0f2e);
+  text-decoration: underline;
+}

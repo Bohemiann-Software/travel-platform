@@ -328,9 +328,12 @@ describe('HomePage', () => {
     // no package holiday: the week is the traveller's own calendar
     const week = await screen.findByRole('region', { name: 'Your week' })
     expect(within(week).getByRole('button', { name: /^Sunday 10 May/ })).toHaveTextContent('Check in · Bosfor Hotel')
+    expect(within(screen.getByRole('region', { name: /^Plan for Sunday 10 May/ })).getByRole('link', { name: 'Hotel details' })).toHaveAttribute('href', '/bookings/41')
     await user.click(within(week).getByRole('button', { name: /^Monday 11 May/ }))
     const plan = screen.getByRole('region', { name: /^Plan for Monday 11 May/ })
     expect(plan).toHaveTextContent('Colosseum')
+    // every entry leads to its own details: the kept package of that day
+    expect(within(plan).getAllByRole('link', { name: 'Package details' })[0]).toHaveAttribute('href', '/my-packages/p1')
     expect(plan).toHaveTextContent('Check in · Hotel Roma')
     expect(screen.queryByRole('link', { name: /View package/ })).toBeNull()
   })
