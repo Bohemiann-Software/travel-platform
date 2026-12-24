@@ -175,4 +175,14 @@ class FlightPriceProviderTest {
         assertThat(provider.quote(request("219.50", "EUR", 1)).totalAmount()).isEqualByComparingTo("219.50");
         verifyNoInteractions(flightService);
     }
+
+    @Test
+    void theQuoteSaysUntilWhenTheFareIsHeld() {
+        offerCosts("117.64", 1);
+        org.mockito.Mockito.lenient().when(offers.expiresAt())
+                .thenReturn(java.time.Instant.parse("2027-01-01T10:30:00Z"));
+
+        assertThat(provider.quote(request("117.64", "EUR", 1)).heldUntil())
+                .isEqualTo(java.time.Instant.parse("2027-01-01T10:30:00Z"));
+    }
 }

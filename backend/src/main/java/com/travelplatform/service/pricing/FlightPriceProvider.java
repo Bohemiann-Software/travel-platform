@@ -51,7 +51,8 @@ public class FlightPriceProvider implements PriceProvider {
             throw PriceCheck.otherCurrency(offer.currency());
         }
         requireTheFlightsDates(request, offer);
-        return new Quote(offer.totalAmount(), offer.currency(), fareTerms(offer.conditions()), Map.of());
+        return new Quote(offer.totalAmount(), offer.currency(), fareTerms(offer.conditions()), Map.of(),
+                offer.expiresAt());
     }
 
     /**

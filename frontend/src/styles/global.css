@@ -2940,3 +2940,39 @@ body::before {
   min-width: 0;
   margin-bottom: 0;
 }
+
+/* What a stay includes: room above the heading, and each facility as a chip that can be spotted. */
+.hotel-includes {
+  margin-top: var(--space-6);
+}
+
+.hotel-includes h2 {
+  margin-bottom: var(--space-3);
+}
+
+.amenity-row--features {
+  gap: var(--space-3);
+}
+
+.amenity-row--features li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 18px 10px 12px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 0 rgba(42, 15, 46, 0.08);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
+.amenity-row--features li::before {
+  content: '\2713';
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-yellow);
+  font-size: 0.8rem;
+}
