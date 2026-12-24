@@ -132,7 +132,7 @@ class BookingServiceTest {
     // ---- create: happy paths ----
 
     @Test
-    @DisplayName("create saves a flight booking as PENDING_PAYMENT with owner, number and expiry 24 hours ahead")
+    @DisplayName("create saves a flight booking as PENDING_PAYMENT with owner, number and expiry one hour ahead")
     void create_flight_savesPendingPaymentWithExpiryAndNumber() {
         stubSaveAndNumber();
 
@@ -144,7 +144,7 @@ class BookingServiceTest {
         assertThat(saved.getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
         assertThat(saved.getUserId()).isEqualTo(USER_ID);
         assertThat(saved.getBookingNumber()).isEqualTo("PRN-AAAA");
-        assertThat(saved.getExpiresAt()).isEqualTo(Instant.parse("2026-11-08T10:00:00Z"));
+        assertThat(saved.getExpiresAt()).isEqualTo(Instant.parse("2026-11-07T11:00:00Z"));
         assertThat(saved.getTotalAmount()).isEqualByComparingTo("1500.00");
         assertThat(response.getStatus()).isEqualTo(BookingStatus.PENDING_PAYMENT);
         assertThat(response.getBookingNumber()).isEqualTo("PRN-AAAA");
@@ -705,7 +705,7 @@ class BookingServiceTest {
                     Map.of(), heldUntil));
 
             // the sample fares carry a time long gone, which must not expire a booking as it is made
-            assertThat(bookingService.create(flightRequest().build()).getExpiresAt()).isEqualTo(NOW.plusSeconds(86400));
+            assertThat(bookingService.create(flightRequest().build()).getExpiresAt()).isEqualTo(NOW.plusSeconds(3600));
         }
     }
 }

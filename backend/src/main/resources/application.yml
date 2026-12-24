@@ -73,7 +73,7 @@ app:
     max-requests-per-minute: ${FLIGHTS_MAX_REQUESTS_PER_MINUTE:20}
 
 booking:
-  payment-window-minutes: 1440 # minutes a booking waits for payment before it expires (24 hours)
+  payment-window-minutes: 60 # minutes a booking waits for payment before it expires (1 hour)
   package-payment-window-minutes: 60 # a waiting package booking holds seats, so it is held briefly
 
 payment:
