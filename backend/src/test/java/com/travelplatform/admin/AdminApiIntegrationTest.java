@@ -64,7 +64,8 @@ class AdminApiIntegrationTest {
                 Arguments.of("GET","/users"), Arguments.of("PATCH","/users/1"),
                 Arguments.of("GET","/bookings"), Arguments.of("GET","/statistics"),
                 Arguments.of("GET","/reviews"), Arguments.of("GET","/refunds"),
-                Arguments.of("POST","/refunds/1/retry"));
+                Arguments.of("POST","/refunds/1/retry"), Arguments.of("POST","/bookings/1/cancel"),
+                Arguments.of("POST","/bookings/1/complete"));
     }
 
     @ParameterizedTest
@@ -107,6 +108,52 @@ class AdminApiIntegrationTest {
         mvc.perform(get(ADMIN + "/statistics").header("Authorization",admin)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.users").value(users.count()))
                 .andExpect(jsonPath("$.data.days.length()").value(14));
+    }
+
+    @Test
+    void bookingsAreFoundByAnyPartOfTheirReference() throws Exception {
+        var insert = """
+                INSERT INTO bookings (booking_number, user_id, item_type, status, traveler_count,
+                    service_start_date, service_end_date, total_amount, currency, expires_at,
+                    version, created_at, updated_at)
+                VALUES (?, ?, 'FLIGHT', 'CONFIRMED', 1, CURRENT_DATE, CURRENT_DATE, 30.00, 'EUR',
+                    CURRENT_TIMESTAMP, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                """;
+        db.update(insert, "PRN-P4S49E", traveler.getId());
+        db.update(insert, "PRN-QT246K", traveler.getId());
+        // other test classes may leave bookings behind, so the database is never assumed to be empty
+        db.update(insert, "PRN-ZZZZ99", traveler.getId());
+
+        mvc.perform(get(ADMIN + "/bookings").param("search", " p4s4 ").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items.length()").value(1))
+                .andExpect(jsonPath("$.data.items[0].bookingNumber").value("PRN-P4S49E"));
+        mvc.perform(get(ADMIN + "/bookings").param("search", "  ").header("Authorization", admin))
+                .andExpect(jsonPath("$.data.items[*].bookingNumber",
+                        org.hamcrest.Matchers.hasItems("PRN-P4S49E", "PRN-QT246K", "PRN-ZZZZ99")));
+    }
+
+    @Test
+    void bookingsAreFoundByTheUserWhoMadeThem() throws Exception {
+        User second = saveUser("second@example.org", RoleType.ROLE_USER);
+        var insert = """
+                INSERT INTO bookings (booking_number, user_id, item_type, status, traveler_count,
+                    service_start_date, service_end_date, total_amount, currency, expires_at,
+                    version, created_at, updated_at)
+                VALUES (?, ?, 'FLIGHT', 'CONFIRMED', 1, CURRENT_DATE, CURRENT_DATE, 30.00, 'EUR',
+                    CURRENT_TIMESTAMP, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                """;
+        db.update(insert, "PRN-AAAA22", traveler.getId());
+        db.update(insert, "PRN-BBBB33", second.getId());
+        db.update(insert, "PRN-CCCC44", second.getId());
+        var id = String.valueOf(second.getId());
+
+        mvc.perform(get(ADMIN + "/bookings").param("userId", id).header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items.length()").value(2));
+        mvc.perform(get(ADMIN + "/bookings").param("userId", id).param("search", "cccc").header("Authorization", admin))
+                .andExpect(jsonPath("$.data.items.length()").value(1))
+                .andExpect(jsonPath("$.data.items[0].bookingNumber").value("PRN-CCCC44"));
     }
 
     @Test

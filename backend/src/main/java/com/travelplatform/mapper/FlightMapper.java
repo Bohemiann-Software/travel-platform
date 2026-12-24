@@ -39,7 +39,8 @@ public class FlightMapper {
                 totalDuration(offer).toMinutes(),
                 maxStops(offer),
                 slices,
-                toConditionsResponse(offer.conditions()));
+                toConditionsResponse(offer.conditions()),
+                offer.passengerCount());
     }
 
     /**

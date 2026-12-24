@@ -74,6 +74,9 @@ class PackageServiceTest {
     @Mock
     private com.travelplatform.repository.BookingRepository bookingRepository;
 
+    @Mock
+    private com.travelplatform.service.CurrentUserProvider currentUserProvider;
+
     @InjectMocks
     private PackageService packageService;
 
@@ -120,6 +123,28 @@ class PackageServiceTest {
         assertThatThrownBy(() -> packageService.getById(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Package not found with id: 99");
+    }
+
+    @Test
+    void aTravellerCanStillOpenABookedPackageThatIsOffSale() {
+        when(travelPackageRepository.findByIdAndActiveTrue(1L)).thenReturn(Optional.empty());
+        when(travelPackageRepository.findById(1L)).thenReturn(Optional.of(travelPackage));
+        when(currentUserProvider.currentUserId()).thenReturn(8L);
+        when(bookingRepository.existsByUserIdAndPackageIdAndStatusIn(eq(8L), eq(1L), any())).thenReturn(true);
+        when(reviewRepository.aggregateForPackage(1L, ReviewStatus.PUBLISHED)).thenReturn(aggregate(4.0, 1L));
+        when(packageMapper.toResponse(eq(travelPackage), anyMap(), anyMap(), any(RatingResponse.class)))
+                .thenReturn(response);
+
+        assertThat(packageService.getById(1L).getDepartures()).isEmpty();
+    }
+
+    @Test
+    void aPackageThatIsOffSaleStaysHiddenFromEveryoneElse() {
+        when(travelPackageRepository.findByIdAndActiveTrue(1L)).thenReturn(Optional.empty());
+        when(travelPackageRepository.findById(1L)).thenReturn(Optional.of(travelPackage));
+        when(currentUserProvider.currentUserId()).thenReturn(9L);
+
+        assertThatThrownBy(() -> packageService.getById(1L)).isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

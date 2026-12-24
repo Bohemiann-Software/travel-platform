@@ -1,5 +1,6 @@
 package com.travelplatform;
 
+import com.travelplatform.service.pricing.BookingPriceResolver;
 import com.jayway.jsonpath.JsonPath;
 import com.travelplatform.config.JwtUtils;
 import com.travelplatform.entity.Payment;
@@ -47,6 +48,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = "payment.iyzico.secret-key=webhook-test-secret")
 class PaymentWebhookIntegrationTest {
 
+    // the offers here are made up, so no provider could price them
+    @MockBean
+    private BookingPriceResolver bookingPriceResolver;
+
     private static final String SECRET = "webhook-test-secret";
     private static final String WEBHOOK = "/api/v1/payments/iyzico/webhook";
 
@@ -67,6 +72,7 @@ class PaymentWebhookIntegrationTest {
 
     @BeforeEach
     void signIn() {
+        TrustedPrices.stub(bookingPriceResolver);
         String email = UUID.randomUUID() + "@example.com";
         userRepository.save(User.builder()
                 .email(email).passwordHash("!").firstName("Test").lastName("User").build());

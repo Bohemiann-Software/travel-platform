@@ -51,7 +51,9 @@ const booking = {
   createdAt: '2099-01-01T00:00:00Z',
 }
 
-function stubHomeApi(options: { bookings?: unknown[]; packages?: unknown[]; recommendations?: unknown[] } = {}) {
+function stubHomeApi(
+  options: { bookings?: unknown[]; packages?: unknown[]; recommendations?: unknown[]; preferences?: unknown } = {},
+) {
   const fetchMock = vi.fn((input: RequestInfo | URL) => {
     const { pathname } = new URL(String(input))
     switch (pathname) {
@@ -67,6 +69,12 @@ function stubHomeApi(options: { bookings?: unknown[]; packages?: unknown[]; reco
         return Promise.resolve(response(options.packages ?? []))
       case '/api/v1/packages/5':
         return Promise.resolve(response(lisbon))
+      case '/api/v1/users/me/preferences':
+        return Promise.resolve(
+          response(
+            options.preferences ?? { budgetLevel: 2, travelStyle: 'CULTURE', preferredCities: [], preferredAmenities: [] },
+          ),
+        )
       case '/api/v1/recommendations/packages':
         return Promise.resolve(response(options.recommendations ?? []))
       default:
@@ -103,6 +111,26 @@ describe('HomePage', () => {
     expect(screen.getByRole('link', { name: /Where to\?/ })).toHaveAttribute('href', '/search')
   })
 
+  it('asks a traveller without preferences to fill them in', async () => {
+    stubHomeApi({
+      preferences: { budgetLevel: null, travelStyle: null, preferredCities: [], preferredAmenities: [] },
+    })
+    renderHome()
+
+    expect(await screen.findByRole('link', { name: 'Fill in preferences' })).toHaveAttribute(
+      'href',
+      '/profile?tab=preferences',
+    )
+  })
+
+  it('shows no preferences bar once something is chosen', async () => {
+    stubHomeApi()
+    renderHome()
+
+    expect(await screen.findByText('No trip booked yet')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Fill in preferences' })).toBeNull()
+  })
+
   it('invites a traveller without a booked package to browse packages', async () => {
     stubHomeApi()
     renderHome()
@@ -111,7 +139,7 @@ describe('HomePage', () => {
     expect(screen.getByRole('link', { name: 'Browse packages' })).toHaveAttribute('href', '/packages')
   })
 
-  it('explains unavailable package details without showing the backend error', async () => {
+  it('leaves a trip whose package cannot be opened off the calendar', async () => {
     const fetchMock = stubHomeApi({ bookings: [booking] })
     fetchMock.mockImplementation((input) => {
       const { pathname } = new URL(String(input))
@@ -121,12 +149,14 @@ describe('HomePage', () => {
         JSON.stringify({ success: false, message: 'Package not found with id: 5' }),
         { status: 404, headers: { 'Content-Type': 'application/json' } },
       ))
+      if (pathname === '/api/v1/users/me/preferences')
+        return Promise.resolve(response({ budgetLevel: 1, travelStyle: null, preferredCities: [], preferredAmenities: [] }))
       return Promise.resolve(response([]))
     })
     renderHome()
-    expect(await screen.findByText('Trip details unavailable')).toBeInTheDocument()
+    expect(await screen.findByText('No trip booked yet')).toBeInTheDocument()
+    expect(screen.queryByText('Trip details unavailable')).not.toBeInTheDocument()
     expect(screen.queryByText('Package not found with id: 5')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View booking' })).toHaveAttribute('href', '/bookings/40')
   })
 
   it('lays the booked trip out day by day and shows the plan of the chosen day', async () => {

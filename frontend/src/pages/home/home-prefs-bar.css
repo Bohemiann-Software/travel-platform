@@ -1,0 +1,46 @@
+/* the bar under the week that asks a new traveller for their preferences */
+.home-prefs-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 999px;
+  background: #2a0f2e;
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(42, 15, 46, 0.2);
+}
+
+.home-prefs-bar__icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: #ffdd23;
+  color: #2a0f2e;
+  font-size: 1.1rem;
+}
+
+.home-prefs-bar__text {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.home-prefs-bar__go {
+  padding: 0.6rem 1.4rem;
+  border-radius: 999px;
+  background: #ffdd23;
+  color: #2a0f2e;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.home-prefs-bar__go:hover {
+  background: #ffe85c;
+}
+
+.home-prefs-bar__go:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}

@@ -146,18 +146,11 @@ img {
   margin-right: var(--space-4);
 }
 
-/* the square brand mark of the flow: coral tile with the initial on it */
+/* the suitcase brand mark, see components/layout/BrandMark.tsx */
 .navbar__mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-sm);
-  background: var(--color-coral);
-  color: var(--color-text-strong);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-display);
+  width: 32px;
+  height: 33px;
+  flex: 0 0 auto;
 }
 
 .navbar__links {
@@ -277,16 +270,9 @@ img {
 }
 
 .admin-rail__mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 26px;
-  height: 26px;
+  height: 27px;
   flex: 0 0 auto;
-  border-radius: var(--radius-sm);
-  background: var(--color-coral);
-  color: var(--color-text-strong);
-  font-size: var(--font-size-sm);
 }
 
 .admin-rail__role {
@@ -1708,7 +1694,29 @@ img {
 }
 
 /* ---------------------------------------------------------------- print */
+.trip-print__brand {
+  --brand-handle: var(--color-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-xl);
+  font-stretch: var(--stretch-display);
+  font-weight: var(--font-weight-display);
+}
+
+.trip-print__mark {
+  width: 30px;
+  height: 31px;
+}
+
 @media print {
+  .trip-print__mark {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
   .navbar,
   .no-print {
     display: none !important;
@@ -2798,15 +2806,6 @@ body::before {
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
   box-shadow: 0 8px 30px rgba(42, 15, 46, 0.22), inset 0 0 0 1px rgba(255, 247, 236, 0.14);
-}
-
-.navbar__mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 11px;
-  font-size: var(--font-size-md);
-  transform: rotate(-6deg);
-  box-shadow: 0 3px 0 var(--color-yellow, #ffdd23);
 }
 
 .navbar__brand {
