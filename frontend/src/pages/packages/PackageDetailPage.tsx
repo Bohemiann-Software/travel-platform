@@ -404,20 +404,18 @@ export function PackageDetailPage() {
         <div className="hotel-detail__rail">
           <SummaryRail
             title="Your package"
+            totalLabel={selectedDeparture ? 'Total' : 'Starting from'}
             totalValue={
               displayPrice === null ? <span>Choose an available starting flight</span> : (
-                <>
-                  {hasStartingOptions && !selectedOption ? <span>From </span> : null}
-                  <PriceTag
-                    amount={displayPrice}
-                    currency={packageItem.currency}
-                    unit={
-                      validTravelerCount
-                        ? `for ${travelerCount} traveller${travelerCount === 1 ? '' : 's'}`
-                        : undefined
-                    }
-                  />
-                </>
+                <PriceTag
+                  amount={displayPrice}
+                  currency={packageItem.currency}
+                  unit={
+                    validTravelerCount
+                      ? `for ${travelerCount} traveller${travelerCount === 1 ? '' : 's'}`
+                      : undefined
+                  }
+                />
               )
             }
             note={
