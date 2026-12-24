@@ -1,15 +1,19 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listBookings } from '../api/bookings'
+import { listBookings, type Booking } from '../api/bookings'
 import { ApiError } from '../api/client'
 import { getPackageById, isSoldOut, searchPackages, withStartingFlight, type PackageResponse } from '../api/packages'
 import { countryName, packagesFrom, useOriginCountry } from '../lib/origin-country'
 import { getPreferences, type TravelPreferences } from '../api/preferences'
 import { getRecommendations } from '../api/recommendations'
+import { useAuth } from '../auth/auth-context'
 import { useAsync } from '../hooks/useAsync'
 import { EmptyState, ErrorMessage, Skeleton } from '../components'
 import { PackageRow } from './landing/LandingPage'
 import { bookingFlights } from './packages/package-booking-flights'
+import { getPackage } from './plan/saved-packages'
+import { bookingSource, savedPackageSource, type CalendarSource } from './home/calendar-entries'
+import { listCalendar } from './home/calendar-store'
 import {
   addDays,
   daysBetween,
@@ -59,28 +63,35 @@ function WhereTo() {
 
 /** The holiday the traveller has booked: a week at a time, and the plan of the chosen day beside it. */
 function TripWeek({
-  packageItem,
-  start,
-  end,
+  trip,
+  sources,
   today,
 }: {
-  packageItem: PackageResponse
-  start: string
-  end: string
+  /** The package holiday the traveller has booked, when there is one. */
+  trip: { packageItem: PackageResponse; start: string; end: string } | null
+  /** The bookings and kept packages the traveller put on the calendar. */
+  sources: CalendarSource[]
   today: string
 }) {
-  const totalDays = daysBetween(start, end) + 1
-  // a holiday that is going on opens on today; one that has not started opens on its first day
-  const firstShown = today > start ? today : start
+  const packageItem = trip?.packageItem ?? null
+  const start = trip?.start ?? today
+  const end = trip?.end ?? today
+  const totalDays = trip ? daysBetween(start, end) + 1 : 0
   const [offset, setOffset] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
 
-  const weekStart = addDays(firstShown, offset * WEEK)
+  // the week opens on today, for everyone: a holiday that is further away is reached with the arrows
+  const weekStart = addDays(today, offset * WEEK)
   const days = Array.from({ length: WEEK }, (_, index) => addDays(weekStart, index))
   const selected = picked && days.includes(picked) ? picked : days.includes(today) ? today : days[0]
-  const plan = entriesForDay(packageItem, start, end, selected)
+  const entriesOn = (date: string): DayEntry[] =>
+    [
+      ...(trip ? entriesForDay(trip.packageItem, start, end, date) : []),
+      ...sources.flatMap((source) => source.entriesOn(date)),
+    ].sort((first, second) => (first.time ?? '99').localeCompare(second.time ?? '99'))
+  const plan = entriesOn(selected)
   const selectedDayNumber = daysBetween(start, selected) + 1
-  const insideTrip = selectedDayNumber >= 1 && selectedDayNumber <= totalDays
+  const insideTrip = trip !== null && selectedDayNumber >= 1 && selectedDayNumber <= totalDays
 
   const move = (step: number) => {
     setOffset((current) => current + step)
@@ -93,7 +104,7 @@ function TripWeek({
         <div className="home-week__head">
           <div>
             <p className="home-week__eyebrow">
-              Your trip · {packageItem.title}
+              {packageItem ? `Your trip · ${packageItem.title}` : 'Your calendar'}
               {insideTrip ? ` · Day ${selectedDayNumber} of ${totalDays}` : ''}
             </p>
             <h2 id="home-week-title">Your week</h2>
@@ -127,8 +138,8 @@ function TripWeek({
         </div>
         <ol className="home-week__days">
           {days.map((date) => {
-            const entries = entriesForDay(packageItem, start, end, date)
-            const free = date < start || date > end
+            const entries = entriesOn(date)
+            const free = (!trip || date < start || date > end) && entries.length === 0
             return (
               <li key={date}>
                 <button
@@ -159,7 +170,8 @@ function TripWeek({
 
       <section className="home-plan" aria-label={`Plan for ${longDate(selected)}`}>
         <p className="home-plan__date">
-          {longDate(selected)} · {packageItem.destination}
+          {longDate(selected)}
+          {packageItem ? ` · ${packageItem.destination}` : ''}
         </p>
         <h3>{`${dayNumber(selected)} ${new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(parseDay(selected))} plan`}</h3>
         <ul className="home-plan__items">
@@ -185,40 +197,74 @@ function TripWeek({
               </span>
               <span>
                 <strong>Nothing planned</strong>
-                <small>{insideTrip ? 'A free day in your trip.' : 'This day is outside your trip.'}</small>
+                <small>
+                  {insideTrip ? 'A free day in your trip.' : trip ? 'This day is outside your trip.' : 'Nothing planned for this day.'}
+                </small>
               </span>
             </li>
           )}
         </ul>
-        <Link className="home-plan__package" to={`/packages/${packageItem.id}`}>
-          <span>View package</span>
-          <span className="home-plan__package-go" aria-hidden="true">
-            →
-          </span>
-        </Link>
+        {packageItem ? (
+          <Link className="home-plan__package" to={`/packages/${packageItem.id}`}>
+            <span>View package</span>
+            <span className="home-plan__package-go" aria-hidden="true">
+              →
+            </span>
+          </Link>
+        ) : null}
       </section>
     </div>
   )
 }
 
-/** Loads the traveller's holiday and its package, and shows the week once both are there. */
+async function packageOf(booking: Booking): Promise<PackageResponse> {
+  const packageItem = await getPackageById(booking.packageId as number)
+  const { startingFlight, returnFlight } = bookingFlights(booking.snapshotDetails)
+  return withStartingFlight(packageItem, startingFlight, returnFlight)
+}
+
+/**
+ * Loads the traveller's holiday and its package, and what the traveller put on the calendar (paid bookings and
+ * kept packages), and shows the week once everything is there.
+ */
 function HomeTrip() {
   const today = todayInIstanbul()
+  const { user } = useAuth()
+  const userId = user?.id ?? 0
   const trip = useAsync(async () => {
-    let bookings = await listBookings()
+    const all = await listBookings()
+    let rest = all
+    let main: { booking: Booking; packageItem: PackageResponse } | null = null
     for (;;) {
-      const booking = pickTrip(bookings, today)
-      if (!booking || booking.packageId == null) return null
+      const booking = pickTrip(rest, today)
+      if (!booking || booking.packageId == null) break
       try {
-        const packageItem = await getPackageById(booking.packageId)
-        const { startingFlight, returnFlight } = bookingFlights(booking.snapshotDetails)
-        return { booking, packageItem: withStartingFlight(packageItem, startingFlight, returnFlight) }
+        main = { booking, packageItem: await packageOf(booking) }
+        break
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 404)) throw error
-        bookings = bookings.filter((other) => other.id !== booking.id)
+        rest = rest.filter((other) => other.id !== booking.id)
       }
     }
-  }, [today])
+    const sources: CalendarSource[] = []
+    for (const item of listCalendar(userId)) {
+      if (item.startsWith('package:')) {
+        const saved = getPackage(userId, item.slice('package:'.length))
+        if (saved) sources.push(savedPackageSource(saved))
+        continue
+      }
+      const booking = all.find((other) => `booking:${other.id}` === item)
+      if (!booking || booking.id === main?.booking.id) continue
+      if (booking.status !== 'CONFIRMED' && booking.status !== 'COMPLETED') continue
+      try {
+        const source = bookingSource(booking, booking.itemType === 'PACKAGE' && booking.packageId != null ? await packageOf(booking) : null)
+        if (source) sources.push(source)
+      } catch {
+        // a package that is gone is left off the calendar
+      }
+    }
+    return main || sources.length > 0 ? { main, sources } : null
+  }, [today, userId])
 
   if (trip.error) return <ErrorMessage message={trip.error} onRetry={trip.reload} />
   if (trip.loading) return <Skeleton lines={5} height={22} />
@@ -237,12 +283,16 @@ function HomeTrip() {
       </div>
     )
   }
+  const { main, sources } = trip.data
   return (
     <TripWeek
-      key={trip.data.booking.id}
-      packageItem={trip.data.packageItem}
-      start={trip.data.booking.serviceStartDate}
-      end={trip.data.booking.serviceEndDate}
+      key={main?.booking.id ?? 'calendar'}
+      trip={
+        main
+          ? { packageItem: main.packageItem, start: main.booking.serviceStartDate, end: main.booking.serviceEndDate }
+          : null
+      }
+      sources={sources}
       today={today}
     />
   )

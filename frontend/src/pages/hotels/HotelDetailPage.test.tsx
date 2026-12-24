@@ -195,6 +195,23 @@ describe('HotelDetailPage', () => {
     expect(asked.get('currency')).toBe('EUR')
   })
 
+  it('shows the hotel with the next dates when the stay of a finished booking is opened', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(null, 404, 'No room option is available for hotel lp1 on these dates'))
+      .mockImplementation(() => Promise.resolve(jsonResponse(detail())))
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderPage('/hotels/MOCK/lp1?checkIn=2020-09-20&checkOut=2020-09-23&adults=2&rooms=1&currency=EUR')
+
+    expect(await screen.findByRole('radiogroup')).toBeInTheDocument()
+    expect(screen.getByText(/is over, so there are no rooms for it/)).toBeInTheDocument()
+    expect(screen.queryByText(/No room option is available/)).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    const next = new URL(fetchMock.mock.calls[1][0] as string).searchParams
+    expect(next.get('checkIn')! > '2026-12-01').toBe(true)
+  })
+
   it('asks the backend for the stay that is in the url', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(detail()))
     vi.stubGlobal('fetch', fetchMock)

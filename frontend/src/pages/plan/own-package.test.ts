@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { offer } from '../flights/test-data'
-import { activitiesOn, blocksOn, daysOf, flightSlicesOn, moveBlock, stayOn } from './own-package'
+import { activitiesOn, blocksOn, checkOutOn, daysOf, flightSlicesOn, moveBlock, stayOn } from './own-package'
 
 describe('own package days', () => {
   it('counts both ends', () => {
@@ -63,5 +63,18 @@ describe('order of a day', () => {
     expect(blocksOn(moved, plan, '2027-01-10').map((block) => block.id)).toEqual(['a:2', 'stay', 'a:1'])
     const last = moveBlock(moved, plan, '2027-01-10', 'a:2', null)
     expect(blocksOn(last, plan, '2027-01-10').map((block) => block.id)).toEqual(['stay', 'a:1', 'a:2'])
+  })
+})
+
+describe('the day of leaving', () => {
+  const own = { city: 'Lisbon', origin: 'IST', startDate: '2027-01-10', endDate: '2027-01-13', travelers: 1, activities: [] }
+  const plan = { hotel: { stay: { checkIn: '2027-01-10', checkOut: '2027-01-13' } } } as never
+
+  it('is the check-out of the stay, first on the day, and not a night of it', () => {
+    expect(checkOutOn(plan, '2027-01-13')).not.toBeNull()
+    expect(checkOutOn(plan, '2027-01-12')).toBeNull()
+    expect(stayOn(plan, '2027-01-13')).toBeNull()
+    expect(blocksOn(own, plan, '2027-01-13').map((block) => block.id)).toEqual(['checkout'])
+    expect(blocksOn(own, plan, '2027-01-12').map((block) => block.id)).toEqual(['stay'])
   })
 })

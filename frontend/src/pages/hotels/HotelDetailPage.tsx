@@ -25,6 +25,7 @@ import { Recommendations } from '../recommendations/Recommendations'
 import { StopsMap, type Stop } from '../../components/map/StopsMap'
 import { airportOfCity, countryOfCity } from '../flights/airport-coordinates'
 import { todayInIstanbul } from '../home/trip-week'
+import { localToday } from '../../lib/dates'
 import { defaultStay, nightsBetween } from './hotel-search-params'
 import { HotelGallery } from './HotelGallery'
 
@@ -131,12 +132,32 @@ export function HotelDetailPage() {
   const rooms = Number(searchParams.get('rooms') ?? 1) || 1
   const currency = searchParams.get('currency') ?? 'EUR'
 
+  // A finished stay (opened from My bookings) has no rooms to offer: the hotel is shown with the rooms of the next
+  // dates and a note says so, instead of an error page.
   const detail = useAsync(
-    () => getHotelOffers(source, externalId, { checkIn, checkOut, adults, rooms, currency }),
+    async () => {
+      try {
+        return { offers: await getHotelOffers(source, externalId, { checkIn, checkOut, adults, rooms, currency }), moved: false }
+      } catch (error) {
+        const next = defaultStay()
+        if (error instanceof ApiError && error.status === 404 && checkOut <= localToday()) {
+          try {
+            return { offers: await getHotelOffers(source, externalId, { ...next, adults, rooms, currency }), moved: true }
+          } catch {
+            // the hotel has no rooms on the next dates either: the first error is the one to show
+          }
+        }
+        throw error
+      }
+    },
     [source, externalId, checkIn, checkOut, adults, rooms, currency],
   )
 
-  const hotel = detail.data
+  const hotel = detail.data?.offers
+  const moved = detail.data?.moved ?? false
+  // the dates the rooms are for: the ones asked for, or the next ones when there were no rooms on those
+  const shownIn = moved ? stay.checkIn : checkIn
+  const shownOut = moved ? stay.checkOut : checkOut
 
   // "#reviews" (the Write a review link of My bookings) opens the page at the reviews, once the hotel is on screen
   useEffect(() => {
@@ -145,12 +166,12 @@ export function HotelDetailPage() {
     }
   }, [hotel, location.hash])
 
-  const nights = hotel?.nights ?? nightsBetween(checkIn, checkOut)
+  const nights = hotel?.nights ?? nightsBetween(shownIn, shownOut)
 
   const stayPicker = (
     <StayPicker
-      key={`${checkIn} ${checkOut} ${adults}`}
-      stay={{ checkIn, checkOut, adults }}
+      key={`${shownIn} ${shownOut} ${adults}`}
+      stay={{ checkIn: shownIn, checkOut: shownOut, adults }}
       onChange={(next) => {
         const params = new URLSearchParams(searchParams)
         params.set('checkIn', next.checkIn)
@@ -235,7 +256,7 @@ export function HotelDetailPage() {
       : []
   const backCountry = hotel.countryCode ?? countryOfCity(hotel.city ?? '')
   const plan = searchParams.get('plan')
-  const searchBack = `/hotels?city=${encodeURIComponent(hotel.city ?? '')}${backCountry ? `&countryCode=${encodeURIComponent(backCountry)}` : ''}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${adults}&rooms=${rooms}&currency=${currency}${plan ? `&plan=${encodeURIComponent(plan)}` : ''}`
+  const searchBack = `/hotels?city=${encodeURIComponent(hotel.city ?? '')}${backCountry ? `&countryCode=${encodeURIComponent(backCountry)}` : ''}&checkIn=${shownIn}&checkOut=${shownOut}&adults=${adults}&rooms=${rooms}&currency=${currency}${plan ? `&plan=${encodeURIComponent(plan)}` : ''}`
 
   const book = async (room: RoomOffer) => {
     if (!isAuthenticated) {
@@ -249,8 +270,8 @@ export function HotelDetailPage() {
         hotelId: hotel.hotelId,
         externalOfferId: room.offerId,
         travelerCount: adults,
-        serviceStartDate: checkIn,
-        serviceEndDate: checkOut,
+        serviceStartDate: shownIn,
+        serviceEndDate: shownOut,
         totalAmount: room.totalAmount,
         currency: room.currency,
         snapshotDetails: {
@@ -304,6 +325,15 @@ export function HotelDetailPage() {
           <Badge tone="info">External score {hotel.providerRating.toFixed(1)}</Badge>
         ) : null}
       </p>
+
+      {moved ? (
+        <div className="error-message" role="status" style={{ marginBottom: 'var(--space-4)' }}>
+          <span>
+            This stay ({formatDate(checkIn)} – {formatDate(checkOut)}) is over, so there are no rooms for it. These are
+            the rooms for the next dates.
+          </span>
+        </div>
+      ) : null}
 
       {hotel.fallbackData ? (
         <div className="error-message" role="status" style={{ marginBottom: 'var(--space-4)' }}>
@@ -374,7 +404,7 @@ export function HotelDetailPage() {
         <div className="hotel-detail__main">
           <section aria-labelledby="rooms">
             <h2 id="rooms">
-              Rooms for {formatDate(checkIn)} – {formatDate(checkOut)} · {nights} night
+              Rooms for {formatDate(shownIn)} – {formatDate(shownOut)} · {nights} night
               {nights === 1 ? '' : 's'}
             </h2>
 
