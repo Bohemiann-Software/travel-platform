@@ -128,6 +128,14 @@ describe('BookingsPage', () => {
     expect((await row('PRN-0004')).getByText('Hotel booking')).toBeInTheDocument()
   })
 
+  it('says by when a waiting booking has to be paid, and nothing once that time passed', async () => {
+    stubApi([[booking(1, { status: 'PENDING_PAYMENT', expiresAt: '2099-03-15T12:00:00Z' }), LAPSED]])
+    renderPage()
+
+    expect(await screen.findByText(/Pay by 15 Mar\D+\d\d:00/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Pay by/)).toHaveLength(1)
+  })
+
   it('opens the actions of a booking when its row is pressed', async () => {
     stubApi([[PAYABLE, CANCELLED]])
     renderPage()

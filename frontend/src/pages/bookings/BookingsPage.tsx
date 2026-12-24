@@ -20,6 +20,7 @@ import {
   bookingSubtitle,
   bookingTitle,
   expiredReason,
+  formatDeadline,
   formatDate,
   isPayable,
   reviewPath,
@@ -207,6 +208,9 @@ export function BookingsPage() {
                     <StatusBadge domain="booking" value={booking.status} />
                     {expiredReason(booking) ? (
                       <small className="booking-reason">{expiredReason(booking)}</small>
+                    ) : null}
+                    {isPayable(booking, new Date()) ? (
+                      <small className="booking-reason">Pay by {formatDeadline(booking.expiresAt)}</small>
                     ) : null}
                   </span>
                   <PriceTag

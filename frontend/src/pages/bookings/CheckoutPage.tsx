@@ -17,7 +17,7 @@ import {
 } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
 import { ProfileForm } from '../ProfileForm'
-import { bookingSubtitle, formatDate, isPayable } from './booking-view'
+import { formatDeadline, bookingSubtitle, formatDate, isPayable } from './booking-view'
 
 const HOTEL_STEPS = ['Choose room', 'Review details', 'Pay securely', 'Confirmed']
 const STEP_NOTES = ['', '', 'Gateway page', 'Receipt']
@@ -31,12 +31,6 @@ function bookedItemLink(booking: Booking): string {
   if (!source || !externalId) return '/hotels'
   const stay = `checkIn=${booking.serviceStartDate}&checkOut=${booking.serviceEndDate}&adults=${booking.travelerCount}&rooms=${rooms}&currency=${booking.currency}`
   return `/hotels/${encodeURIComponent(source)}/${encodeURIComponent(externalId)}?${stay}`
-}
-
-function formatTime(instant: string): string {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(
-    new Date(instant),
-  )
 }
 
 /**
@@ -233,7 +227,7 @@ export function CheckoutPage() {
             title={packageBooking ? 'Your package' : 'Your booking'}
             totalLabel="To pay"
             totalValue={<PriceTag amount={booking.totalAmount} currency={booking.currency} />}
-            note={`Price held until ${formatTime(booking.expiresAt)}. This price is saved with your booking.`}
+            note={`Price held until ${formatDeadline(booking.expiresAt)}. This price is saved with your booking.`}
             action={
               <>
                 <Button variant="accent" block disabled={!billingComplete} loading={paying} onClick={pay}>
