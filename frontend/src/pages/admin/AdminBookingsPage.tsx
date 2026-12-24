@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { adminApi } from '../../api/admin'
-import { Button, PageHeader, PriceTag } from '../../components'
+import { Button, Input, PageHeader, PriceTag } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
 import { AdminList, DataView } from './AdminList'
 import { useAdminAction } from './useAdminAction'
@@ -68,15 +68,52 @@ function FailedRefunds() {
 
 export function AdminBookingsPage() {
   const [page, setPage] = useState(0)
-  const state = useAsync(() => adminApi.bookings(page), [page])
+  // what is typed in the box, and what is searched for (a moment after typing stops)
+  const [typed, setTyped] = useState('')
+  const [term, setTerm] = useState('')
+  const [typedUser, setTypedUser] = useState('')
+  const [userId, setUserId] = useState('')
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setTerm(typed)
+      setUserId(typedUser)
+      setPage(0)
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [typed, typedUser])
+  const state = useAsync(() => adminApi.bookings(page, term, userId), [page, term, userId])
   return (
     <>
       <PageHeader title="Bookings" />
+      <div className="admin-booking-search" role="search">
+        <div className="admin-users__search">
+          <label htmlFor="admin-booking-search">Search by reference (PRN)</label>
+          <Input
+            id="admin-booking-search"
+            type="search"
+            placeholder="PRN-P4S49E"
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+          />
+        </div>
+        <div className="admin-users__search">
+          <label htmlFor="admin-booking-user">Search by user ID</label>
+          <Input
+            id="admin-booking-user"
+            type="search"
+            inputMode="numeric"
+            maxLength={18}
+            placeholder="e.g. 9"
+            value={typedUser}
+            onChange={(event) => setTypedUser(event.target.value.replace(/\D/g, ''))}
+          />
+        </div>
+      </div>
       <DataView state={state}>
         {(data) => (
           <AdminList
             data={data}
-            caption="Bookings"
+            caption={term || userId ? 'Bookings found' : 'Bookings'}
             page={page}
             onPage={setPage}
             columns={bookingColumns}

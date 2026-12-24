@@ -3,6 +3,8 @@ package com.travelplatform.repository;
 import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.entity.BookingStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -33,6 +35,12 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     Optional<Booking> findByIdAndUserId(Long id, Long userId);
 
     boolean existsByBookingNumber(String bookingNumber);
+
+    /** For the admin's search box: any part of the reference. */
+    Page<Booking> findByBookingNumberContainingIgnoreCase(String part, Pageable pageable);
+
+    /** One account's bookings, narrowed by part of the reference; an empty part keeps them all. */
+    Page<Booking> findByUserIdAndBookingNumberContainingIgnoreCase(Long userId, String part, Pageable pageable);
 
     boolean existsByPackageIdAndStartingOptionKeyAndServiceStartDateAfter(
             Long packageId, String startingOptionKey, LocalDate date);

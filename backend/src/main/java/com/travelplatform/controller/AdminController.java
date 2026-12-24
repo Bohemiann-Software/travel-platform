@@ -69,8 +69,10 @@ public class AdminController {
     }
 
     @GetMapping("/bookings")
-    public ResponseEntity<ApiResponse<AdminPage<AdminBookingResponse>>> bookings(@RequestParam(defaultValue = "0") int page) {
-        return ResponseEntity.ok(ApiResponse.success(admin.bookings(page)));
+    public ResponseEntity<ApiResponse<AdminPage<AdminBookingResponse>>> bookings(@RequestParam(defaultValue = "0") int page,
+                                                                               @RequestParam(required = false) String search,
+                                                                               @RequestParam(required = false) Long userId) {
+        return ResponseEntity.ok(ApiResponse.success(admin.bookings(page, search, userId)));
     }
 
     @GetMapping("/statistics")

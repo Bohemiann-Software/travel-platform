@@ -66,7 +66,10 @@ export const adminApi = {
   deleteUser: (id: number) => api.delete<void>(`/admin/users/${id}`),
   setUserActive: (id: number, active: boolean) =>
     api.patch<UserResponse>(`/admin/users/${id}`, { active }),
-  bookings: (page: number) => paged<AdminPage<AdminBooking>>('/admin/bookings', page),
+  bookings: (page: number, search = '', userId = '') =>
+    api.get<AdminPage<AdminBooking>>('/admin/bookings', {
+      query: { page, search: search.trim() || undefined, userId: userId || undefined },
+    }),
   statistics: () => api.get<Statistics>('/admin/statistics'),
   reviews: (page: number) => paged<ModuleRows<Review>>('/admin/reviews', page),
   deleteReview: (id: number) => api.delete(`/reviews/${id}`),
