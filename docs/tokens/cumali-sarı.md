@@ -1,13 +1,13 @@
 # Token Usage Report: Cumali Sarı
 
 Source: a session usage summary of GitHub Copilot CLI, produced with `ccusage`.
-Figures taken on 24 December 2026.
+All work was done in one session.
 
 ## Total
 
 | Tool | Period | Input | Output | Cache write | Cache read | Total |
 |---|---|---|---|---|---|---|
-| GitHub Copilot CLI | [start – end date] | 1,421,936 | 1,480,989 | 9,522,954 | 282,314,873 | **294,740,752** |
+| GitHub Copilot CLI | 0.11.2026-24.12.2026 | 1,421,936 | 1,480,989 | 9,522,954 | 282,314,873 | **294,740,752** |
 
 ## Session
 
