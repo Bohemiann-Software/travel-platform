@@ -22,11 +22,16 @@ export function bookingSource(booking: Booking, packageItem: PackageResponse | n
   if (booking.itemType === 'HOTEL') {
     const name = bookingTitle(booking)
     const detail = booking.snapshotDetails?.roomName || undefined
+    const { source, externalId } = booking.snapshotDetails ?? {}
+    const link = {
+      to: source && externalId ? `/hotels/${encodeURIComponent(source)}/${encodeURIComponent(externalId)}` : `/bookings/${booking.id}`,
+      label: 'Hotel details',
+    }
     return {
       id: `booking:${booking.id}`,
       entriesOn: (date) => [
-        ...(date === start ? [{ kind: 'hotel' as const, title: `Check in · ${name}`, detail }] : []),
-        ...(date === end ? [{ kind: 'hotel' as const, title: `Check out · ${name}`, detail }] : []),
+        ...(date === start ? [{ kind: 'hotel' as const, title: `Check in · ${name}`, detail, link }] : []),
+        ...(date === end ? [{ kind: 'hotel' as const, title: `Check out · ${name}`, detail, link }] : []),
       ],
     }
   }
@@ -46,6 +51,7 @@ export function bookingSource(booking: Booking, packageItem: PackageResponse | n
                 time: timeOf(flight.departureAt),
                 title: `Flight ${[flight.origin, flight.destination].filter(Boolean).join(' → ')}`,
                 detail: [flight.airline, flight.flightNumber].filter(Boolean).join(' ') || undefined,
+                link: { to: `/bookings/${booking.id}`, label: 'Flight details' },
               },
             ]
           : [],
@@ -57,6 +63,7 @@ export function bookingSource(booking: Booking, packageItem: PackageResponse | n
 export function savedPackageSource(saved: SavedPackage): CalendarSource {
   const slices = saved.plan.flight?.offer.slices ?? []
   const hotel = saved.plan.hotel
+  const link = { to: `/my-packages/${saved.id}`, label: 'Package details' }
   return {
     id: `package:${saved.id}`,
     entriesOn: (date) => [
@@ -67,12 +74,13 @@ export function savedPackageSource(saved: SavedPackage): CalendarSource {
           time: timeOf(slice.departingAtLocal),
           title: `Flight ${slice.originCode} → ${slice.destinationCode}`,
           detail: saved.plan.flight?.offer.airlineName || undefined,
+          link,
         })),
-      ...(hotel && hotel.stay.checkIn === date ? [{ kind: 'hotel' as const, title: `Check in · ${hotel.hotel.name}` }] : []),
-      ...(hotel && hotel.stay.checkOut === date ? [{ kind: 'hotel' as const, title: `Check out · ${hotel.hotel.name}` }] : []),
+      ...(hotel && hotel.stay.checkIn === date ? [{ kind: 'hotel' as const, title: `Check in · ${hotel.hotel.name}`, link }] : []),
+      ...(hotel && hotel.stay.checkOut === date ? [{ kind: 'hotel' as const, title: `Check out · ${hotel.hotel.name}`, link }] : []),
       ...saved.own.activities
         .filter((activity) => activity.day === date)
-        .map((activity) => ({ kind: 'activity' as const, time: activity.time || undefined, title: activity.title })),
+        .map((activity) => ({ kind: 'activity' as const, time: activity.time || undefined, title: activity.title, link })),
     ],
   }
 }

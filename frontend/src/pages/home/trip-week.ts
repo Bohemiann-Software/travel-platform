@@ -8,6 +8,8 @@ export interface DayEntry {
   time?: string
   title: string
   detail?: string
+  /** Where the details of this entry are: its flight, its hotel or the package it belongs to. */
+  link?: { to: string; label: string }
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -68,7 +70,13 @@ export function dateOf(value?: string | null): string | undefined {
 }
 
 /** Everything the package puts on one date of the holiday that starts on `start` and ends on `end`. */
-export function entriesForDay(packageItem: PackageResponse, start: string, end: string, date: string): DayEntry[] {
+export function entriesForDay(
+  packageItem: PackageResponse,
+  start: string,
+  end: string,
+  date: string,
+  link: DayEntry['link'] = { to: `/packages/${packageItem.id}`, label: 'Package details' },
+): DayEntry[] {
   const dayNumber = daysBetween(start, date) + 1
   const lastDay = daysBetween(start, end) + 1
   if (dayNumber < 1 || dayNumber > lastDay) return []
@@ -109,5 +117,7 @@ export function entriesForDay(packageItem: PackageResponse, start: string, end: 
       })
     })
 
-  return entries.sort((first, second) => (first.time ?? '99').localeCompare(second.time ?? '99'))
+  return entries
+    .map((entry) => ({ ...entry, link }))
+    .sort((first, second) => (first.time ?? '99').localeCompare(second.time ?? '99'))
 }

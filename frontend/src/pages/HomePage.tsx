@@ -187,6 +187,11 @@ function TripWeek({
                     {entry.title}
                   </strong>
                   {entry.detail ? <small>{entry.detail}</small> : null}
+                  {entry.link ? (
+                    <Link className="home-plan__link" to={entry.link.to}>
+                      {entry.link.label}
+                    </Link>
+                  ) : null}
                 </span>
               </li>
             ))
@@ -204,7 +209,7 @@ function TripWeek({
             </li>
           )}
         </ul>
-        {packageItem ? (
+        {packageItem && insideTrip ? (
           <Link className="home-plan__package" to={`/packages/${packageItem.id}`}>
             <span>View package</span>
             <span className="home-plan__package-go" aria-hidden="true">
