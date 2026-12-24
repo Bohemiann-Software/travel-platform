@@ -22,7 +22,7 @@ function Editor() {
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('uses the selected country and airport as the flight origin and sets capacity below', async () => {
+it('takes the country from the typed airport code and uses it as the flight origin and sets capacity below', async () => {
   const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL) => {
     const url = new URL(String(input))
     const data = url.pathname.endsWith('/airports') ? [
@@ -46,10 +46,9 @@ it('uses the selected country and airport as the flight origin and sets capacity
   render(<Editor />)
 
   await user.click(screen.getByRole('button', { name: 'Add starting point' }))
-  await user.selectOptions(screen.getByLabelText(/Starting country 1/), 'US')
-  await screen.findByRole('option', { name: /New York.*JFK/ })
-  expect(screen.queryByRole('option', { name: /Moscow.*SVO/ })).not.toBeInTheDocument()
-  await user.selectOptions(screen.getByLabelText(/Starting airport 1/), 'JFK')
+  expect(screen.queryByLabelText(/Starting country/)).not.toBeInTheDocument()
+  await user.type(screen.getByLabelText(/Starting airport 1/), 'jfk')
+  await screen.findByText(/John F. Kennedy Airport, United States/)
   await user.selectOptions(screen.getByLabelText(/Starting departure date 1/), '2030-01-15')
   await user.type(screen.getByLabelText(/Single adult total 1/), '900')
   await user.type(screen.getByLabelText(/Two adults total 1/), '1500')

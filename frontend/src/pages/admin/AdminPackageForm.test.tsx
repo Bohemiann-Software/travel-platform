@@ -309,13 +309,13 @@ describe('AdminPackageForm', () => {
     await user.type(screen.getByRole('textbox', { name: /Package name/ }), 'Two origins')
     await user.type(screen.getByRole('textbox', { name: /Destination/ }), 'Rome')
     await user.type(screen.getByRole('spinbutton', { name: /Duration \(days\)/ }), '4')
-    for (const [index, country, origin, price, capacity] of [
-      [1, 'US', 'JFK', '900', '3'], [2, 'RU', 'SVO', '500', '5'],
+    for (const [index, origin, price, capacity] of [
+      [1, 'JFK', '900', '3'], [2, 'SVO', '500', '5'],
     ] as const) {
       await user.click(screen.getByRole('button', { name: 'Add starting point' }))
-      await user.selectOptions(screen.getByLabelText(new RegExp(`Starting country ${index}`)), country)
-      await screen.findByRole('option', { name: new RegExp(origin) })
-      await user.selectOptions(screen.getByLabelText(new RegExp(`Starting airport ${index}`)), origin)
+      await user.type(screen.getByLabelText(new RegExp(`Starting airport ${index}`)), origin)
+      // the country follows from the code
+      await screen.findByText(index === 1 ? /Kennedy, United States/ : /Sheremetyevo, Russia/)
       if (index === 1) {
         fireEvent.change(screen.getByLabelText(/Departure date 1/), { target: { value: '2030-01-15' } })
       }
@@ -415,8 +415,8 @@ describe('AdminPackageForm', () => {
     const user = userEvent.setup()
     const { onSaved } = renderForm(12)
 
-    await screen.findByLabelText(/Starting country 1/)
-    expect(screen.queryByLabelText(/Starting country 2/)).not.toBeInTheDocument()
+    await screen.findByLabelText(/Starting airport 1/)
+    expect(screen.queryByLabelText(/Starting airport 2/)).not.toBeInTheDocument()
     expect(screen.getAllByText(/Selected: JFK → FCO/)).toHaveLength(2)
     expect(screen.getByLabelText(/Starting departure date 1/)).toHaveValue('2030-01-15')
     expect(screen.getByLabelText(/Starting departure date 2/)).toHaveValue('2030-01-20')

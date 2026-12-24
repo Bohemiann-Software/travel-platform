@@ -2335,7 +2335,7 @@ img {
 
 .starting-point-fields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--space-3);
 }
@@ -2343,12 +2343,6 @@ img {
 .starting-point-fields > .field {
   min-width: 0;
   margin-bottom: 0;
-}
-
-.starting-point-fields select {
-  width: 100%;
-  min-width: 0;
-  text-overflow: ellipsis;
 }
 
 .starting-point-fields__message {
