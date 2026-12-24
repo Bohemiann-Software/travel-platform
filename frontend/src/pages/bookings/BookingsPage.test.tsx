@@ -55,6 +55,13 @@ const PAST_PACKAGE = booking(8, {
   serviceStartDate: '2020-09-20',
   serviceEndDate: '2020-09-23',
 })
+const PAST_REVIEWED = booking(9, {
+  status: 'COMPLETED',
+  hotelId: 10,
+  serviceStartDate: '2020-09-20',
+  serviceEndDate: '2020-09-23',
+  snapshotDetails: { hotelName: 'Hotel 9', source: 'LITEAPI', externalId: 'lp9' },
+})
 const UPCOMING_LINKED = booking(7, {
   hotelId: 9,
   snapshotDetails: { hotelName: 'Hotel 7', source: 'LITEAPI', externalId: 'lp7' },
@@ -75,7 +82,19 @@ function stubApi(
   cancel: () => Response = () => jsonResponse({ ...PAYABLE, status: 'CANCELLED' }),
 ) {
   let reads = 0
-  const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    if (String(url).includes('/reviews/eligibility')) {
+      // the traveller wrote a review of hotel 10 only
+      const mine = String(url).includes('hotelId=10')
+      return Promise.resolve(
+        jsonResponse({
+          eligible: !mine,
+          bookingId: 6,
+          reason: mine ? 'ALREADY_REVIEWED' : null,
+          myReview: mine ? { id: 1, rating: 5, comment: 'Great' } : null,
+        }),
+      )
+    }
     if (init?.method === 'POST') return Promise.resolve(cancel())
     return Promise.resolve(jsonResponse(lists[Math.min(reads++, lists.length - 1)]))
   })
@@ -296,5 +315,26 @@ describe('BookingsPage', () => {
 
     expect(await screen.findByText('No bookings yet')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Search stays' })).toHaveAttribute('href', '/hotels')
+  })
+
+  it('offers to edit the review of a stay that was reviewed, and no longer shows the write link on its row', async () => {
+    stubApi([[PAST_REVIEWED, PAST_PACKAGE]])
+    const user = userEvent.setup()
+    renderPage()
+
+    const reviewedRow = await row('PRN-0009')
+    // the package booking was not reviewed: its link stays on the row
+    const open = await row('PRN-0008')
+    expect(open.getByRole('link', { name: 'Write a review' })).toHaveAttribute('href', '/packages/12#reviews')
+
+    await waitFor(() => expect(reviewedRow.getByRole('link', { name: 'Edit review' })).toBeInTheDocument())
+    expect(reviewedRow.getByRole('link', { name: 'Edit review' })).toHaveAttribute('href', '/hotels/LITEAPI/lp9#reviews')
+    expect(reviewedRow.queryByRole('link', { name: 'Write a review' })).toBeNull()
+    const item = (await screen.findByText('PRN-0009')).closest('li') as HTMLElement
+    expect(item.className).not.toContain('has-review')
+    expect((await screen.findByText('PRN-0008')).closest('li')?.className).toContain('has-review')
+
+    await user.click(within(item).getByRole('button', { name: /PRN-0009/ }))
+    expect(item.className).toContain('is-open')
   })
 })
