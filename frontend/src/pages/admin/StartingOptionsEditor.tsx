@@ -50,7 +50,7 @@ function PointFields({ point, index, options, onChange }: EditorProps & {
   useEffect(() => {
     if (!point.countryCode) return
     let active = true
-    searchAirports(point.countryCode, 50).then((result) => {
+    searchAirports('', 200, point.countryCode).then((result) => {
       if (active) {
         setAirports(result.filter((airport) => airport.countryCode === point.countryCode))
         setLoading(false)

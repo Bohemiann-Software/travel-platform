@@ -71,17 +71,17 @@ export function AdminBookingsPage() {
   // what is typed in the box, and what is searched for (a moment after typing stops)
   const [typed, setTyped] = useState('')
   const [term, setTerm] = useState('')
-  const [typedUser, setTypedUser] = useState('')
-  const [userId, setUserId] = useState('')
+  const [typedEmail, setTypedEmail] = useState('')
+  const [email, setEmail] = useState('')
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setTerm(typed)
-      setUserId(typedUser)
+      setEmail(typedEmail)
       setPage(0)
     }, 300)
     return () => window.clearTimeout(timer)
-  }, [typed, typedUser])
-  const state = useAsync(() => adminApi.bookings(page, term, userId), [page, term, userId])
+  }, [typed, typedEmail])
+  const state = useAsync(() => adminApi.bookings(page, term, email), [page, term, email])
   const action = useAdminAction(state.reload)
   const actions = {
     key: 'actions',
@@ -141,15 +141,13 @@ export function AdminBookingsPage() {
           />
         </div>
         <div className="admin-users__search">
-          <label htmlFor="admin-booking-user">Search by user ID</label>
+          <label htmlFor="admin-booking-email">Search by email</label>
           <Input
-            id="admin-booking-user"
+            id="admin-booking-email"
             type="search"
-            inputMode="numeric"
-            maxLength={18}
-            placeholder="e.g. 9"
-            value={typedUser}
-            onChange={(event) => setTypedUser(event.target.value.replace(/\D/g, ''))}
+            placeholder="ayse@example.com"
+            value={typedEmail}
+            onChange={(event) => setTypedEmail(event.target.value)}
           />
         </div>
       </div>
@@ -158,7 +156,7 @@ export function AdminBookingsPage() {
         {(data) => (
           <AdminList
             data={data}
-            caption={term || userId ? 'Bookings found' : 'Bookings'}
+            caption={term || email ? 'Bookings found' : 'Bookings'}
             page={page}
             onPage={setPage}
             columns={[...bookingColumns, actions]}

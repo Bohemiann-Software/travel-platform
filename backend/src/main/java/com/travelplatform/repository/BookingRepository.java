@@ -41,8 +41,14 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     /** For the admin's search box: any part of the reference. */
     Page<Booking> findByBookingNumberContainingIgnoreCase(String part, Pageable pageable);
 
-    /** One account's bookings, narrowed by part of the reference; an empty part keeps them all. */
-    Page<Booking> findByUserIdAndBookingNumberContainingIgnoreCase(Long userId, String part, Pageable pageable);
+    /**
+     * Bookings of the accounts whose email contains {@code email}, narrowed by part of the reference; an empty
+     * reference part keeps them all. locate() rather than like, so that "_" in an address is just a character.
+     */
+    @Query("select b from Booking b where locate(lower(:reference), lower(b.bookingNumber)) > 0 "
+            + "and b.userId in (select u.id from User u where locate(lower(:email), lower(u.email)) > 0)")
+    Page<Booking> findByOwnerEmail(@Param("email") String email, @Param("reference") String reference,
+                                   Pageable pageable);
 
     boolean existsByPackageIdAndStartingOptionKeyAndServiceStartDateAfter(
             Long packageId, String startingOptionKey, LocalDate date);

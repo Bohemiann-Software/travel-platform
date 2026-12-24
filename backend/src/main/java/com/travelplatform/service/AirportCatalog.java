@@ -44,9 +44,10 @@ public class AirportCatalog {
     }
 
     /**
-     * Airports matching the text, best match first: exact code, code prefix, city prefix,
-     * then any part of the city, airport name or country code. An empty text returns the
-     * list in file order (Türkiye first), cut to {@code limit}.
+     * Airports matching the text, best match first: exact code, then code or city prefix,
+     * then any part of the city, airport name or country code. Equal matches keep file order,
+     * which has the hand written main airports first, then the large ones. An empty text returns
+     * the list in file order (Türkiye first), cut to {@code limit}.
      */
     public List<AirportResponse> search(String query, int limit) {
         int max = Math.max(1, limit);
@@ -56,10 +57,16 @@ public class AirportCatalog {
         }
         return airports.stream()
                 .filter(airport -> rank(airport, needle) < NO_MATCH)
-                .sorted(Comparator.<AirportResponse>comparingInt(airport -> rank(airport, needle))
-                        .thenComparing(AirportResponse::city)
-                        .thenComparing(AirportResponse::code))
+                .sorted(Comparator.comparingInt(airport -> rank(airport, needle)))
                 .limit(max)
+                .toList();
+    }
+
+    /** The airports of one country, in file order (main ones first). */
+    public List<AirportResponse> inCountry(String countryCode, int limit) {
+        return airports.stream()
+                .filter(airport -> airport.countryCode().equalsIgnoreCase(countryCode.trim()))
+                .limit(Math.max(1, limit))
                 .toList();
     }
 
@@ -79,15 +86,12 @@ public class AirportCatalog {
         if (code.equals(needle)) {
             return 0;
         }
-        if (code.startsWith(needle)) {
+        if (code.startsWith(needle) || city.startsWith(needle)) {
             return 1;
-        }
-        if (city.startsWith(needle)) {
-            return 2;
         }
         if (city.contains(needle) || normalize(airport.name()).contains(needle)
                 || normalize(airport.countryCode()).equals(needle)) {
-            return 3;
+            return 2;
         }
         return NO_MATCH;
     }

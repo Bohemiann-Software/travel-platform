@@ -21,6 +21,7 @@ export interface AdminBooking {
   id: number
   bookingNumber: string
   userId: number | null
+  userEmail: string | null
   itemType: BookingItemType
   status: BookingStatus
   serviceStartDate: string
@@ -66,9 +67,9 @@ export const adminApi = {
   deleteUser: (id: number) => api.delete<void>(`/admin/users/${id}`),
   setUserActive: (id: number, active: boolean) =>
     api.patch<UserResponse>(`/admin/users/${id}`, { active }),
-  bookings: (page: number, search = '', userId = '') =>
+  bookings: (page: number, search = '', email = '') =>
     api.get<AdminPage<AdminBooking>>('/admin/bookings', {
-      query: { page, search: search.trim() || undefined, userId: userId || undefined },
+      query: { page, search: search.trim() || undefined, email: email.trim() || undefined },
     }),
   cancelBooking: (id: number) => api.post<void>(`/admin/bookings/${id}/cancel`),
   completeBooking: (id: number) => api.post<void>(`/admin/bookings/${id}/complete`),

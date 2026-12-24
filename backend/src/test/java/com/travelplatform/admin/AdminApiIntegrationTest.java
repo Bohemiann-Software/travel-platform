@@ -134,8 +134,8 @@ class AdminApiIntegrationTest {
     }
 
     @Test
-    void bookingsAreFoundByTheUserWhoMadeThem() throws Exception {
-        User second = saveUser("second@example.org", RoleType.ROLE_USER);
+    void bookingsAreFoundByPartOfTheEmailOfWhoMadeThem() throws Exception {
+        User second = saveUser("second.person@example.org", RoleType.ROLE_USER);
         var insert = """
                 INSERT INTO bookings (booking_number, user_id, item_type, status, traveler_count,
                     service_start_date, service_end_date, total_amount, currency, expires_at,
@@ -146,12 +146,13 @@ class AdminApiIntegrationTest {
         db.update(insert, "PRN-AAAA22", traveler.getId());
         db.update(insert, "PRN-BBBB33", second.getId());
         db.update(insert, "PRN-CCCC44", second.getId());
-        var id = String.valueOf(second.getId());
 
-        mvc.perform(get(ADMIN + "/bookings").param("userId", id).header("Authorization", admin))
+        mvc.perform(get(ADMIN + "/bookings").param("email", " Second.Per ").header("Authorization", admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.items.length()").value(2));
-        mvc.perform(get(ADMIN + "/bookings").param("userId", id).param("search", "cccc").header("Authorization", admin))
+                .andExpect(jsonPath("$.data.items.length()").value(2))
+                .andExpect(jsonPath("$.data.items[0].userEmail").value("second.person@example.org"));
+        mvc.perform(get(ADMIN + "/bookings").param("email", "second.per").param("search", "cccc")
+                        .header("Authorization", admin))
                 .andExpect(jsonPath("$.data.items.length()").value(1))
                 .andExpect(jsonPath("$.data.items[0].bookingNumber").value("PRN-CCCC44"));
     }

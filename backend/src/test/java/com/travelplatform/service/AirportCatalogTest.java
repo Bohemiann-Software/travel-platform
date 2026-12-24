@@ -22,7 +22,7 @@ class AirportCatalogTest {
         assertThat(all.size()).isGreaterThanOrEqualTo(50);
         assertThat(all).extracting(AirportResponse::code).doesNotHaveDuplicates()
                 .allMatch(code -> code.matches("[A-Z]{3}"));
-        all.forEach(airport -> assertThat(ZoneId.getAvailableZoneIds()).contains(airport.timeZone()));
+        all.stream().filter(airport -> airport.timeZone() != null).forEach(airport -> assertThat(ZoneId.getAvailableZoneIds()).contains(airport.timeZone()));
     }
 
     @Test
@@ -44,7 +44,7 @@ class AirportCatalogTest {
     @DisplayName("A city with several airports returns all of them")
     void cityWithSeveralAirports() {
         assertThat(catalog.search("london", 10)).extracting(AirportResponse::code)
-                .containsExactlyInAnyOrder("LHR", "LGW", "STN");
+                .contains("LHR", "LGW", "STN");
     }
 
     @Test
@@ -52,6 +52,27 @@ class AirportCatalogTest {
     void limitAndUnknown() {
         assertThat(catalog.search("", 3)).hasSize(3);
         assertThat(catalog.search("zzzzzz", 5)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Airports beyond the hand written ones are found by city")
+    void findsSmallerCities() {
+        assertThat(catalog.search("konya", 5)).extracting(AirportResponse::code).contains("KYA");
+        assertThat(catalog.search("nevsehir", 5)).extracting(AirportResponse::code).contains("NAV");
+    }
+
+    @Test
+    @DisplayName("The main airports of a city are not pushed out by small ones with a similar code")
+    void mainAirportsFirst() {
+        assertThat(catalog.search("par", 8)).extracting(AirportResponse::code).contains("CDG", "ORY");
+    }
+
+    @Test
+    @DisplayName("Lists the airports of one country")
+    void listsACountry() {
+        assertThat(catalog.inCountry("tr", 200)).hasSizeGreaterThan(40)
+                .allSatisfy(airport -> assertThat(airport.countryCode()).isEqualTo("TR"))
+                .extracting(AirportResponse::code).contains("IST", "KYA");
     }
 
     @Test

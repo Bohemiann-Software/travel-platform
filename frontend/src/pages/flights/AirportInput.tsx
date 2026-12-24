@@ -1,12 +1,14 @@
 import { useEffect, useId, useState } from 'react'
 import { Input } from '../../components'
 import { searchAirports, type Airport } from '../../api/flights'
+import { useSuggestionList } from '../../hooks/useSuggestionList'
+
+const asValue = (text: string) => (text.length <= 3 ? text.toUpperCase() : text)
 
 /**
- * Three-letter airport code with suggestions from `/flights/airports`
- * (accent-insensitive search on code, city and name). The suggestions are only
- * a convenience: typing the IATA code by hand always works, and a failed
- * suggestion request is ignored.
+ * An airport field: a three letter code typed by hand, or a city or airport name. Suggestions come from
+ * `/flights/airports`; leaving the field with a name in it takes the code of the best suggestion. A failed
+ * suggestion request is ignored, so typing the code always works.
  */
 export function AirportInput({
   id,
@@ -22,15 +24,30 @@ export function AirportInput({
   required?: boolean
 }) {
   const listId = useId()
-  const [airports, setAirports] = useState<Airport[]>([])
+  const [found, setFound] = useState<{ text: string; airports: Airport[] }>({ text: '', airports: [] })
+
+  // the box shows what was typed; the form gets the code in capitals. A value set from outside replaces the box.
+  const [typed, setTyped] = useState(value)
+  const [seen, setSeen] = useState(value)
+  if (seen !== value) {
+    setSeen(value)
+    if (value !== asValue(typed)) setTyped(value)
+  }
+
+  // only what answers the text now in the box; a late or older answer is not offered
+  const options = found.text === value.trim() ? found.airports : []
+  const list = useSuggestionList(options.length, (index) => {
+    setTyped(options[index].code)
+    onChange(options[index].code)
+  })
 
   useEffect(() => {
     const text = value.trim()
-    if (text.length < 2 || text.length > 3) return
+    if (text.length < 2) return
     let cancelled = false
     searchAirports(text)
-      .then((found) => {
-        if (!cancelled && Array.isArray(found)) setAirports(found)
+      .then((airports) => {
+        if (!cancelled && Array.isArray(airports)) setFound({ text, airports })
       })
       .catch(() => {
         /* suggestions are optional */
@@ -40,25 +57,53 @@ export function AirportInput({
     }
   }, [value])
 
+  /** Turns a typed name into a code. Three letters are left alone: that is a code typed by hand. */
+  const takeBest = () => {
+    if (value.trim().length <= 3) {
+      setTyped(value)
+      return
+    }
+    if (options[0]) onChange(options[0].code)
+  }
+
   return (
-    <>
+    <div className="airport-field">
       <Input
         id={id}
-        value={value}
+        value={typed}
         placeholder={placeholder}
-        maxLength={3}
+        maxLength={40}
         autoComplete="off"
-        list={listId}
-        onChange={(event) => onChange(event.target.value.toUpperCase())}
+        role="combobox"
+        aria-expanded={list.listed}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={list.active >= 0 ? `${listId}-${list.active}` : undefined}
+        onChange={(event) => {
+          setTyped(event.target.value)
+          onChange(asValue(event.target.value))
+          list.show()
+        }}
+        onBlur={() => {
+          takeBest()
+          list.hide()
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && list.active < 0) takeBest()
+          list.onKeyDown(event)
+        }}
         required={required}
       />
-      <datalist id={listId}>
-        {airports.map((airport) => (
-          <option key={airport.code} value={airport.code}>
-            {airport.city} · {airport.name}
-          </option>
-        ))}
-      </datalist>
-    </>
+      {list.listed ? (
+        <ul className="airport-field__list" id={listId} role="listbox">
+          {options.map((airport, index) => (
+            <li key={airport.code} id={`${listId}-${index}`} className="airport-field__option" {...list.optionProps(index)}>
+              <strong>{airport.code}</strong>
+              <span>{`${airport.city} · ${airport.name}`}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   )
 }
