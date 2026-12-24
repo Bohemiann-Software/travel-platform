@@ -113,8 +113,15 @@ public class AdminService {
         return userMapper.toResponse(users.saveAndFlush(user));
     }
 
-    public AdminPage<AdminBookingResponse> bookings(int page) {
-        return AdminPage.from(bookings.findAll(AdminPage.request(page)).map(AdminBookingResponse::new));
+    public AdminPage<AdminBookingResponse> bookings(int page, String search, Long userId) {
+        var term = search == null ? "" : search.trim();
+        var request = AdminPage.request(page);
+        var found = userId != null
+                ? bookings.findByUserIdAndBookingNumberContainingIgnoreCase(userId, term, request)
+                : term.isEmpty()
+                        ? bookings.findAll(request)
+                        : bookings.findByBookingNumberContainingIgnoreCase(term, request);
+        return AdminPage.from(found.map(AdminBookingResponse::new));
     }
 
     public AdminReports.Statistics statistics() {

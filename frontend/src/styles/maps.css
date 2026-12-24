@@ -2062,6 +2062,22 @@
   color: var(--color-text-strong);
 }
 
+.admin-booking-search {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+
+.admin-booking-search > .admin-users__search {
+  flex: 1 1 16rem;
+  max-width: 20rem;
+}
+
+.admin-booking-actions {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
 .admin-person {
   display: inline-flex;
   align-items: center;
