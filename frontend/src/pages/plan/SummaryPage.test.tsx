@@ -71,6 +71,27 @@ describe('SummaryPage', () => {
     expect(readPlan()).toEqual({})
   })
 
+  it('sends the traveller to the saved bookings when the payment cannot be started', async () => {
+    chooseFlight(offer(), 1)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL | Request, init?: RequestInit) => {
+        const path = new URL(String(input)).pathname
+        if (init?.method === 'POST' && path.endsWith('/payments')) {
+          return Promise.reject(new TypeError('Failed to fetch'))
+        }
+        return Promise.resolve(jsonResponse(init?.method === 'POST' ? { id: 31, status: 'PENDING_PAYMENT' } : []))
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(screen.getByRole('button', { name: 'Pay now' }))
+
+    // the bookings exist and the plan is spent, so staying would show an empty trip
+    expect(await screen.findByText('my bookings page')).toBeInTheDocument()
+  })
+
   it('pays a flight and a stay with one checkout', async () => {
     chooseFlight(offer(), 1)
     chooseHotel(

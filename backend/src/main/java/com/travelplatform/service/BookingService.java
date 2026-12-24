@@ -158,7 +158,9 @@ public class BookingService {
                 .currency(quote.currency())
                 .snapshotDetails(snapshot(request, quote))
                 .fareConditions(quote.fareConditions())
-                .expiresAt(now.plus(bookingProperties.getPaymentWindowMinutes(), ChronoUnit.MINUTES))
+                .expiresAt(now.plus(request.getItemType() == BookingItemType.PACKAGE
+                        ? bookingProperties.getPackagePaymentWindowMinutes()
+                        : bookingProperties.getPaymentWindowMinutes(), ChronoUnit.MINUTES))
                 .build();
     }
 

@@ -5,6 +5,7 @@ import com.travelplatform.dto.response.PackageResponse;
 import com.travelplatform.entity.Booking;
 import com.travelplatform.entity.BookingStatus;
 import com.travelplatform.entity.TravelPackage;
+import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.BadRequestException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.exception.SoldOutException;
@@ -15,11 +16,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -49,6 +52,9 @@ public class PackageCapacityService {
                 .filter(TravelPackage::isActive)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Package not found with id: " + booking.getPackageId()));
+
+        // under the package lock, so two requests at once cannot both get through
+        requireNoWaitingBooking(booking);
 
         LocalDate date = booking.getServiceStartDate();
         LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(bookingProperties.getServiceZone())));
@@ -127,6 +133,22 @@ public class PackageCapacityService {
             booking.setSnapshotDetails(snapshot);
         }
         return bookingRepository.save(booking);
+    }
+
+    /** One unpaid booking per traveller and departure: it already holds its seats. */
+    private void requireNoWaitingBooking(Booking booking) {
+        Instant now = Instant.now(clock);
+        boolean waiting = bookingRepository
+                .findByUserIdAndPackageIdAndStatus(booking.getUserId(), booking.getPackageId(),
+                        BookingStatus.PENDING_PAYMENT)
+                .stream()
+                .anyMatch(other -> other.getExpiresAt().isAfter(now)
+                        && other.getServiceStartDate().equals(booking.getServiceStartDate())
+                        && Objects.equals(other.getStartingOptionKey(), booking.getStartingOptionKey()));
+        if (waiting) {
+            throw new InvalidBookingStateException("You already have a booking for this departure waiting for "
+                    + "payment. Pay or cancel it in My bookings.");
+        }
     }
 
     private java.math.BigDecimal packageTotal(TravelPackage pkg, java.math.BigDecimal singlePrice,

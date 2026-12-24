@@ -101,6 +101,6 @@ export function expiredReason(booking: Booking): string | null {
     case 'HOTEL_UNAVAILABLE':
       return 'The stay is not available any more.'
     default:
-      return 'The 24 hours to pay ran out.'
+      return 'The time to pay ran out.'
   }
 }

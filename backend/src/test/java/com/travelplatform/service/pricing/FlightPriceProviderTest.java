@@ -7,6 +7,9 @@ import com.travelplatform.entity.BookingItemType;
 import com.travelplatform.exception.InvalidBookingStateException;
 import com.travelplatform.exception.ResourceNotFoundException;
 import com.travelplatform.service.FlightService;
+import com.travelplatform.dto.response.FlightSliceResponse;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -118,5 +121,41 @@ class FlightPriceProviderTest {
         offerCosts("900.00", 9);
 
         assertThat(provider.quote(request("900.00", "EUR", 12)).totalAmount()).isEqualByComparingTo("900.00");
+    }
+
+    private static FlightSliceResponse slice(String departs, String arrives) {
+        return new FlightSliceResponse("IST", "LHR", null, null, LocalDateTime.parse(departs),
+                LocalDateTime.parse(arrives), 0, 0, java.util.List.of(), java.util.List.of());
+    }
+
+    private static CreateBookingRequest dated(String start, String end) {
+        return CreateBookingRequest.builder()
+                .itemType(BookingItemType.FLIGHT).externalOfferId("off_1").travelerCount(1)
+                .totalAmount(new BigDecimal("117.64")).currency("EUR")
+                .serviceStartDate(LocalDate.parse(start)).serviceEndDate(LocalDate.parse(end))
+                .build();
+    }
+
+    private void flightsOnTheTenthAndTheSeventeenth() {
+        offerCosts("117.64", 1);
+        org.mockito.Mockito.lenient().when(offers.slices()).thenReturn(java.util.List.of(
+                slice("2027-02-10T19:20", "2027-02-11T09:10"), slice("2027-02-17T08:00", "2027-02-17T14:00")));
+    }
+
+    @Test
+    void theDatesOfTheFlightsAreAccepted() {
+        flightsOnTheTenthAndTheSeventeenth();
+
+        assertThat(provider.quote(dated("2027-02-10", "2027-02-17")).totalAmount()).isEqualByComparingTo("117.64");
+    }
+
+    @Test
+    void aLaterDateThanTheFlightIsRefused() {
+        flightsOnTheTenthAndTheSeventeenth();
+
+        // a later start would keep the refund open after the flight has left
+        assertThatThrownBy(() -> provider.quote(dated("2027-06-01", "2027-06-02")))
+                .isInstanceOf(InvalidBookingStateException.class)
+                .hasMessageContaining("2027-02-10");
     }
 }

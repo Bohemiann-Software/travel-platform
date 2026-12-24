@@ -4,6 +4,7 @@ import { startPayments } from '../../api/payments'
 import { listBookings, type Booking } from '../../api/bookings'
 import { Button, ErrorMessage, PageHeader, Skeleton, StatusBadge } from '../../components'
 import { useAsync } from '../../hooks/useAsync'
+import { formatDeadline } from '../bookings/booking-view'
 import { Receipt } from './Receipt'
 
 type Outcome = 'paid' | 'checking' | 'failed' | 'closed' | 'partly'
@@ -50,12 +51,6 @@ function message(outcome: Outcome, bookings: Booking[]): string {
       return `${references(lost)} could not be confirmed. What you paid for it is refunded to your card.`
     }
   }
-}
-
-function heldUntil(instant: string): string {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(
-    new Date(instant),
-  )
 }
 
 /** Where the backend sends the traveller after the gateway's callback (WBS-7.2). */
@@ -111,7 +106,7 @@ export function PaymentResultPage() {
       {paidFor.map((item) => (
         <Receipt key={item.id} booking={item} paid={outcomeOf(item, null) === 'paid'} />
       ))}
-      {open.length > 0 ? <p>Your price is held until {heldUntil(open[0].expiresAt)}.</p> : null}
+      {open.length > 0 ? <p>Your price is held until {formatDeadline(open[0].expiresAt)}.</p> : null}
       {retryError ? <p role="alert">{retryError}</p> : null}
 
       <div className="receipt-page__actions">
